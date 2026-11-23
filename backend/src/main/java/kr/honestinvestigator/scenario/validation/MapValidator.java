@@ -38,6 +38,7 @@ public final class MapValidator {
         checkAdjacency(map, rooms, out);
         checkReachability(map, rooms, out);
         checkPointJobs(map, jobIds, out);
+        checkLayout(map, rooms, out);
 
         return out.issues();
     }
@@ -78,6 +79,35 @@ public final class MapValidator {
             if (!visited.contains(room.roomId())) {
                 out.add(IssueCode.MAP_ROOM_UNREACHABLE, "rooms[%s]".formatted(room.roomId()),
                         "시작 방 '%s'에서 갈 수 없음".formatted(map.startRoomId()));
+            }
+        }
+    }
+
+    /** 평면도: 방끼리 겹치면 오류, 인접한 방이 맞닿아 있지 않으면 경고(지도가 실제 연결과 다르게 보임). */
+    private void checkLayout(GameMap map, Map<String, Room> rooms, IssueCollector out) {
+        List<Room> list = map.rooms().stream().filter(r -> r.layout() != null).toList();
+        for (int i = 0; i < list.size(); i++) {
+            for (int j = i + 1; j < list.size(); j++) {
+                Room a = list.get(i);
+                Room b = list.get(j);
+                if (a.layout().overlaps(b.layout())) {
+                    out.add(IssueCode.MAP_LAYOUT_OVERLAP, "rooms[%s].layout".formatted(b.roomId()),
+                            "'%s' 방과 겹침".formatted(a.roomId()));
+                }
+            }
+        }
+        Set<String> reported = new HashSet<>();
+        for (Room room : list) {
+            for (String next : room.adjacent()) {
+                Room other = rooms.get(next);
+                if (other == null || other.layout() == null || next.equals(room.roomId())) {
+                    continue;
+                }
+                String pair = room.roomId().compareTo(next) < 0 ? room.roomId() + "|" + next : next + "|" + room.roomId();
+                if (!room.layout().touches(other.layout()) && reported.add(pair)) {
+                    out.add(IssueCode.MAP_ADJACENT_ROOMS_APART, "rooms[%s].layout".formatted(room.roomId()),
+                            "인접한 '%s' 방과 평면도에서 맞닿지 않음".formatted(next));
+                }
             }
         }
     }

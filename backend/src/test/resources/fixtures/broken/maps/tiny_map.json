@@ -4,26 +4,26 @@
   "description": "검증기 테스트용 최소 맵",
   "startRoomId": "r_start",
   "jobs": [
-    { "jobId": "job_a", "name": "A", "description": "A" },
-    { "jobId": "job_b", "name": "B", "description": "B" },
-    { "jobId": "job_c", "name": "C", "description": "C" },
-    { "jobId": "job_d", "name": "D", "description": "D" }
+    { "jobId": "job_a", "name": "A", "description": "A", "interview": { "label": "A 질문", "question": "A가 묻는 말" } },
+    { "jobId": "job_b", "name": "B", "description": "B", "interview": { "label": "B 질문", "question": "B가 묻는 말" } },
+    { "jobId": "job_c", "name": "C", "description": "C", "interview": { "label": "C 질문", "question": "C가 묻는 말" } },
+    { "jobId": "job_d", "name": "D", "description": "D", "interview": { "label": "D 질문", "question": "D가 묻는 말" } }
   ],
   "rooms": [
     {
-      "roomId": "r_start", "name": "시작", "description": "시작 방", "adjacent": ["r_mid"],
+      "roomId": "r_start", "name": "시작", "description": "시작 방", "adjacent": ["r_mid"], "layout": { "x": 0, "y": 0, "w": 1, "h": 1 },
       "investigationPoints": [
         { "pointId": "p_start", "name": "시작 포인트", "description": "-", "jobs": ["job_a", "job_b"] }
       ]
     },
     {
-      "roomId": "r_mid", "name": "중간", "description": "중간 방", "adjacent": ["r_start", "r_end"],
+      "roomId": "r_mid", "name": "중간", "description": "중간 방", "adjacent": ["r_start", "r_end"], "layout": { "x": 1, "y": 0, "w": 1, "h": 1 },
       "investigationPoints": [
         { "pointId": "p_mid", "name": "중간 포인트", "description": "-", "jobs": ["job_b", "job_c"] }
       ]
     },
     {
-      "roomId": "r_end", "name": "끝", "description": "끝 방", "adjacent": ["r_mid"],
+      "roomId": "r_end", "name": "끝", "description": "끝 방", "adjacent": ["r_mid"], "layout": { "x": 2, "y": 0, "w": 1, "h": 1 },
       "investigationPoints": [
         { "pointId": "p_end", "name": "끝 포인트", "description": "-", "jobs": ["job_c", "job_d", "job_a"] }
       ]

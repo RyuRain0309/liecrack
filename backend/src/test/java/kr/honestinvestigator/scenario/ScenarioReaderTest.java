@@ -107,4 +107,26 @@ class ScenarioReaderTest {
         clue(tree, "k1").set("revealedTo", Fixtures.strings());
         assertThat(codes(reader.readCase("t.json", json(tree)).issues())).contains(IssueCode.SCHEMA_VIOLATION);
     }
+
+    @Test
+    void 방_배치가_없으면_스키마_위반() {
+        ObjectNode tree = Fixtures.tinyMapTree();
+        Fixtures.room(tree, "r_mid").remove("layout");
+        assertThat(codes(reader.readMap("t.json", json(tree)).issues())).containsExactly(IssueCode.SCHEMA_VIOLATION);
+    }
+
+    @Test
+    void 직업_질문이_없으면_스키마_위반() {
+        ObjectNode tree = Fixtures.tinyMapTree();
+        ((ObjectNode) tree.get("jobs").get(0)).remove("interview");
+        assertThat(codes(reader.readMap("t.json", json(tree)).issues())).containsExactly(IssueCode.SCHEMA_VIOLATION);
+    }
+
+    @Test
+    void 샘플_맵의_직업_질문과_방_배치를_읽는다() {
+        GameMap map = reader.readMap("cruise_01.json", resource("scenarios/maps/cruise_01.json")).value();
+        assertThat(map.jobs()).allSatisfy(j -> assertThat(j.interview().label()).isNotBlank());
+        assertThat(map.cols()).isEqualTo(12);
+        assertThat(map.rows()).isEqualTo(9);
+    }
 }

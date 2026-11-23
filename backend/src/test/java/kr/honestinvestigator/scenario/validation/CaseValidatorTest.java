@@ -230,4 +230,21 @@ class CaseValidatorTest {
         assertThat(codes(issues)).containsExactly(IssueCode.CASE_JOB_WITHOUT_SOLUTION_CLUE);
         assertThat(issues.getFirst().isError()).isFalse();
     }
+
+    @Test
+    void 답변의_직업이_맵에_없으면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        ((ObjectNode) tree.get("suspects").get(0).get("answers")).put("job_ghost", "누구세요");
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_UNKNOWN_JOB);
+    }
+
+    @Test
+    void 직업별_답변이_빠지면_경고() {
+        ObjectNode tree = tinyCaseTree();
+        ((ObjectNode) tree.get("suspects").get(1).get("answers")).remove("job_c");
+        List<ValidationIssue> issues = validate(tree);
+        assertThat(codes(issues)).containsExactly(IssueCode.CASE_NPC_NO_ANSWER);
+        assertThat(issues.getFirst().path()).isEqualTo("suspects[n_other].answers");
+        assertThat(issues.getFirst().isError()).isFalse();
+    }
 }

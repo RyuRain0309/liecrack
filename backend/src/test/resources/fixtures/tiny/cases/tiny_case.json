@@ -5,8 +5,10 @@
   "intro": "-",
   "victim": { "name": "피해자", "description": "-", "foundAtPointId": "p_start" },
   "suspects": [
-    { "npcId": "n_culprit", "name": "범인", "description": "-", "roomId": "r_mid", "alibi": "-", "secrets": ["범인만 아는 비밀"] },
-    { "npcId": "n_other", "name": "다른 사람", "description": "-", "roomId": "r_end", "alibi": "-" }
+    { "npcId": "n_culprit", "name": "범인", "description": "-", "roomId": "r_mid", "alibi": "-", "secrets": ["범인만 아는 비밀"],
+      "answers": { "job_a": "범인이 A에게 하는 말", "job_b": "범인이 B에게 하는 말", "job_c": "범인이 C에게 하는 말", "job_d": "범인이 D에게 하는 말" } },
+    { "npcId": "n_other", "name": "다른 사람", "description": "-", "roomId": "r_end", "alibi": "다른 사람의 알리바이",
+      "answers": { "job_a": "다른 사람이 A에게 하는 말", "job_b": "다른 사람이 B에게 하는 말", "job_c": "다른 사람이 C에게 하는 말", "job_d": "다른 사람이 D에게 하는 말" } }
   ],
   "truth": {
     "culpritNpcId": "n_culprit",

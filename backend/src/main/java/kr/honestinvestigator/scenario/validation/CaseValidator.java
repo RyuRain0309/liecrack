@@ -81,6 +81,7 @@ public final class CaseValidator {
                     out.add(IssueCode.CASE_UNKNOWN_ROOM, "suspects[%s].roomId".formatted(s.npcId()),
                             "맵에 없는 방 '%s'".formatted(s.roomId()));
                 }
+                checkAnswers(s);
             }
             if (!npcIds.contains(c.truth().culpritNpcId())) {
                 out.add(IssueCode.CASE_UNKNOWN_NPC, "truth.culpritNpcId",
@@ -99,6 +100,22 @@ public final class CaseValidator {
                 if (e.roomId() != null && !roomIds.contains(e.roomId())) {
                     out.add(IssueCode.CASE_UNKNOWN_ROOM, "truth.timeline[%d].roomId".formatted(i),
                             "맵에 없는 방 '%s'".formatted(e.roomId()));
+                }
+            }
+        }
+
+        /** 직업별 답변: 맵에 없는 직업이면 오류, 빠진 직업이 있으면 경고. */
+        private void checkAnswers(Suspect s) {
+            String path = "suspects[%s].answers".formatted(s.npcId());
+            for (String job : s.answers().keySet()) {
+                if (!jobIds.contains(job)) {
+                    out.add(IssueCode.CASE_UNKNOWN_JOB, path, "맵에 없는 직업 '%s'".formatted(job));
+                }
+            }
+            for (Job job : map.jobs()) {
+                if (!s.answers().containsKey(job.jobId())) {
+                    out.add(IssueCode.CASE_NPC_NO_ANSWER, path,
+                            "%s의 질문(%s)에 대한 답변이 없음".formatted(job.name(), job.jobId()));
                 }
             }
         }

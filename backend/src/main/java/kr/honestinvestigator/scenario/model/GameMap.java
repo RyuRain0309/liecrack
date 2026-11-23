@@ -21,4 +21,14 @@ public record GameMap(
     public int playerCount() {
         return jobs.size();
     }
+
+    /** 평면도 격자 가로 칸 수. */
+    public int cols() {
+        return rooms.stream().filter(r -> r.layout() != null).mapToInt(r -> r.layout().right()).max().orElse(0);
+    }
+
+    /** 평면도 격자 세로 칸 수. */
+    public int rows() {
+        return rooms.stream().filter(r -> r.layout() != null).mapToInt(r -> r.layout().bottom()).max().orElse(0);
+    }
 }

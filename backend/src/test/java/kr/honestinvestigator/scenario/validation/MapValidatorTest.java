@@ -82,7 +82,8 @@ class MapValidatorTest {
         ObjectNode tree = tinyMapTree();
         // r_start -> r_end 를 추가했지만 r_end -> r_start 는 없음
         ((ArrayNode) room(tree, "r_start").get("adjacent")).add("r_end");
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.MAP_ADJACENCY_NOT_SYMMETRIC);
+        // 평면도에서도 떨어져 있으므로 MAP_ADJACENT_ROOMS_APART 경고가 함께 나온다
+        assertThat(codes(validate(tree))).contains(IssueCode.MAP_ADJACENCY_NOT_SYMMETRIC);
     }
 
     @Test
@@ -92,6 +93,7 @@ class MapValidatorTest {
         island.put("roomId", "r_island").put("name", "섬").put("description", "-");
         island.set("adjacent", strings());
         island.putArray("investigationPoints");
+        island.putObject("layout").put("x", 5).put("y", 0).put("w", 1).put("h", 1);
         assertThat(codes(validate(tree))).containsExactly(IssueCode.MAP_ROOM_UNREACHABLE);
     }
 
@@ -112,5 +114,36 @@ class MapValidatorTest {
         List<ValidationIssue> issues = validate(tree);
         assertThat(codes(issues)).containsExactly(IssueCode.MAP_JOB_WITHOUT_POINT);
         assertThat(issues.getFirst().severity()).isEqualTo(Severity.WARNING);
+    }
+
+    @Test
+    void 평면도에서_방이_겹치면_오류() {
+        ObjectNode tree = tinyMapTree();
+        ((ObjectNode) room(tree, "r_end").get("layout")).put("x", 1); // r_mid 자리
+        assertThat(codes(validate(tree))).contains(IssueCode.MAP_LAYOUT_OVERLAP);
+    }
+
+    @Test
+    void 인접한_방이_평면도에서_떨어져_있으면_경고() {
+        ObjectNode tree = tinyMapTree();
+        ((ObjectNode) room(tree, "r_end").get("layout")).put("x", 3); // r_mid(1)와 한 칸 띄움
+        List<ValidationIssue> issues = validate(tree);
+        assertThat(codes(issues)).containsExactly(IssueCode.MAP_ADJACENT_ROOMS_APART);
+        assertThat(issues).hasSize(1); // r_mid→r_end, r_end→r_mid 한 번만
+        assertThat(issues.getFirst().isError()).isFalse();
+    }
+
+    @Test
+    void 꼭짓점만_닿은_인접_방도_경고() {
+        ObjectNode tree = tinyMapTree();
+        ((ObjectNode) room(tree, "r_end").get("layout")).put("x", 2).put("y", 1);
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.MAP_ADJACENT_ROOMS_APART);
+    }
+
+    @Test
+    void 격자_크기는_방_배치에서_계산된다() {
+        var map = Fixtures.tinyMap();
+        assertThat(map.cols()).isEqualTo(3);
+        assertThat(map.rows()).isEqualTo(1);
     }
 }

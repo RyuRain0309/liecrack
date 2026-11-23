@@ -21,6 +21,8 @@ public enum IssueCode {
     MAP_ROOM_UNREACHABLE(ERROR, "시작 방에서 갈 수 없는 방"),
     MAP_UNKNOWN_JOB(ERROR, "조사 포인트의 jobs가 없는 직업을 가리킴"),
     MAP_JOB_WITHOUT_POINT(WARNING, "조사할 수 있는 포인트가 하나도 없는 직업"),
+    MAP_LAYOUT_OVERLAP(ERROR, "평면도에서 방이 겹침"),
+    MAP_ADJACENT_ROOMS_APART(WARNING, "인접한 방인데 평면도에서 변이 맞닿지 않음"),
 
     // --- 사건: 참조 무결성 ---
     CASE_UNKNOWN_MAP(ERROR, "mapId가 없는 맵을 가리킴"),
@@ -35,6 +37,7 @@ public enum IssueCode {
     CASE_FROM_ROUND_OUT_OF_RANGE(ERROR, "fromRound가 사건 라운드 수보다 큼"),
     CASE_UNKNOWN_OPTION(ERROR, "truth의 motiveId/methodId가 선택지에 없음"),
     CASE_TOO_FEW_OPTIONS(ERROR, "동기/수법 선택지가 너무 적음"),
+    CASE_NPC_NO_ANSWER(WARNING, "인물에게 어떤 직업의 질문에 대한 답변 대사가 없음"),
 
     // --- 사건: 풀이 가능성 ---
     CASE_SOLUTION_DUPLICATE(ERROR, "solutionPath에 같은 단서가 중복"),

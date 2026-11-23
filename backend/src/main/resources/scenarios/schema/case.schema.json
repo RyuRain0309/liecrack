@@ -73,7 +73,13 @@
         "roomId": { "$ref": "#/$defs/id", "description": "조사 단계 동안 머무는 방" },
         "alibi": { "$ref": "#/$defs/text", "description": "본인이 주장하는 알리바이" },
         "lies": { "type": "array", "items": { "$ref": "#/$defs/text" } },
-        "secrets": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+        "secrets": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "answers": {
+          "type": "object",
+          "description": "직업별 답변(jobId → 대사). 그 직업의 질문에 새로 줄 단서가 없을 때 하는 말",
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/text" }
+        }
       }
     },
     "truth": {

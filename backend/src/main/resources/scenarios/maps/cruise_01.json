@@ -8,27 +8,32 @@
     {
       "jobId": "security_chief",
       "name": "보안책임자",
-      "description": "선내 CCTV, 출입카드 기록, 열쇠와 보안 장비를 확인할 수 있다."
+      "description": "선내 CCTV, 출입카드 기록, 열쇠와 보안 장비를 확인할 수 있다.",
+      "interview": { "label": "동선 확인", "question": "오늘 밤 배 안에서 어디를 지나 어디에 계셨는지 순서대로 말씀해 주시겠습니까?" }
     },
     {
       "jobId": "ship_doctor",
       "name": "선의",
-      "description": "시신과 부상, 사망 시각과 원인, 약품과 진료 기록을 볼 수 있다."
+      "description": "시신과 부상, 사망 시각과 원인, 약품과 진료 기록을 볼 수 있다.",
+      "interview": { "label": "몸 상태 문진", "question": "몸은 괜찮으십니까? 오늘 드신 약이나 술이 있었나요?" }
     },
     {
       "jobId": "purser",
       "name": "객실 매니저",
-      "description": "승객 명단과 객실 배정, 주문 전표, 승무원 근무표와 선내 소문을 알고 있다."
+      "description": "승객 명단과 객실 배정, 주문 전표, 승무원 근무표와 선내 소문을 알고 있다.",
+      "interview": { "label": "객실·소문 묻기", "question": "객실은 편하셨습니까? 오늘 밤 배에서 무슨 이야기가 돌던가요?" }
     },
     {
       "jobId": "radio_officer",
       "name": "통신사",
-      "description": "위성 통화, 선내 전화 교환 기록, Wi-Fi 접속 기록을 조회할 수 있다."
+      "description": "위성 통화, 선내 전화 교환 기록, Wi-Fi 접속 기록을 조회할 수 있다.",
+      "interview": { "label": "연락 기록 묻기", "question": "오늘 밤 육지나 다른 객실과 연락하신 적이 있습니까?" }
     },
     {
       "jobId": "detective",
       "name": "휴가 중 형사",
-      "description": "현장의 물리적 흔적을 살피고, 사람들의 진술과 알리바이를 따져 묻는다."
+      "description": "현장의 물리적 흔적을 살피고, 사람들의 진술과 알리바이를 따져 묻는다.",
+      "interview": { "label": "알리바이 추궁", "question": "사건이 일어난 시각에 어디서 무엇을 하고 계셨습니까?" }
     }
   ],
   "rooms": [
@@ -37,6 +42,7 @@
       "name": "중앙 로비",
       "description": "샹들리에가 걸린 2층 높이의 로비. 배의 거의 모든 곳으로 이어진다.",
       "adjacent": ["restaurant", "deck", "vip_suite", "infirmary", "security_office"],
+      "layout": { "x": 3, "y": 2, "w": 5, "h": 3 },
       "investigationPoints": [
         {
           "pointId": "lobby_front_desk",
@@ -57,6 +63,7 @@
       "name": "레스토랑 & 바",
       "description": "저녁 연회가 열린 레스토랑. 한쪽에 칵테일 바가 있다.",
       "adjacent": ["lobby", "deck"],
+      "layout": { "x": 0, "y": 2, "w": 3, "h": 3 },
       "investigationPoints": [
         {
           "pointId": "restaurant_bar",
@@ -77,6 +84,7 @@
       "name": "전망 갑판",
       "description": "바닷바람이 부는 넓은 갑판. 밤에는 비상등만 희미하게 켜져 있다.",
       "adjacent": ["lobby", "restaurant", "radio_room"],
+      "layout": { "x": 0, "y": 0, "w": 9, "h": 2 },
       "investigationPoints": [
         {
           "pointId": "deck_railing",
@@ -103,6 +111,7 @@
       "name": "VIP 스위트",
       "description": "배에서 가장 넓은 객실. 거실과 침실, 개인 금고가 있다.",
       "adjacent": ["lobby"],
+      "layout": { "x": 4, "y": 5, "w": 4, "h": 2 },
       "investigationPoints": [
         {
           "pointId": "vip_suite_bed",
@@ -129,6 +138,7 @@
       "name": "의무실",
       "description": "진료 침대 두 개와 약품 보관장이 있는 작은 의무실. 아래층 기관실과 계단으로 이어진다.",
       "adjacent": ["lobby", "engine_room"],
+      "layout": { "x": 0, "y": 5, "w": 4, "h": 2 },
       "investigationPoints": [
         {
           "pointId": "infirmary_cabinet",
@@ -149,6 +159,7 @@
       "name": "보안실",
       "description": "모니터가 벽을 채운 좁은 방. 승무원 외 출입 금지.",
       "adjacent": ["lobby", "radio_room", "engine_room"],
+      "layout": { "x": 8, "y": 2, "w": 4, "h": 5 },
       "investigationPoints": [
         {
           "pointId": "security_cctv_monitor",
@@ -175,6 +186,7 @@
       "name": "통신실",
       "description": "위성 통신 장비와 선내 전화 교환기가 있는 방.",
       "adjacent": ["deck", "security_office"],
+      "layout": { "x": 9, "y": 0, "w": 3, "h": 2 },
       "investigationPoints": [
         {
           "pointId": "radio_satellite_log",
@@ -201,6 +213,7 @@
       "name": "기관실",
       "description": "엔진 소음이 가득한 아래층. 가파른 철제 계단으로 내려간다.",
       "adjacent": ["infirmary", "security_office"],
+      "layout": { "x": 0, "y": 7, "w": 12, "h": 2 },
       "investigationPoints": [
         {
           "pointId": "engine_stairs",

@@ -5,26 +5,28 @@
   "intro": "-",
   "victim": { "name": "피해자", "description": "-", "foundAtPointId": "p_start" },
   "suspects": [
-    { "npcId": "n_culprit", "name": "범인", "description": "-", "roomId": "r_mid", "alibi": "-" },
-    { "npcId": "n_other", "name": "다른 사람", "description": "-", "roomId": "r_end", "alibi": "-" }
+    { "npcId": "n_culprit", "name": "범인", "description": "-", "roomId": "r_mid", "alibi": "-", "secrets": ["범인만 아는 비밀"],
+      "answers": { "job_a": "범인이 A에게 하는 말", "job_b": "범인이 B에게 하는 말", "job_c": "범인이 C에게 하는 말", "job_d": "범인이 D에게 하는 말" } },
+    { "npcId": "n_other", "name": "다른 사람", "description": "-", "roomId": "r_end", "alibi": "다른 사람의 알리바이",
+      "answers": { "job_a": "다른 사람이 A에게 하는 말", "job_b": "다른 사람이 B에게 하는 말", "job_c": "다른 사람이 C에게 하는 말", "job_d": "다른 사람이 D에게 하는 말" } }
   ],
   "truth": {
     "culpritNpcId": "n_culprit",
     "motiveId": "m_right",
     "methodId": "x_right",
-    "timeline": [ { "time": "22:00", "npcId": "n_culprit", "roomId": "r_mid", "event": "-" } ]
+    "timeline": [ { "time": "22:00", "npcId": "n_culprit", "roomId": "r_mid", "event": "범인이 중간 방에서 몰래 움직였다" } ]
   },
   "motiveOptions": [ { "id": "m_right", "text": "-" }, { "id": "m_wrong", "text": "-" } ],
   "methodOptions": [ { "id": "x_right", "text": "-" }, { "id": "x_wrong", "text": "-" } ],
   "clues": [
     { "clueId": "k1", "source": { "type": "POINT", "pointId": "p_start" },
-      "revealedTo": ["job_a", "job_b"], "text": "-", "pointsTo": null },
+      "revealedTo": ["job_a", "job_b"], "text": "단서 k1 본문", "pointsTo": null },
     { "clueId": "k2", "source": { "type": "POINT", "pointId": "p_nowhere" },
-      "revealedTo": ["job_b", "job_c"], "text": "-", "unlock": { "requires": ["k1"] }, "pointsTo": "n_culprit" },
+      "revealedTo": ["job_b", "job_c"], "text": "단서 k2 본문", "unlock": { "requires": ["k1"] }, "pointsTo": "n_culprit" },
     { "clueId": "k3", "source": { "type": "POINT", "pointId": "p_end" },
-      "revealedTo": ["job_c", "job_d"], "text": "-", "unlock": { "requires": ["k1"] }, "pointsTo": "n_culprit" },
+      "revealedTo": ["job_c", "job_d"], "text": "단서 k3 본문", "unlock": { "requires": ["k1"] }, "pointsTo": "n_culprit" },
     { "clueId": "k4", "source": { "type": "NPC", "npcId": "n_other" },
-      "revealedTo": ["job_a", "job_d"], "text": "-", "pointsTo": "n_other", "isRedHerring": true }
+      "revealedTo": ["job_a", "job_d"], "text": "단서 k4 본문", "pointsTo": "n_other", "isRedHerring": true }
   ],
   "solutionPath": ["k1", "k2", "k3"]
 }

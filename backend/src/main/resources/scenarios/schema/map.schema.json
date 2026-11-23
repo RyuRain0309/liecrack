@@ -33,17 +33,27 @@
     "job": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["jobId", "name", "description"],
+      "required": ["jobId", "name", "description", "interview"],
       "properties": {
         "jobId": { "$ref": "#/$defs/id" },
         "name": { "$ref": "#/$defs/text" },
-        "description": { "$ref": "#/$defs/text", "description": "이 직업이 무엇을 볼 수 있는지(플레이어에게 보여줄 설명)" }
+        "description": { "$ref": "#/$defs/text", "description": "이 직업이 무엇을 볼 수 있는지(플레이어에게 보여줄 설명)" },
+        "interview": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "question"],
+          "description": "인물에게 말을 거는 방식",
+          "properties": {
+            "label": { "$ref": "#/$defs/text", "description": "대화 버튼 문구. 예: 알리바이 추궁" },
+            "question": { "$ref": "#/$defs/text", "description": "이 직업이 묻는 말. 사건과 무관하게 쓴다" }
+          }
+        }
       }
     },
     "room": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["roomId", "name", "description", "adjacent", "investigationPoints"],
+      "required": ["roomId", "name", "description", "adjacent", "investigationPoints", "layout"],
       "properties": {
         "roomId": { "$ref": "#/$defs/id" },
         "name": { "$ref": "#/$defs/text" },
@@ -51,12 +61,24 @@
         "adjacent": {
           "type": "array",
           "uniqueItems": true,
-          "description": "1 AP로 이동할 수 있는 방. 양방향으로 적어야 한다.",
+          "description": "바로 이어진 방. 양방향으로 적어야 한다. 이동 경로 계산에 쓴다.",
           "items": { "$ref": "#/$defs/id" }
         },
         "investigationPoints": {
           "type": "array",
           "items": { "$ref": "#/$defs/point" }
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "w", "h"],
+          "description": "평면도 격자 위 위치와 크기(칸 단위). 인접한 방은 변이 맞닿게 둔다.",
+          "properties": {
+            "x": { "type": "integer", "minimum": 0 },
+            "y": { "type": "integer", "minimum": 0 },
+            "w": { "type": "integer", "minimum": 1 },
+            "h": { "type": "integer", "minimum": 1 }
+          }
         }
       }
     },

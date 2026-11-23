@@ -7,7 +7,8 @@ public record Room(
         String name,
         String description,
         List<String> adjacent,
-        List<InvestigationPoint> investigationPoints) {
+        List<InvestigationPoint> investigationPoints,
+        Layout layout) {
 
     public Room {
         adjacent = Lists.orEmpty(adjacent);
