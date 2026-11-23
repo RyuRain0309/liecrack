@@ -36,7 +36,7 @@ class SampleScenariosTest {
         assertThat(r.earliestRound("c2_lure_call")).hasValue(2);
         assertThat(r.earliestRound("c2_shift_roster")).hasValue(2);
         assertThat(r.earliestRound("c2_grease_glove")).hasValue(3);
-        assertThat(r.earliestRound("c2_debt_messages")).hasValue(3);
+        assertThat(r.earliestRound("c2_debt_messages")).hasValue(2); // 통신사가 기관실 통화를 찾고 이어서 확인
         assertThat(r.earliestRound("c2_infirmary_hand")).hasValue(4);
         assertThat(c.meta().rounds()).isEqualTo(4);
     }

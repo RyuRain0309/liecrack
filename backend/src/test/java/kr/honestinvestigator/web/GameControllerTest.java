@@ -25,9 +25,10 @@ class GameControllerTest {
 
     private String createGame() throws Exception {
         String body = mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"caseId\":\"case_001\"}"))
+                        .content("{\"caseId\":\"case_001\",\"jobId\":\"security_chief\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.phase").value("CASE_INTRO"))
+                .andExpect(jsonPath("$.player.jobId").value("security_chief"))
                 .andReturn().getResponse().getContentAsString();
         return JSON.readTree(body).get("gameId").asString();
     }
@@ -55,16 +56,15 @@ class GameControllerTest {
         mvc.perform(post("/api/games/" + id + "/start"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("INVESTIGATE"))
-                .andExpect(jsonPath("$.turn.jobId").value("security_chief"))
-                .andExpect(jsonPath("$.turn.interviewLabel").value("동선 확인"))
+                .andExpect(jsonPath("$.player.interviewLabel").value("동선 확인"))
                 .andExpect(jsonPath("$.plan.rooms.length()").value(8))
-                .andExpect(jsonPath("$.turn.ap").value(3))
+                .andExpect(jsonPath("$.player.ap").value(3))
                 .andExpect(jsonPath("$.plan.currentRoomId").value("lobby"));
 
         mvc.perform(post("/api/games/" + id + "/move").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"roomId\":\"security_office\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.turn.ap").value(3)) // 이동은 무료
+                .andExpect(jsonPath("$.player.ap").value(3)) // 이동은 무료
                 .andExpect(jsonPath("$.plan.currentRoomId").value("security_office"));
 
         mvc.perform(post("/api/games/" + id + "/investigate").contentType(MediaType.APPLICATION_JSON)
@@ -74,7 +74,7 @@ class GameControllerTest {
 
         mvc.perform(get("/api/games/" + id))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.turn.ap").value(2));
+                .andExpect(jsonPath("$.player.ap").value(2));
     }
 
     @Test
@@ -101,7 +101,37 @@ class GameControllerTest {
         mvc.perform(get("/api/games/nope"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
-        mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON).content("{\"caseId\":\"case_999\"}"))
+        mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"caseId\":\"case_999\",\"jobId\":\"detective\"}"))
                 .andExpect(status().isNotFound());
+        mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"caseId\":\"case_001\",\"jobId\":\"pilot\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("UNKNOWN_JOB"));
+    }
+
+    @Test
+    void 리포트를_내면_회의가_열리고_이의_제기와_진행을_할_수_있다() throws Exception {
+        String id = createGame();
+        post_("/api/games/" + id + "/start", "");
+        post_("/api/games/" + id + "/end-turn", "");
+        String meeting = mvc.perform(post("/api/games/" + id + "/report").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"clueIds\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("MEETING"))
+                .andExpect(jsonPath("$.challengesLeft").value(2))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(meeting).doesNotContain("falseVersion", "insiderJobId");
+
+        int entryId = JSON.readTree(meeting).get("reports").get(0).get("clues").get(0).get("entryId").asInt();
+        mvc.perform(post("/api/games/" + id + "/challenge").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"entryId\":" + entryId + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.challengesLeft").value(1));
+
+        mvc.perform(post("/api/games/" + id + "/proceed"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("INVESTIGATE"))
+                .andExpect(jsonPath("$.round").value(2));
     }
 }

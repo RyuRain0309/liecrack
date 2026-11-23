@@ -26,7 +26,11 @@ public class CaseController {
             int rounds,
             String mapName,
             int playerCount,
-            List<String> jobNames) {
+            List<JobOption> jobs) {
+    }
+
+    /** 혼자 하기에서 고를 수 있는 직업. */
+    public record JobOption(String jobId, String name, String description) {
     }
 
     @GetMapping("/api/cases")
@@ -38,6 +42,7 @@ public class CaseController {
         GameMap map = scenarios.maps().get(c.mapId());
         var m = c.meta();
         return new CaseSummary(c.caseId(), m.title(), m.summary(), m.difficulty(), m.estMinutes(), m.rounds(),
-                map.name(), map.playerCount(), map.jobs().stream().map(j -> j.name()).toList());
+                map.name(), map.playerCount(),
+                map.jobs().stream().map(j -> new JobOption(j.jobId(), j.name(), j.description())).toList());
     }
 }

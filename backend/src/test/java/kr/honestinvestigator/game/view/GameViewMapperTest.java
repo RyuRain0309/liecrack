@@ -3,158 +3,167 @@ package kr.honestinvestigator.game.view;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Random;
+import kr.honestinvestigator.game.ChallengeState;
 import kr.honestinvestigator.game.Game;
 import kr.honestinvestigator.game.GamePhase;
 import kr.honestinvestigator.game.PointStatus;
-import kr.honestinvestigator.game.view.GameView.NoteOrigin;
-import kr.honestinvestigator.game.view.GameView.NoteView;
+import kr.honestinvestigator.game.SharedEntry;
+import kr.honestinvestigator.game.view.GameView.ReportedClue;
 import kr.honestinvestigator.scenario.Fixtures;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.node.ObjectNode;
 
 /** 최소 사건(fixtures/tiny)으로 화면 데이터 구성을 확인한다. 모든 단계에서 유출 검사를 함께 한다. */
 class GameViewMapperTest {
 
-    private Game game;
-
-    @BeforeEach
-    void setUp() {
-        game = new Game("g1", Fixtures.toCase(Fixtures.tinyCaseTree()), Fixtures.tinyMap(), 5);
+    private static Game newGame(ObjectNode tree, String player, String insider) {
+        return new Game("g", Fixtures.toCase(tree), Fixtures.tinyMap(), 5, player, insider, new Random(7));
     }
 
-    private GameView view() {
+    private static GameView view(Game game) {
         return LeakCheck.assertNoLeak(game);
-    }
-
-    private void finishRound() {
-        while (game.phase() == GamePhase.INVESTIGATE) {
-            game.endTurn();
-        }
-        while (game.phase() == GamePhase.REPORT) {
-            game.submitReport(game.reportCandidates(game.activeJobId()));
-        }
-    }
-
-    @Test
-    void 사건_소개_단계에는_공개_정보만_있다() {
-        GameView v = view();
-        assertThat(v.phase()).isEqualTo(GamePhase.CASE_INTRO);
-        assertThat(v.turn()).isNull();
-        assertThat(v.plan()).isNull();
-        assertThat(v.notebook()).isEmpty();
-        assertThat(v.voteOptions()).isNull();
-        assertThat(v.caseInfo().victim().foundAt()).isEqualTo("시작 · 시작 포인트");
-        assertThat(v.caseInfo().suspects()).extracting(GameView.SuspectView::roomName).containsExactly("중간", "끝");
-        assertThat(v.caseInfo().jobs()).hasSize(4);
-    }
-
-    @Test
-    void 조사_화면에는_평면도와_내_직업이_조사할_수_있는_지점만_보인다() {
-        game.start();
-        game.move("r_mid"); // job_a: p_mid 는 b,c 전용
-        GameView v = view();
-
-        assertThat(v.turn().jobId()).isEqualTo("job_a");
-        assertThat(v.turn().ap()).isEqualTo(5); // 이동은 무료
-        assertThat(v.turn().interviewLabel()).isEqualTo("A 질문");
-        GameView.PlanView plan = v.plan();
-        assertThat(plan.cols()).isEqualTo(3);
-        assertThat(plan.rows()).isEqualTo(1);
-        assertThat(plan.currentRoomId()).isEqualTo("r_mid");
-        assertThat(plan.rooms()).extracting(GameView.PlanRoom::roomId).containsExactly("r_start", "r_mid", "r_end");
-        assertThat(room(plan, "r_mid").points()).isEmpty();
-        assertThat(room(plan, "r_mid").npcs()).extracting(GameView.NpcView::npcId).containsExactly("n_culprit");
-        assertThat(room(plan, "r_start").points()).extracting(GameView.PointView::pointId).containsExactly("p_start");
-        assertThat(room(plan, "r_end").x()).isEqualTo(2);
-        assertThat(LeakCheck.json(v)).doesNotContain("p_mid");
     }
 
     private static GameView.PlanRoom room(GameView.PlanView plan, String roomId) {
         return plan.rooms().stream().filter(r -> r.roomId().equals(roomId)).findFirst().orElseThrow();
     }
 
-    @Test
-    void 수첩에는_내가_찾은_단서와_공유받은_단서가_구분되어_보인다() {
-        game.start();
-        game.investigate("p_start"); // job_a: k1
-        assertThat(view().notebook()).extracting(NoteView::clueId).containsExactly("k1");
-        game.endTurn();              // job_b 차례: 아직 k1을 모른다
-        assertThat(view().notebook()).isEmpty();
-
-        finishRound();               // job_a 가 k1 공유
-        game.endTurn();              // 2라운드 job_b
-        NoteView shared = view().notebook().getFirst();
-        assertThat(shared.origin()).isEqualTo(NoteOrigin.SHARED);
-        assertThat(shared.sharedBy()).isEqualTo("A");
-        assertThat(shared.round()).isEqualTo(1);
-        assertThat(shared.source()).isEqualTo("시작 · 시작 포인트");
+    private static ReportedClue reported(GameView v, String jobId, String clueId) {
+        return v.reports().stream().filter(r -> r.jobId().equals(jobId))
+                .flatMap(r -> r.clues().stream()).filter(c -> c.clueId().equals(clueId)).findFirst().orElseThrow();
     }
 
     @Test
-    void 리포트_단계에는_공유할_수_있는_단서와_공개된_리포트가_보인다() {
+    void 사건_소개에는_공개_정보와_내_직업만_있다() {
+        GameView v = view(newGame(Fixtures.tinyCaseTree(), "job_a", "job_d"));
+        assertThat(v.phase()).isEqualTo(GamePhase.CASE_INTRO);
+        assertThat(v.player().jobId()).isEqualTo("job_a");
+        assertThat(v.plan()).isNull();
+        assertThat(v.notebook()).isEmpty();
+        assertThat(v.reports()).isEmpty();
+        assertThat(v.voteOptions()).isNull();
+        assertThat(v.caseInfo().jobs()).extracting(GameView.JobView::bot).containsExactly(false, true, true, true);
+        assertThat(v.caseInfo().victim().foundAt()).isEqualTo("시작 · 시작 포인트");
+    }
+
+    @Test
+    void 조사_화면에는_평면도와_내_직업이_조사할_수_있는_지점만_보인다() {
+        Game game = newGame(Fixtures.tinyCaseTree(), "job_a", "job_d");
+        game.start();
+        game.move("r_mid");
+        GameView v = view(game);
+
+        assertThat(v.player().ap()).isEqualTo(5);
+        assertThat(v.player().interviewLabel()).isEqualTo("A 질문");
+        assertThat(v.plan().currentRoomId()).isEqualTo("r_mid");
+        assertThat(v.plan().rooms()).extracting(GameView.PlanRoom::roomId).containsExactly("r_start", "r_mid", "r_end");
+        assertThat(room(v.plan(), "r_mid").points()).isEmpty();
+        assertThat(room(v.plan(), "r_start").points()).extracting(GameView.PointView::pointId).containsExactly("p_start");
+        assertThat(LeakCheck.json(v)).doesNotContain("p_mid");
+        assertThat(v.reports()).isEmpty(); // 봇이 찾은 것은 리포트 전까지 보이지 않는다
+    }
+
+    @Test
+    void 회의에서는_리포트가_직업별로_보이고_다른_직업_것에만_이의를_걸_수_있다() {
+        Game game = newGame(Fixtures.tinyCaseTree(), "job_a", "job_d");
         game.start();
         game.investigate("p_start");
-        while (game.phase() == GamePhase.INVESTIGATE) {
-            game.endTurn();
-        }
-        GameView v = view();
-        assertThat(v.phase()).isEqualTo(GamePhase.REPORT);
-        assertThat(v.turn().jobId()).isEqualTo("job_a");
-        assertThat(v.reportCandidates()).extracting(NoteView::clueId).containsExactly("k1");
-        assertThat(v.plan()).isNull();
-
+        game.endTurn();
+        assertThat(view(game).reportCandidates()).extracting(GameView.NoteView::clueId).containsExactly("k1");
         game.submitReport(List.of("k1"));
-        assertThat(view().reports()).isEmpty(); // 모두 제출 전에는 공개되지 않는다
-        while (game.phase() == GamePhase.REPORT) {
-            game.submitReport(List.of());
-        }
-        assertThat(view().reports()).hasSize(4);
-        assertThat(view().reports().getFirst().clues()).extracting(GameView.ReportedClue::clueId).containsExactly("k1");
+        GameView v = view(game);
+
+        assertThat(v.phase()).isEqualTo(GamePhase.MEETING);
+        assertThat(v.challengesLeft()).isEqualTo(2);
+        assertThat(v.reports()).filteredOn(GameView.ReportView::mine).extracting(GameView.ReportView::jobId)
+                .containsExactly("job_a");
+        assertThat(reported(v, "job_a", "k1").challengeable()).isFalse();
+        assertThat(reported(v, "job_b", "k1").challengeable()).isTrue();
+        assertThat(v.notebook()).extracting(GameView.NoteView::isPublic).containsExactly(true);
     }
 
     @Test
-    void 연계로_새로_열린_포인트는_NEW_LEAD로_보인다() {
+    void 거짓_보고는_밝혀지기_전까지_거짓_내용으로_보이고_밝혀지면_진실과_원래_내용이_보인다() {
+        ObjectNode tree = Fixtures.tinyCaseTree();
+        Fixtures.clue(tree, "k1").set("revealedTo", Fixtures.strings("job_b"));
+        Game game = newGame(tree, "job_c", "job_b");
         game.start();
-        game.investigate("p_start");        // job_a: k1
         game.endTurn();
-        game.endTurn();                     // job_c
-        game.move("r_mid");
+        game.submitReport(List.of());
+
+        ReportedClue lie = reported(view(game), "job_b", "k1");
+        assertThat(lie.text()).isEqualTo("단서 k1 거짓");
+        assertThat(lie.state()).isEqualTo(ChallengeState.NONE);
+        assertThat(lie.retractedText()).isNull();
+
+        game.challenge(lie.entryId());
+        ReportedClue exposed = reported(view(game), "job_b", "k1");
+        assertThat(exposed.text()).isEqualTo("단서 k1 본문");
+        assertThat(exposed.retractedText()).isEqualTo("단서 k1 거짓");
+        assertThat(exposed.state()).isEqualTo(ChallengeState.EXPOSED);
+        assertThat(exposed.challengeable()).isFalse();
+    }
+
+    @Test
+    void 연계로_새로_열린_지점은_NEW_LEAD로_보인다() {
+        Game game = newGame(Fixtures.tinyCaseTree(), "job_c", "job_d");
+        game.start();
         game.move("r_end");
-        game.investigate("p_end");          // 아직 없음
-        finishRound();
+        game.investigate("p_end"); // 아직 k1을 모른다
         game.endTurn();
-        game.endTurn();                     // 2라운드 job_c
-        assertThat(room(view().plan(), "r_end").points())
+        game.submitReport(List.of());     // job_b 가 k1을 진짜로 공유
+        game.proceed();
+        assertThat(room(view(game).plan(), "r_end").points())
                 .extracting(GameView.PointView::status).containsExactly(PointStatus.NEW_LEAD);
     }
 
     @Test
-    void 로그는_공개_기록과_내_기록만_보인다() {
+    void 결과에서만_진실과_내부자와_거짓말이_공개된다() {
+        ObjectNode tree = Fixtures.tinyCaseTree();
+        Fixtures.clue(tree, "k1").set("revealedTo", Fixtures.strings("job_b"));
+        Game game = newGame(tree, "job_c", "job_b");
         game.start();
-        game.investigate("p_start");
-        assertThat(view().log()).anyMatch(GameView.LogView::mine);
-        game.endTurn();
-        assertThat(view().log()).noneMatch(GameView.LogView::mine);
+        for (int i = 0; i < 3; i++) {
+            game.endTurn();
+            game.submitReport(game.reportCandidates("job_c"));
+            view(game);
+            game.proceed();
+        }
+        GameView vote = view(game);
+        assertThat(vote.voteOptions().insiderCandidates()).extracting(GameView.OptionView::id)
+                .containsExactly("job_a", "job_b", "job_d");
+
+        game.accuse("n_culprit", "m_right", "x_wrong", "job_b");
+        GameView.RevealView reveal = view(game).reveal();
+        assertThat(reveal.investigatorsWin()).isTrue();
+        assertThat(reveal.insider().answer()).isEqualTo("B");
+        assertThat(reveal.insider().correct()).isTrue();
+        assertThat(reveal.bonusCount()).isEqualTo(2);
+        assertThat(reveal.maxBonus()).isEqualTo(3);
+        assertThat(reveal.lies()).extracting(GameView.LieView::claimed).contains("단서 k1 거짓");
+        assertThat(reveal.lies()).allMatch(l -> !l.exposed());
+        assertThat(reveal.solution().getFirst().knownRound()).isNull(); // k1 진실은 끝내 몰랐다
     }
 
     @Test
-    void 결과_단계에서만_진실이_공개된다() {
+    void 로그에는_공개_기록과_내_기록만_보인다() {
+        Game game = newGame(Fixtures.tinyCaseTree(), "job_a", "job_d");
         game.start();
+        assertThat(view(game).log()).noneMatch(GameView.LogView::mine); // 봇 행동은 안 보인다
         game.investigate("p_start");
-        finishRound();
-        finishRound();
-        finishRound();
-        GameView vote = view();
-        assertThat(vote.phase()).isEqualTo(GamePhase.FINAL_VOTE);
-        assertThat(vote.voteOptions().suspects()).hasSize(2);
-        assertThat(vote.notebook()).extracting(NoteView::clueId).containsExactly("k1"); // 공개된 단서만
+        assertThat(view(game).log()).anyMatch(GameView.LogView::mine);
+    }
 
-        game.accuse("n_culprit", "m_wrong", "x_right");
-        GameView.RevealView reveal = view().reveal();
-        assertThat(reveal.investigatorsWin()).isTrue();
-        assertThat(reveal.culprit().answer()).isEqualTo("범인");
-        assertThat(reveal.motive().correct()).isFalse();
-        assertThat(reveal.timeline()).hasSize(1);
-        assertThat(reveal.solution()).extracting(GameView.SolutionClueView::sharedRound).containsExactly(1, null, null);
+    @Test
+    void 리포트_항목_번호는_엔진과_같다() {
+        Game game = newGame(Fixtures.tinyCaseTree(), "job_a", "job_d");
+        game.start();
+        game.endTurn();
+        game.submitReport(List.of());
+        List<Integer> engineIds = game.sharedEntries().stream().map(SharedEntry::entryId).toList();
+        List<Integer> viewIds = view(game).reports().stream().flatMap(r -> r.clues().stream())
+                .map(ReportedClue::entryId).toList();
+        assertThat(viewIds).containsExactlyElementsOf(engineIds);
     }
 }

@@ -208,7 +208,7 @@
       "revealedTo": ["radio_officer", "security_chief"],
       "text": "류지환 명의로 육지에 보낸 위성 메시지가 여러 건 있다: '이번 항차 끝나면 한 번에 다 갚겠다. 조금만 기다려 달라.' 받는 사람은 사채업자로 알려진 번호다.",
       "falseText": "공태식 명의로 육지에 보낸 위성 메시지가 있다: '다이아는 어떻게든 손에 넣겠다. 돈은 걱정 마라.'",
-      "unlock": { "requires": ["c2_shift_roster"] },
+      "unlock": { "requires": ["c2_lure_call"] },
       "pointsTo": "ryu_jihwan",
       "isRedHerring": false
     },

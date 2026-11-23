@@ -1,6 +1,8 @@
 package kr.honestinvestigator.game;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -8,11 +10,13 @@ import kr.honestinvestigator.game.view.GameView;
 import kr.honestinvestigator.game.view.GameViewMapper;
 import kr.honestinvestigator.scenario.ScenarioRegistry;
 import kr.honestinvestigator.scenario.model.CaseFile;
+import kr.honestinvestigator.scenario.model.GameMap;
+import kr.honestinvestigator.scenario.model.Job;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
- * 진행 중인 게임을 메모리에 보관한다(2단계: 서버 재시작 시 사라짐, 만료 없음).
+ * 진행 중인 게임을 메모리에 보관한다(서버 재시작 시 사라짐, 만료 없음).
  */
 @Service
 public class GameService {
@@ -27,13 +31,21 @@ public class GameService {
         this.apPerRound = apPerRound;
     }
 
-    public GameView create(String caseId) {
+    /** 혼자 하기: 플레이어는 jobId를 맡고, 나머지는 봇. 내부자는 봇 중에서 무작위로 정한다. */
+    public GameView create(String caseId, String jobId) {
         CaseFile c = scenarios.cases().get(caseId);
         if (c == null) {
             throw new NotFoundException("없는 사건: " + caseId);
         }
+        GameMap map = scenarios.maps().get(c.mapId());
+        List<String> bots = map.jobs().stream().map(Job::jobId).filter(j -> !j.equals(jobId)).toList();
+        if (bots.size() == map.jobs().size()) {
+            throw new GameRuleException(RuleViolation.UNKNOWN_JOB, "이 사건의 수사팀에 없는 직업: " + jobId);
+        }
+        Random rng = new Random();
+        String insider = bots.get(rng.nextInt(bots.size()));
         String id = UUID.randomUUID().toString();
-        Game game = new Game(id, c, scenarios.maps().get(c.mapId()), apPerRound);
+        Game game = new Game(id, c, map, apPerRound, jobId, insider, rng);
         games.put(id, game);
         return view(game);
     }

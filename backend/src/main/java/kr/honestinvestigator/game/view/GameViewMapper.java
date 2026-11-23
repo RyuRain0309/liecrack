@@ -2,25 +2,26 @@ package kr.honestinvestigator.game.view;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import kr.honestinvestigator.game.AccusationResult;
+import kr.honestinvestigator.game.ChallengeState;
 import kr.honestinvestigator.game.Game;
 import kr.honestinvestigator.game.GamePhase;
 import kr.honestinvestigator.game.Josa;
-import kr.honestinvestigator.game.Report;
+import kr.honestinvestigator.game.SharedEntry;
 import kr.honestinvestigator.game.view.GameView.CaseInfo;
 import kr.honestinvestigator.game.view.GameView.JobView;
+import kr.honestinvestigator.game.view.GameView.LieView;
 import kr.honestinvestigator.game.view.GameView.LogView;
-import kr.honestinvestigator.game.view.GameView.NoteOrigin;
 import kr.honestinvestigator.game.view.GameView.NoteView;
 import kr.honestinvestigator.game.view.GameView.NpcView;
 import kr.honestinvestigator.game.view.GameView.OptionView;
 import kr.honestinvestigator.game.view.GameView.PlanRoom;
 import kr.honestinvestigator.game.view.GameView.PlanView;
+import kr.honestinvestigator.game.view.GameView.PlayerView;
 import kr.honestinvestigator.game.view.GameView.PointView;
 import kr.honestinvestigator.game.view.GameView.ReportView;
 import kr.honestinvestigator.game.view.GameView.ReportedClue;
@@ -28,7 +29,6 @@ import kr.honestinvestigator.game.view.GameView.RevealView;
 import kr.honestinvestigator.game.view.GameView.SolutionClueView;
 import kr.honestinvestigator.game.view.GameView.SuspectView;
 import kr.honestinvestigator.game.view.GameView.TimelineView;
-import kr.honestinvestigator.game.view.GameView.TurnView;
 import kr.honestinvestigator.game.view.GameView.Verdict;
 import kr.honestinvestigator.game.view.GameView.VictimView;
 import kr.honestinvestigator.game.view.GameView.VoteOptions;
@@ -56,7 +56,7 @@ public final class GameViewMapper {
         private final CaseFile c;
         private final GameMap map;
         private final GamePhase phase;
-        private final String active;
+        private final String player;
         private final Map<String, Room> rooms = new LinkedHashMap<>();
         private final Map<String, InvestigationPoint> points = new HashMap<>();
         private final Map<String, String> roomOfPoint = new HashMap<>();
@@ -69,7 +69,7 @@ public final class GameViewMapper {
             this.c = game.caseFile();
             this.map = game.map();
             this.phase = game.phase();
-            this.active = game.activeJobId();
+            this.player = game.playerJobId();
             for (Room room : map.rooms()) {
                 rooms.put(room.roomId(), room);
                 for (InvestigationPoint p : room.investigationPoints()) {
@@ -91,11 +91,12 @@ public final class GameViewMapper {
                     c.meta().rounds(),
                     game.apPerRound(),
                     caseInfo(),
-                    turn(),
+                    playerView(),
                     phase == GamePhase.INVESTIGATE ? plan() : null,
                     notebook(),
                     reports(),
                     phase == GamePhase.REPORT ? reportCandidates() : List.of(),
+                    game.challengesLeft(),
                     log(),
                     voting ? voteOptions() : null,
                     phase == GamePhase.REVEAL ? reveal() : null);
@@ -111,97 +112,88 @@ public final class GameViewMapper {
                     c.suspects().stream()
                             .map(s -> new SuspectView(s.npcId(), s.name(), s.description(), rooms.get(s.roomId()).name()))
                             .toList(),
-                    map.jobs().stream().map(j -> new JobView(j.jobId(), j.name(), j.description())).toList(),
+                    map.jobs().stream()
+                            .map(j -> new JobView(j.jobId(), j.name(), j.description(), !j.jobId().equals(player)))
+                            .toList(),
                     rooms.get(map.startRoomId()).name());
         }
 
-        private TurnView turn() {
-            if (active == null) {
-                return null;
-            }
-            Job job = jobs.get(active);
+        private PlayerView playerView() {
+            Job job = jobs.get(player);
             var interview = job.interview();
-            return new TurnView(active, job.name(), job.description(), game.apOf(active),
-                    game.turnIndex() + 1, game.turnOrder().size(),
+            return new PlayerView(player, job.name(), job.description(), game.apOf(player),
                     interview == null ? "대화" : interview.label(),
                     interview == null ? null : interview.question());
         }
 
         private PlanView plan() {
             List<PlanRoom> planRooms = map.rooms().stream().map(this::planRoom).toList();
-            return new PlanView(map.cols(), map.rows(), game.roomOf(active), planRooms);
+            return new PlanView(map.cols(), map.rows(), game.roomOf(player), planRooms);
         }
 
         private PlanRoom planRoom(Room room) {
             var layout = room.layout();
             List<PointView> visiblePoints = room.investigationPoints().stream()
-                    .filter(p -> p.jobs().contains(active))
-                    .map(p -> new PointView(p.pointId(), p.name(), p.description(), game.pointStatus(active, p.pointId())))
+                    .filter(p -> p.jobs().contains(player))
+                    .map(p -> new PointView(p.pointId(), p.name(), p.description(), game.pointStatus(player, p.pointId())))
                     .toList();
             List<NpcView> npcs = c.suspects().stream()
                     .filter(s -> s.roomId().equals(room.roomId()))
-                    .map(s -> new NpcView(s.npcId(), s.name(), game.npcStatus(active, s.npcId())))
+                    .map(s -> new NpcView(s.npcId(), s.name(), game.npcStatus(player, s.npcId())))
                     .toList();
             return new PlanRoom(room.roomId(), room.name(), room.description(),
                     layout.x(), layout.y(), layout.w(), layout.h(), visiblePoints, npcs);
         }
 
-        /** 차례인 직업이 아는 단서(직접 찾은 것 → 공유받은 것 순). 차례가 없으면 공개된 단서만. */
         private List<NoteView> notebook() {
             Set<String> publicIds = game.publicClueIds();
-            Map<String, Integer> publicRound = new HashMap<>();
-            Map<String, String> sharer = new HashMap<>();
-            for (Report r : game.reports()) {
-                for (String id : r.clueIds()) {
-                    publicRound.putIfAbsent(id, r.round());
-                    sharer.putIfAbsent(id, jobs.get(r.jobId()).name());
-                }
-            }
             List<NoteView> notes = new ArrayList<>();
-            Set<String> added = new HashSet<>();
-            if (active != null) {
-                game.foundBy(active).forEach((id, round) -> {
-                    notes.add(note(id, round, NoteOrigin.MINE, null, publicIds.contains(id)));
-                    added.add(id);
-                });
-            }
-            if (phase == GamePhase.CASE_INTRO) {
-                return notes;
-            }
-            for (String id : publicIds) {
-                if (added.add(id)) {
-                    notes.add(note(id, publicRound.get(id), NoteOrigin.SHARED, sharer.get(id), true));
-                }
-            }
+            game.foundBy(player).forEach((id, round) -> notes.add(note(id, round, publicIds.contains(id))));
             return notes;
         }
 
-        private NoteView note(String clueId, int round, NoteOrigin origin, String sharedBy, boolean isPublic) {
+        private NoteView note(String clueId, int round, boolean isPublic) {
             Clue clue = clues.get(clueId);
-            return new NoteView(clueId, clue.text(), sourceLabel(clue), round, origin, sharedBy, isPublic);
+            return new NoteView(clueId, clue.text(), sourceLabel(clue), round, isPublic);
         }
 
+        /** 라운드·직업별 리포트. 거짓 보고는 밝혀지기 전까지 거짓 내용 그대로, 밝혀지면 진실과 원래 거짓 내용. */
         private List<ReportView> reports() {
-            return game.reports().stream()
-                    .map(r -> new ReportView(r.round(), r.jobId(), jobs.get(r.jobId()).name(),
-                            r.clueIds().stream().map(this::reported).toList()))
-                    .toList();
+            Map<String, List<ReportedClue>> grouped = new LinkedHashMap<>();
+            Map<String, SharedEntry> firstOfGroup = new LinkedHashMap<>();
+            for (SharedEntry e : game.sharedEntries()) {
+                String key = e.round() + "|" + e.jobId();
+                firstOfGroup.putIfAbsent(key, e);
+                grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(reported(e));
+            }
+            List<ReportView> views = new ArrayList<>();
+            grouped.forEach((key, entries) -> {
+                SharedEntry first = firstOfGroup.get(key);
+                views.add(new ReportView(first.round(), first.jobId(), jobs.get(first.jobId()).name(),
+                        first.jobId().equals(player), entries));
+            });
+            return views;
         }
 
-        private ReportedClue reported(String clueId) {
-            Clue clue = clues.get(clueId);
-            return new ReportedClue(clueId, clue.text(), sourceLabel(clue));
+        private ReportedClue reported(SharedEntry e) {
+            Clue clue = clues.get(e.clueId());
+            boolean exposed = e.state() == ChallengeState.EXPOSED;
+            boolean showLie = e.falseVersion() && !exposed;
+            return new ReportedClue(e.entryId(), e.clueId(),
+                    showLie ? clue.falseText() : clue.text(),
+                    sourceLabel(clue),
+                    e.state(),
+                    exposed ? clue.falseText() : null,
+                    game.isChallengeable(e.entryId()));
         }
 
         private List<NoteView> reportCandidates() {
-            Map<String, Integer> found = game.foundBy(active);
-            return game.reportCandidates(active).stream()
-                    .map(id -> note(id, found.get(id), NoteOrigin.MINE, null, false))
-                    .toList();
+            Map<String, Integer> found = game.foundBy(player);
+            return game.reportCandidates(player).stream().map(id -> note(id, found.get(id), false)).toList();
         }
 
         private List<LogView> log() {
-            return game.logFor(active).stream()
+            return game.logFor(player).stream()
                     .map(e -> new LogView(e.round(), e.text(), e.jobId() != null))
                     .toList();
         }
@@ -210,7 +202,9 @@ public final class GameViewMapper {
             return new VoteOptions(
                     c.suspects().stream().map(s -> new OptionView(s.npcId(), s.name())).toList(),
                     options(c.motiveOptions()),
-                    options(c.methodOptions()));
+                    options(c.methodOptions()),
+                    map.jobs().stream().filter(j -> !j.jobId().equals(player))
+                            .map(j -> new OptionView(j.jobId(), j.name())).toList());
         }
 
         private static List<OptionView> options(List<Choice> choices) {
@@ -220,24 +214,38 @@ public final class GameViewMapper {
         private RevealView reveal() {
             AccusationResult r = game.result();
             var truth = c.truth();
-            Map<String, Integer> sharedRound = new HashMap<>();
-            game.reports().forEach(rep -> rep.clueIds().forEach(id -> sharedRound.putIfAbsent(id, rep.round())));
+            String insider = game.insiderJobId();
+            Map<String, Integer> knownRound = new HashMap<>(game.foundBy(player));
+            List<LieView> lies = new ArrayList<>();
+            for (SharedEntry e : game.sharedEntries()) {
+                if (e.revealsTruth()) {
+                    knownRound.merge(e.clueId(), e.round(), Math::min);
+                }
+                if (e.falseVersion()) {
+                    Clue clue = clues.get(e.clueId());
+                    lies.add(new LieView(e.round(), sourceLabel(clue), clue.falseText(), clue.text(),
+                            e.state() == ChallengeState.EXPOSED));
+                }
+            }
             return new RevealView(
                     r.investigatorsWin(),
                     r.bonusCount(),
+                    AccusationResult.MAX_BONUS,
                     new Verdict(suspects.get(r.culpritNpcId()).name(), suspects.get(truth.culpritNpcId()).name(),
                             r.culpritCorrect()),
                     new Verdict(choiceText(c.motiveOptions(), r.motiveId()), choiceText(c.motiveOptions(), truth.motiveId()),
                             r.motiveCorrect()),
                     new Verdict(choiceText(c.methodOptions(), r.methodId()), choiceText(c.methodOptions(), truth.methodId()),
                             r.methodCorrect()),
+                    new Verdict(jobs.get(r.insiderJobId()).name(), jobs.get(insider).name(), r.insiderCorrect()),
+                    lies,
                     truth.timeline().stream()
                             .map(e -> new TimelineView(e.time(), e.roomId() == null ? null : rooms.get(e.roomId()).name(),
                                     e.event()))
                             .toList(),
                     c.solutionPath().stream()
                             .map(id -> new SolutionClueView(clues.get(id).text(), sourceLabel(clues.get(id)),
-                                    sharedRound.get(id)))
+                                    knownRound.get(id)))
                             .toList());
         }
 

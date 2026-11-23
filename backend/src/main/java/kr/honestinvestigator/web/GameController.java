@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 1인 핫시트 게임 API. 행동은 항상 "지금 차례인 직업"으로 처리되며, 클라이언트가 직업을 고를 수 없다.
+ * 혼자 하기 게임 API. 플레이어는 게임을 만들 때 고른 직업으로만 행동하고, 나머지 직업은 서버의 봇이 맡는다.
  * 모든 응답은 그 시점의 {@link GameView}.
  */
 @RestController
@@ -26,7 +26,7 @@ public class GameController {
         this.games = games;
     }
 
-    public record CreateGameRequest(String caseId) {
+    public record CreateGameRequest(String caseId, String jobId) {
     }
 
     public record MoveRequest(String roomId) {
@@ -41,13 +41,16 @@ public class GameController {
     public record ReportRequest(List<String> clueIds) {
     }
 
-    public record AccuseRequest(String culpritNpcId, String motiveId, String methodId) {
+    public record ChallengeRequest(int entryId) {
+    }
+
+    public record AccuseRequest(String culpritNpcId, String motiveId, String methodId, String insiderJobId) {
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public GameView create(@RequestBody CreateGameRequest req) {
-        return games.create(req.caseId());
+        return games.create(req.caseId(), req.jobId());
     }
 
     @GetMapping("/{id}")
@@ -85,8 +88,18 @@ public class GameController {
         return games.act(id, g -> g.submitReport(req.clueIds()));
     }
 
+    @PostMapping("/{id}/challenge")
+    public GameView challenge(@PathVariable String id, @RequestBody ChallengeRequest req) {
+        return games.act(id, g -> g.challenge(req.entryId()));
+    }
+
+    @PostMapping("/{id}/proceed")
+    public GameView proceed(@PathVariable String id) {
+        return games.act(id, g -> g.proceed());
+    }
+
     @PostMapping("/{id}/accuse")
     public GameView accuse(@PathVariable String id, @RequestBody AccuseRequest req) {
-        return games.act(id, g -> g.accuse(req.culpritNpcId(), req.motiveId(), req.methodId()));
+        return games.act(id, g -> g.accuse(req.culpritNpcId(), req.motiveId(), req.methodId(), req.insiderJobId()));
     }
 }
