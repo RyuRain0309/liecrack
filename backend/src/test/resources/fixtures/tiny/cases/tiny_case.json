@@ -1,0 +1,30 @@
+{
+  "caseId": "tiny_case",
+  "mapId": "tiny_map",
+  "meta": { "title": "테스트 사건", "summary": "-", "difficulty": 1, "estMinutes": 5, "rounds": 3 },
+  "intro": "-",
+  "victim": { "name": "피해자", "description": "-", "foundAtPointId": "p_start" },
+  "suspects": [
+    { "npcId": "n_culprit", "name": "범인", "description": "-", "roomId": "r_mid", "alibi": "-" },
+    { "npcId": "n_other", "name": "다른 사람", "description": "-", "roomId": "r_end", "alibi": "-" }
+  ],
+  "truth": {
+    "culpritNpcId": "n_culprit",
+    "motiveId": "m_right",
+    "methodId": "x_right",
+    "timeline": [ { "time": "22:00", "npcId": "n_culprit", "roomId": "r_mid", "event": "-" } ]
+  },
+  "motiveOptions": [ { "id": "m_right", "text": "-" }, { "id": "m_wrong", "text": "-" } ],
+  "methodOptions": [ { "id": "x_right", "text": "-" }, { "id": "x_wrong", "text": "-" } ],
+  "clues": [
+    { "clueId": "k1", "source": { "type": "POINT", "pointId": "p_start" },
+      "revealedTo": ["job_a", "job_b"], "text": "-", "pointsTo": null },
+    { "clueId": "k2", "source": { "type": "POINT", "pointId": "p_mid" },
+      "revealedTo": ["job_b", "job_c"], "text": "-", "unlock": { "requires": ["k1"] }, "pointsTo": "n_culprit" },
+    { "clueId": "k3", "source": { "type": "POINT", "pointId": "p_end" },
+      "revealedTo": ["job_c", "job_d"], "text": "-", "unlock": { "requires": ["k1"] }, "pointsTo": "n_culprit" },
+    { "clueId": "k4", "source": { "type": "NPC", "npcId": "n_other" },
+      "revealedTo": ["job_a", "job_d"], "text": "-", "pointsTo": "n_other", "isRedHerring": true }
+  ],
+  "solutionPath": ["k1", "k2", "k3"]
+}

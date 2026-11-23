@@ -1,0 +1,32 @@
+{
+  "mapId": "tiny_map",
+  "name": "테스트 맵",
+  "description": "검증기 테스트용 최소 맵",
+  "startRoomId": "r_start",
+  "jobs": [
+    { "jobId": "job_a", "name": "A", "description": "A" },
+    { "jobId": "job_b", "name": "B", "description": "B" },
+    { "jobId": "job_c", "name": "C", "description": "C" },
+    { "jobId": "job_d", "name": "D", "description": "D" }
+  ],
+  "rooms": [
+    {
+      "roomId": "r_start", "name": "시작", "description": "시작 방", "adjacent": ["r_mid"],
+      "investigationPoints": [
+        { "pointId": "p_start", "name": "시작 포인트", "description": "-", "jobs": ["job_a", "job_b"] }
+      ]
+    },
+    {
+      "roomId": "r_mid", "name": "중간", "description": "중간 방", "adjacent": ["r_start", "r_end"],
+      "investigationPoints": [
+        { "pointId": "p_mid", "name": "중간 포인트", "description": "-", "jobs": ["job_b", "job_c"] }
+      ]
+    },
+    {
+      "roomId": "r_end", "name": "끝", "description": "끝 방", "adjacent": ["r_mid"],
+      "investigationPoints": [
+        { "pointId": "p_end", "name": "끝 포인트", "description": "-", "jobs": ["job_c", "job_d", "job_a"] }
+      ]
+    }
+  ]
+}
