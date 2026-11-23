@@ -12,7 +12,7 @@ class ClueReachabilityTest {
 
     private static Clue clue(String id, List<String> jobs, List<String> requires, Integer fromRound) {
         Unlock unlock = requires.isEmpty() && fromRound == null ? null : new Unlock(requires, fromRound);
-        return new Clue(id, ClueSource.point("p"), jobs, "-", unlock, null, false);
+        return new Clue(id, ClueSource.point("p"), jobs, "-", unlock, null, false, null);
     }
 
     private static Clue clue(String id, List<String> jobs, String... requires) {

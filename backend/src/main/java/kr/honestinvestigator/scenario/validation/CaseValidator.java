@@ -244,11 +244,17 @@ public final class CaseValidator {
             for (Job job : map.jobs()) {
                 boolean any = false;
                 boolean anySolution = false;
+                boolean canLie = false;
                 for (Clue clue : c.clues()) {
                     if (clue.revealedTo().contains(job.jobId())) {
                         any = true;
                         anySolution |= solution.contains(clue.clueId());
+                        canLie |= clue.hasFalseVersion();
                     }
+                }
+                if (any && !canLie) {
+                    out.add(IssueCode.CASE_JOB_CANNOT_LIE, "clues",
+                            "직업 '%s'가 볼 수 있는 단서 중 거짓 버전(falseText)이 있는 것이 없음".formatted(job.jobId()));
                 }
                 if (!any) {
                     out.add(IssueCode.CASE_JOB_WITHOUT_CLUE, "clues",

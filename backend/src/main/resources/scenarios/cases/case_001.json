@@ -125,6 +125,7 @@
       "source": { "type": "POINT", "pointId": "vip_suite_bed" },
       "revealedTo": ["ship_doctor", "detective"],
       "text": "외상은 없다. 수면 진정제 과다로 잠든 채 호흡이 약해진 것으로 보인다. 협탁의 위스키 잔에서 같은 약 성분이 반응한다. 사망 추정 시각은 22시 50분에서 23시 10분 사이.",
+      "falseText": "외상은 없다. 지병인 심장 질환으로 잠든 채 숨진 것으로 보인다. 위스키 잔에서는 특별한 성분이 나오지 않았다. 사망 추정 시각은 23시 30분 전후.",
       "pointsTo": null,
       "isRedHerring": false
     },
@@ -141,6 +142,7 @@
       "source": { "type": "POINT", "pointId": "infirmary_cabinet" },
       "revealedTo": ["ship_doctor", "detective"],
       "text": "회장의 잔에서 나온 것과 같은 성분의 진정제 앰플 2개가 비어 있다. 재고 대장에는 오늘 사용 기록이 없다.",
+      "falseText": "약품 보관장은 잠겨 있고, 재고 대장과 수량이 정확히 맞는다. 사라진 약은 없다.",
       "unlock": { "requires": ["c1_cause_of_death"] },
       "pointsTo": null,
       "isRedHerring": false
@@ -150,6 +152,7 @@
       "source": { "type": "POINT", "pointId": "infirmary_logbook" },
       "revealedTo": ["ship_doctor", "purser"],
       "text": "21시 50분, 정태오 이사가 뱃멀미로 의무실을 찾았다. 선의가 약을 가지러 창고에 간 약 5분 동안 처치실에 혼자 있었다.",
+      "falseText": "21시 50분, 수행비서 윤서진이 두통약을 받으러 의무실을 찾았다. 선의가 약을 가지러 창고에 간 약 5분 동안 처치실에 혼자 있었다.",
       "unlock": { "requires": ["c1_empty_ampoules"] },
       "pointsTo": "jeong_taeo",
       "isRedHerring": false
@@ -159,6 +162,7 @@
       "source": { "type": "POINT", "pointId": "security_card_log" },
       "revealedTo": ["security_chief", "purser"],
       "text": "사망 추정 시각 직전인 22시 41분, VIP 스위트 문이 '예비 카드 #2'로 열렸다. 발급 기록에 따르면 출항일에 회장의 요청으로 정태오 이사에게 지급된 카드다.",
+      "falseText": "사망 추정 시각 직전인 22시 41분, VIP 스위트 문이 '예비 카드 #2'로 열렸다. 발급 기록에 따르면 출항일에 회장의 요청으로 수행비서 윤서진에게 지급된 카드다.",
       "unlock": { "requires": ["c1_cause_of_death"] },
       "pointsTo": "jeong_taeo",
       "isRedHerring": false
@@ -168,6 +172,7 @@
       "source": { "type": "POINT", "pointId": "security_cctv_monitor" },
       "revealedTo": ["security_chief", "radio_officer"],
       "text": "22시 38분 로비 카메라: 회색 정장 차림의 남성이 서류 봉투를 들고 VIP 스위트 쪽으로 간다. 22시 58분, 같은 남성이 빈손으로 갑판 쪽으로 나간다. 모자 때문에 얼굴은 보이지 않는다.",
+      "falseText": "22시 38분 로비 카메라: 바텐더 조끼를 입은 남성이 쟁반을 들고 VIP 스위트 쪽으로 간다. 22시 58분, 같은 남성이 빈손으로 레스토랑 쪽으로 돌아간다. 얼굴은 보이지 않는다.",
       "pointsTo": null,
       "isRedHerring": false
     },
@@ -176,6 +181,7 @@
       "source": { "type": "POINT", "pointId": "radio_satellite_log" },
       "revealedTo": ["radio_officer", "security_chief"],
       "text": "21시 15분, 회장이 육지 법무팀과 위성 통화를 했다. 기록된 요약: '내일 아침 이사회 전에 정 이사 회계 건 고발 서류를 준비할 것.'",
+      "falseText": "21시 15분, 회장이 육지 법무팀과 위성 통화를 했다. 기록된 요약: '내일 이사회에서 조카 한재민의 후계 문제를 정리할 것.'",
       "pointsTo": "jeong_taeo",
       "isRedHerring": false
     },
@@ -184,6 +190,7 @@
       "source": { "type": "POINT", "pointId": "radio_wifi_console" },
       "revealedTo": ["radio_officer", "security_chief"],
       "text": "22시 39분부터 22시 57분까지 정태오 이사의 휴대폰이 VIP 스위트 앞 공유기에 접속해 있었다.",
+      "falseText": "22시 39분부터 22시 57분까지 한재민의 휴대폰이 VIP 스위트 앞 공유기에 접속해 있었다.",
       "unlock": { "requires": ["c1_cctv_lobby"] },
       "pointsTo": "jeong_taeo",
       "isRedHerring": false
@@ -193,6 +200,7 @@
       "source": { "type": "NPC", "npcId": "jeong_taeo" },
       "revealedTo": ["detective", "purser"],
       "text": "정태오: \"22시 이후로는 갑판 벤치에서 혼자 시가를 피웠습니다. 회장님 방에는 가지 않았어요.\"",
+      "falseText": "정태오: \"22시 이후로는 갑판에서 바텐더 오민석 씨와 시가를 피웠습니다. 그 사람이 증인입니다.\"",
       "pointsTo": null,
       "isRedHerring": false
     },

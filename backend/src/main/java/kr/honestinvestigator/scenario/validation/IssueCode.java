@@ -48,7 +48,8 @@ public enum IssueCode {
     CASE_CLUE_UNREACHABLE(ERROR, "어떤 순서로도 얻을 수 없는 단서"),
     CASE_SOLUTION_TOO_LATE(ERROR, "핵심 단서의 최소 도달 라운드가 사건 라운드 수를 넘음"),
     CASE_JOB_WITHOUT_CLUE(ERROR, "받을 수 있는 단서가 하나도 없는 직업"),
-    CASE_JOB_WITHOUT_SOLUTION_CLUE(WARNING, "핵심 단서를 하나도 볼 수 없는 직업");
+    CASE_JOB_WITHOUT_SOLUTION_CLUE(WARNING, "핵심 단서를 하나도 볼 수 없는 직업"),
+    CASE_JOB_CANNOT_LIE(WARNING, "거짓 버전(falseText)이 있는 단서를 하나도 볼 수 없는 직업. 이 직업이 내부자면 거짓말을 못 함");
 
     private final Severity severity;
     private final String description;

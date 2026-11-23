@@ -20,11 +20,11 @@
   "methodOptions": [ { "id": "x_right", "text": "-" }, { "id": "x_wrong", "text": "-" } ],
   "clues": [
     { "clueId": "k1", "source": { "type": "POINT", "pointId": "p_start" },
-      "revealedTo": ["job_a", "job_b"], "text": "단서 k1 본문", "pointsTo": null },
+      "revealedTo": ["job_a", "job_b"], "text": "단서 k1 본문", "falseText": "단서 k1 거짓", "pointsTo": null },
     { "clueId": "k2", "source": { "type": "POINT", "pointId": "p_mid" },
       "revealedTo": ["job_b", "job_c"], "text": "단서 k2 본문", "unlock": { "requires": ["k1"] }, "pointsTo": "n_culprit" },
     { "clueId": "k3", "source": { "type": "POINT", "pointId": "p_end" },
-      "revealedTo": ["job_c", "job_d"], "text": "단서 k3 본문", "unlock": { "requires": ["k1"] }, "pointsTo": "n_culprit" },
+      "revealedTo": ["job_c", "job_d"], "text": "단서 k3 본문", "falseText": "단서 k3 거짓", "unlock": { "requires": ["k1"] }, "pointsTo": "n_culprit" },
     { "clueId": "k4", "source": { "type": "NPC", "npcId": "n_other" },
       "revealedTo": ["job_a", "job_d"], "text": "단서 k4 본문", "pointsTo": "n_other", "isRedHerring": true }
   ],

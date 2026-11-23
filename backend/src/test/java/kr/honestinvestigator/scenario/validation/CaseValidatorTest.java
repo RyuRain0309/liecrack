@@ -227,8 +227,10 @@ class CaseValidatorTest {
         // job_d 는 레드헤링 k4 만 볼 수 있게 됨
         clue(tree, "k3").set("revealedTo", strings("job_c", "job_a"));
         List<ValidationIssue> issues = validate(tree);
-        assertThat(codes(issues)).containsExactly(IssueCode.CASE_JOB_WITHOUT_SOLUTION_CLUE);
-        assertThat(issues.getFirst().isError()).isFalse();
+        // job_d 는 거짓 버전이 있는 단서도 못 보게 되어 CASE_JOB_CANNOT_LIE 경고도 함께 나온다
+        assertThat(codes(issues)).containsExactlyInAnyOrder(IssueCode.CASE_JOB_WITHOUT_SOLUTION_CLUE,
+                IssueCode.CASE_JOB_CANNOT_LIE);
+        assertThat(issues).noneMatch(ValidationIssue::isError);
     }
 
     @Test
@@ -246,5 +248,15 @@ class CaseValidatorTest {
         assertThat(codes(issues)).containsExactly(IssueCode.CASE_NPC_NO_ANSWER);
         assertThat(issues.getFirst().path()).isEqualTo("suspects[n_other].answers");
         assertThat(issues.getFirst().isError()).isFalse();
+    }
+
+    @Test
+    void 거짓_버전이_있는_단서가_없는_직업은_경고() {
+        ObjectNode tree = tinyCaseTree();
+        clue(tree, "k3").remove("falseText"); // job_c, job_d 는 거짓말할 단서가 없어진다
+        List<ValidationIssue> issues = validate(tree);
+        assertThat(codes(issues)).containsExactly(IssueCode.CASE_JOB_CANNOT_LIE);
+        assertThat(issues).extracting(ValidationIssue::message).anyMatch(m -> m.contains("job_c"))
+                .anyMatch(m -> m.contains("job_d"));
     }
 }

@@ -126,6 +126,7 @@
       "source": { "type": "POINT", "pointId": "engine_stairs" },
       "revealedTo": ["ship_doctor", "detective"],
       "text": "계단에서 넘어지며 머리를 부딪친 것이 사인이다. 손목시계가 23시 정각에 멈춰 있다. 등 쪽 옷에 손바닥 모양의 검은 기름 자국이 있다. 누군가 뒤에서 밀었다.",
+      "falseText": "계단에서 발을 헛디뎌 머리를 부딪친 사고로 보인다. 다른 사람의 흔적은 없다. 손목시계는 22시 55분에 멈춰 있다.",
       "pointsTo": null,
       "isRedHerring": false
     },
@@ -150,6 +151,7 @@
       "source": { "type": "POINT", "pointId": "engine_fuse_panel" },
       "revealedTo": ["security_chief", "radio_officer"],
       "text": "22시 58분, 배전반 3번 주 차단기가 수동으로 내려졌다가 23시 정각에 다시 올라갔다. 고장 흔적은 없다. 기관실 안에서만 조작할 수 있는 차단기다.",
+      "falseText": "22시 58분, 배전반 3번 차단기가 과부하로 저절로 내려갔다가 23시 정각에 다시 올라갔다. 레스토랑 무대 조명에 전력이 몰린 탓으로 보인다.",
       "pointsTo": null,
       "isRedHerring": false
     },
@@ -166,6 +168,7 @@
       "source": { "type": "POINT", "pointId": "radio_internal_switchboard" },
       "revealedTo": ["radio_officer", "purser"],
       "text": "22시 52분, 기관실 내선 전화에서 피해자 객실로 40초간 통화. 기관실에서 숨진 사람을 바로 그 기관실에서 불러낸 셈이다.",
+      "falseText": "22시 52분, 레스토랑 무대 내선 전화에서 피해자 객실로 40초간 통화.",
       "unlock": { "requires": ["c2_cause_of_death"] },
       "pointsTo": null,
       "isRedHerring": false
@@ -175,6 +178,7 @@
       "source": { "type": "NPC", "npcId": "ma_yujin" },
       "revealedTo": ["detective", "purser"],
       "text": "마유진: \"22시 50분쯤 선생님이 전화를 받으시더니, 보안팀이 화물 금고에 경보가 울렸다고 한다며 케이스를 들고 나가셨어요.\"",
+      "falseText": "마유진: \"22시 50분쯤 선생님이 바람을 쐬겠다며 혼자 갑판으로 나가셨어요. 케이스는 두고 가셨고요.\"",
       "pointsTo": null,
       "isRedHerring": false
     },
@@ -183,6 +187,7 @@
       "source": { "type": "POINT", "pointId": "lobby_front_desk" },
       "revealedTo": ["purser", "detective"],
       "text": "승무원 근무표: 22시 30분부터 24시까지 기관실 당직은 2등 기관사 류지환 혼자다. 보안팀은 같은 시각 갑판 순찰 중이었다.",
+      "falseText": "승무원 근무표: 22시 30분부터 24시까지 기관실 당직은 비어 있다. 2등 기관사 류지환은 22시에 근무를 마쳤다.",
       "unlock": { "requires": ["c2_lure_call"] },
       "pointsTo": "ryu_jihwan",
       "isRedHerring": false
@@ -192,6 +197,7 @@
       "source": { "type": "POINT", "pointId": "engine_tool_locker" },
       "revealedTo": ["detective", "security_chief"],
       "text": "공구함의 작업 장갑 한 켤레에 피해자 옷의 자국과 같은 검은 기름이 묻어 있다. 장갑 안쪽 이름표: '류지환'.",
+      "falseText": "공구함의 작업 장갑은 모두 깨끗하다. 최근에 쓴 흔적이 없다.",
       "unlock": { "requires": ["c2_lure_call"] },
       "pointsTo": "ryu_jihwan",
       "isRedHerring": false
@@ -201,6 +207,7 @@
       "source": { "type": "POINT", "pointId": "radio_satellite_log" },
       "revealedTo": ["radio_officer", "security_chief"],
       "text": "류지환 명의로 육지에 보낸 위성 메시지가 여러 건 있다: '이번 항차 끝나면 한 번에 다 갚겠다. 조금만 기다려 달라.' 받는 사람은 사채업자로 알려진 번호다.",
+      "falseText": "공태식 명의로 육지에 보낸 위성 메시지가 있다: '다이아는 어떻게든 손에 넣겠다. 돈은 걱정 마라.'",
       "unlock": { "requires": ["c2_shift_roster"] },
       "pointsTo": "ryu_jihwan",
       "isRedHerring": false

@@ -156,6 +156,10 @@
           "items": { "$ref": "#/$defs/id" }
         },
         "text": { "$ref": "#/$defs/text" },
+        "falseText": {
+          "$ref": "#/$defs/text",
+          "description": "내부자가 거짓으로 공유할 때 쓰는 거짓 버전. 그럴듯하게, 다른 사람을 가리키게 쓴다"
+        },
         "unlock": {
           "type": "object",
           "additionalProperties": false,
