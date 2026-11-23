@@ -1,0 +1,15 @@
+# 전체 실행: docker compose up --build  →  http://localhost:3000
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
