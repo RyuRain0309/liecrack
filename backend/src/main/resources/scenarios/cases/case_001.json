@@ -1,0 +1,246 @@
+{
+  "$schema": "../schema/case.schema.json",
+  "caseId": "case_001",
+  "mapId": "cruise_01",
+  "meta": {
+    "title": "마지막 나이트캡",
+    "summary": "출항 첫날 밤, 해운회사 회장이 자신의 스위트룸에서 잠든 채 깨어나지 못했다. 다음 날 아침에는 중요한 이사회가 예정되어 있었다.",
+    "difficulty": 2,
+    "estMinutes": 20,
+    "rounds": 3
+  },
+  "intro": "23시 30분, 수행비서가 VIP 스위트에서 한도윤 회장이 숨진 것을 발견했다. 배는 아직 바다 한가운데에 있고, 아침 입항 전까지 누구도 내릴 수 없다. 선장은 배에 타고 있던 다섯 사람에게 조사를 맡겼다.",
+  "victim": {
+    "name": "한도윤",
+    "description": "62세. 오로라 해운 회장. 내일 아침 선상 이사회를 주재할 예정이었다.",
+    "foundAtPointId": "vip_suite_bed"
+  },
+  "suspects": [
+    {
+      "npcId": "jeong_taeo",
+      "name": "정태오",
+      "description": "54세. 오로라 해운 재무 담당 이사이자 회장의 오랜 동업자. 회색 정장 차림.",
+      "roomId": "deck",
+      "alibi": "22시 이후로는 갑판 벤치에서 혼자 시가를 피웠다.",
+      "lies": [
+        "회장 방에는 가지 않았다.",
+        "의무실에는 뱃멀미 약만 받으러 갔다."
+      ],
+      "secrets": [
+        "3년간 회사 자금을 빼돌려 왔다.",
+        "회장이 내일 이사회에서 자신을 고발하려 한다는 것을 알고 있었다."
+      ]
+    },
+    {
+      "npcId": "yoon_seojin",
+      "name": "윤서진",
+      "description": "31세. 회장의 수행비서. 시신을 처음 발견했다.",
+      "roomId": "lobby",
+      "alibi": "22시 30분에 내일 일정 보고를 마치고 객실로 돌아갔다가 23시 30분에 다시 찾아갔다.",
+      "lies": [],
+      "secrets": [
+        "회장의 금고에서 현금을 꺼내 갔다(회장의 지시였다)."
+      ]
+    },
+    {
+      "npcId": "han_jaemin",
+      "name": "한재민",
+      "description": "29세. 회장의 조카. 후계자 자리를 두고 회장과 자주 부딪쳤다.",
+      "roomId": "restaurant",
+      "alibi": "연회가 끝난 뒤 객실에서 혼자 술을 마셨다.",
+      "lies": [
+        "삼촌과는 아무 문제도 없었다."
+      ],
+      "secrets": [
+        "사과하려고 밤늦게 삼촌 방에 여러 번 전화했지만 아무도 받지 않았다."
+      ]
+    },
+    {
+      "npcId": "oh_minseok",
+      "name": "오민석",
+      "description": "40세. 레스토랑 바텐더. 회장의 나이트캡을 직접 배달했다.",
+      "roomId": "restaurant",
+      "alibi": "22시 25분에 위스키를 배달한 뒤 곧장 바에 돌아와 마감 정리를 했다.",
+      "lies": [],
+      "secrets": []
+    }
+  ],
+  "truth": {
+    "culpritNpcId": "jeong_taeo",
+    "motiveId": "m_cover_fraud",
+    "methodId": "x_sedative_glass",
+    "timeline": [
+      { "time": "21:15", "roomId": "vip_suite", "event": "회장이 육지 법무팀에 위성 전화로 정태오 고발 준비를 지시한다." },
+      { "time": "21:50", "npcId": "jeong_taeo", "roomId": "infirmary", "event": "정태오가 뱃멀미를 핑계로 의무실을 찾아, 혼자 남은 사이 진정제 앰플 2개를 챙긴다." },
+      { "time": "22:25", "npcId": "oh_minseok", "roomId": "vip_suite", "event": "바텐더가 위스키 한 병과 잔 하나를 배달한다. 회장은 멀쩡하다." },
+      { "time": "22:30", "npcId": "yoon_seojin", "roomId": "vip_suite", "event": "비서가 일정 보고를 마치고 지시받은 현금 봉투를 들고 나간다." },
+      { "time": "22:41", "npcId": "jeong_taeo", "roomId": "vip_suite", "event": "정태오가 예비 카드로 스위트에 들어가 서류를 핑계로 대화하며, 자기 잔을 하나 더 꺼내 술을 따르고 회장 잔에 진정제를 섞는다." },
+      { "time": "22:58", "npcId": "jeong_taeo", "roomId": "lobby", "event": "정태오가 빈손으로 로비를 지나 갑판 쪽으로 나간다." },
+      { "time": "23:00", "roomId": "vip_suite", "event": "회장이 잠든 채 깨어나지 못한다." },
+      { "time": "23:30", "npcId": "yoon_seojin", "roomId": "vip_suite", "event": "비서가 회장을 발견한다." }
+    ]
+  },
+  "motiveOptions": [
+    { "id": "m_cover_fraud", "text": "자금 횡령 고발을 막기 위해" },
+    { "id": "m_inheritance", "text": "유산과 후계자 자리를 빨리 얻기 위해" },
+    { "id": "m_resentment", "text": "오랫동안 무시당한 원한 때문에" },
+    { "id": "m_cash", "text": "금고 속 현금을 노리고" }
+  ],
+  "methodOptions": [
+    { "id": "x_sedative_glass", "text": "함께 마시던 술잔에 진정제를 섞었다" },
+    { "id": "x_bottle", "text": "배달된 위스키 병 자체에 약을 넣었다" },
+    { "id": "x_medicine_swap", "text": "회장의 상비약을 다른 약으로 바꿔치기했다" }
+  ],
+  "clues": [
+    {
+      "clueId": "c1_cause_of_death",
+      "source": { "type": "POINT", "pointId": "vip_suite_bed" },
+      "revealedTo": ["ship_doctor", "detective"],
+      "text": "외상은 없다. 수면 진정제 과다로 잠든 채 호흡이 약해진 것으로 보인다. 협탁의 위스키 잔에서 같은 약 성분이 반응한다. 사망 추정 시각은 22시 50분에서 23시 10분 사이.",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_two_glasses",
+      "source": { "type": "POINT", "pointId": "vip_suite_desk" },
+      "revealedTo": ["detective", "purser"],
+      "text": "책상 위에 위스키 잔이 하나 더 있다. 레스토랑 잔이 아니라 객실 비품 잔이고, 술은 거의 줄지 않았다. 누군가 함께 마시는 척만 했다.",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_empty_ampoules",
+      "source": { "type": "POINT", "pointId": "infirmary_cabinet" },
+      "revealedTo": ["ship_doctor", "detective"],
+      "text": "회장의 잔에서 나온 것과 같은 성분의 진정제 앰플 2개가 비어 있다. 재고 대장에는 오늘 사용 기록이 없다.",
+      "unlock": { "requires": ["c1_cause_of_death"] },
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_infirmary_visit",
+      "source": { "type": "POINT", "pointId": "infirmary_logbook" },
+      "revealedTo": ["ship_doctor", "purser"],
+      "text": "21시 50분, 정태오 이사가 뱃멀미로 의무실을 찾았다. 선의가 약을 가지러 창고에 간 약 5분 동안 처치실에 혼자 있었다.",
+      "unlock": { "requires": ["c1_empty_ampoules"] },
+      "pointsTo": "jeong_taeo",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_spare_card",
+      "source": { "type": "POINT", "pointId": "security_card_log" },
+      "revealedTo": ["security_chief", "purser"],
+      "text": "사망 추정 시각 직전인 22시 41분, VIP 스위트 문이 '예비 카드 #2'로 열렸다. 발급 기록에 따르면 출항일에 회장의 요청으로 정태오 이사에게 지급된 카드다.",
+      "unlock": { "requires": ["c1_cause_of_death"] },
+      "pointsTo": "jeong_taeo",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_cctv_lobby",
+      "source": { "type": "POINT", "pointId": "security_cctv_monitor" },
+      "revealedTo": ["security_chief", "radio_officer"],
+      "text": "22시 38분 로비 카메라: 회색 정장 차림의 남성이 서류 봉투를 들고 VIP 스위트 쪽으로 간다. 22시 58분, 같은 남성이 빈손으로 갑판 쪽으로 나간다. 모자 때문에 얼굴은 보이지 않는다.",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_sat_call",
+      "source": { "type": "POINT", "pointId": "radio_satellite_log" },
+      "revealedTo": ["radio_officer", "security_chief"],
+      "text": "21시 15분, 회장이 육지 법무팀과 위성 통화를 했다. 기록된 요약: '내일 아침 이사회 전에 정 이사 회계 건 고발 서류를 준비할 것.'",
+      "pointsTo": "jeong_taeo",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_wifi_trace",
+      "source": { "type": "POINT", "pointId": "radio_wifi_console" },
+      "revealedTo": ["radio_officer", "security_chief"],
+      "text": "22시 39분부터 22시 57분까지 정태오 이사의 휴대폰이 VIP 스위트 앞 공유기에 접속해 있었다.",
+      "unlock": { "requires": ["c1_cctv_lobby"] },
+      "pointsTo": "jeong_taeo",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_jeong_alibi",
+      "source": { "type": "NPC", "npcId": "jeong_taeo" },
+      "revealedTo": ["detective", "purser"],
+      "text": "정태오: \"22시 이후로는 갑판 벤치에서 혼자 시가를 피웠습니다. 회장님 방에는 가지 않았어요.\"",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_deck_bench",
+      "source": { "type": "POINT", "pointId": "deck_bench" },
+      "revealedTo": ["detective", "purser"],
+      "text": "벤치의 밤이슬이 흐트러지지 않았고 재떨이에 시가 꽁초도 없다. 오늘 밤 이 벤치에 오래 앉아 있던 사람은 없어 보인다.",
+      "pointsTo": "jeong_taeo",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_jeong_confront",
+      "source": { "type": "NPC", "npcId": "jeong_taeo" },
+      "revealedTo": ["detective"],
+      "text": "예비 카드 기록을 내밀자 정태오가 말을 바꾼다: \"서류만 전해 드리고 바로 나왔습니다. 술은 회장님 혼자 드셨고요.\"",
+      "unlock": { "requires": ["c1_spare_card"] },
+      "pointsTo": "jeong_taeo",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_bartender_statement",
+      "source": { "type": "NPC", "npcId": "oh_minseok" },
+      "revealedTo": ["detective", "purser"],
+      "text": "오민석: \"22시 25분에 배달했을 때 회장님은 멀쩡하셨어요. 잔은 하나만 드렸습니다.\"",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_bar_order",
+      "source": { "type": "POINT", "pointId": "restaurant_bar" },
+      "revealedTo": ["purser", "ship_doctor"],
+      "text": "주문 전표: 22시 20분 '회장님 나이트캡' 위스키 한 병. 바텐더 오민석이 직접 스위트로 배달.",
+      "pointsTo": "oh_minseok",
+      "isRedHerring": true
+    },
+    {
+      "clueId": "c1_safe_open",
+      "source": { "type": "POINT", "pointId": "vip_suite_safe" },
+      "revealedTo": ["security_chief", "detective"],
+      "text": "금고가 열려 있고 현금 봉투가 사라졌다. 금고 비밀번호를 아는 사람은 회장과 수행비서뿐이다.",
+      "pointsTo": "yoon_seojin",
+      "isRedHerring": true
+    },
+    {
+      "clueId": "c1_secretary_cash",
+      "source": { "type": "NPC", "npcId": "yoon_seojin" },
+      "revealedTo": ["detective", "purser"],
+      "text": "윤서진: \"현금은 회장님이 내일 승무원들 팁으로 나눠 주라고 맡기신 거예요. 제 객실 금고에 그대로 있습니다.\"",
+      "unlock": { "requires": ["c1_safe_open"] },
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_nephew_rumor",
+      "source": { "type": "NPC", "npcId": "han_jaemin" },
+      "revealedTo": ["purser", "detective"],
+      "text": "승무원들 사이의 소문: 저녁 연회 중 한재민이 유산 문제로 삼촌에게 언성을 높였다.",
+      "pointsTo": "han_jaemin",
+      "isRedHerring": true
+    },
+    {
+      "clueId": "c1_nephew_calls",
+      "source": { "type": "POINT", "pointId": "radio_internal_switchboard" },
+      "revealedTo": ["radio_officer", "purser"],
+      "text": "22시 55분부터 23시 5분 사이, 한재민의 객실에서 VIP 스위트로 내선 전화가 세 번 걸렸다. 모두 아무도 받지 않았다.",
+      "pointsTo": "han_jaemin",
+      "isRedHerring": true
+    }
+  ],
+  "solutionPath": [
+    "c1_cause_of_death",
+    "c1_empty_ampoules",
+    "c1_infirmary_visit",
+    "c1_spare_card",
+    "c1_cctv_lobby",
+    "c1_sat_call"
+  ]
+}

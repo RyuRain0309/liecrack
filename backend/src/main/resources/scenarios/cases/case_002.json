@@ -1,0 +1,256 @@
+{
+  "$schema": "../schema/case.schema.json",
+  "caseId": "case_002",
+  "mapId": "cruise_01",
+  "meta": {
+    "title": "정전 2분",
+    "summary": "선상 경매를 앞둔 밤, 배 전체가 2분간 정전됐다. 불이 다시 켜졌을 때 보석 감정사가 기관실 계단 아래에 쓰러져 있었고, 그가 지키던 다이아몬드는 사라졌다.",
+    "difficulty": 3,
+    "estMinutes": 25,
+    "rounds": 4
+  },
+  "intro": "22시 58분, 오로라 마리나호의 모든 불이 꺼졌다가 2분 뒤 다시 들어왔다. 23시 25분, 기관실 계단 아래에서 보석 감정사 백승호가 숨진 채 발견됐다. 내일 선상 경매에 나올 다이아몬드 '바다의 눈물'도 함께 사라졌다.",
+  "victim": {
+    "name": "백승호",
+    "description": "57세. 보석 감정사. 내일 선상 경매에 나올 다이아몬드 '바다의 눈물'을 직접 운반하고 있었다.",
+    "foundAtPointId": "engine_stairs"
+  },
+  "suspects": [
+    {
+      "npcId": "ryu_jihwan",
+      "name": "류지환",
+      "description": "38세. 2등 기관사. 오늘 밤 기관실 당직이다. 손에 붕대를 감고 있다.",
+      "roomId": "engine_room",
+      "alibi": "정전 때는 기관실 제어실에서 원인을 찾고 있었다. 계단 쪽에는 가지 않았다.",
+      "lies": [
+        "계단 쪽에는 가지 않았다.",
+        "손은 배전반을 고치다 다쳤다."
+      ],
+      "secrets": [
+        "육지 사채업자에게 큰 도박 빚을 지고 있다.",
+        "보안팀을 사칭해 감정사를 기관실로 불러냈다."
+      ]
+    },
+    {
+      "npcId": "seo_haneul",
+      "name": "서하늘",
+      "description": "45세. 선상 경매 진행자. 다이아몬드의 감정서 문제로 감정사와 다퉜다.",
+      "roomId": "restaurant",
+      "alibi": "경매 리허설 때문에 레스토랑 무대에서 조명을 점검하고 있었다.",
+      "lies": [],
+      "secrets": [
+        "감정서 등급을 높게 써 달라고 감정사에게 부탁했다가 거절당했다."
+      ]
+    },
+    {
+      "npcId": "ma_yujin",
+      "name": "마유진",
+      "description": "27세. 감정사의 조수. 보석 운송 보험의 수익자로 되어 있다.",
+      "roomId": "lobby",
+      "alibi": "감정사가 나간 뒤 VIP 스위트에서 서류를 정리하고 있었다.",
+      "lies": [],
+      "secrets": [
+        "보험 수익자 지정은 감정사가 조수를 보호하려고 해 둔 형식적인 절차다."
+      ]
+    },
+    {
+      "npcId": "gong_taesik",
+      "name": "공태식",
+      "description": "66세. 보석 수집가 승객. '바다의 눈물'을 놓친 적이 있다며 공공연히 불만을 드러냈다.",
+      "roomId": "deck",
+      "alibi": "정전 때 갑판에서 밤바다를 보고 있었다.",
+      "lies": [],
+      "secrets": [
+        "이번 경매에서 다이아몬드를 낙찰받으려고 전 재산을 준비했다."
+      ]
+    }
+  ],
+  "truth": {
+    "culpritNpcId": "ryu_jihwan",
+    "motiveId": "m_debt",
+    "methodId": "x_blackout_push",
+    "timeline": [
+      { "time": "22:30", "npcId": "ryu_jihwan", "roomId": "engine_room", "event": "류지환이 혼자 기관실 야간 당직을 시작한다." },
+      { "time": "22:40", "npcId": "seo_haneul", "roomId": "security_office", "event": "서하늘이 무대 조명 연출을 위해 무대 배전 열쇠를 빌린다." },
+      { "time": "22:52", "npcId": "ryu_jihwan", "roomId": "engine_room", "event": "류지환이 기관실 내선 전화로 보안팀을 사칭해 '화물 금고 경보'를 알리며 감정사를 부른다." },
+      { "time": "22:53", "roomId": "vip_suite", "event": "감정사가 보석 케이스를 들고 객실을 나선다." },
+      { "time": "22:58", "npcId": "ryu_jihwan", "roomId": "engine_room", "event": "류지환이 배전반 3번 차단기를 내려 정전을 일으키고, 어둠 속에서 계단을 내려오던 감정사를 밀친 뒤 케이스를 빼앗는다." },
+      { "time": "23:00", "npcId": "ryu_jihwan", "roomId": "engine_room", "event": "차단기를 다시 올린다." },
+      { "time": "23:05", "npcId": "ryu_jihwan", "roomId": "deck", "event": "구명정 보관함의 방수 가방에 보석 케이스를 숨긴다." },
+      { "time": "23:20", "npcId": "ryu_jihwan", "roomId": "infirmary", "event": "손바닥 찰과상으로 의무실을 찾는다." },
+      { "time": "23:25", "roomId": "engine_room", "event": "순찰 승무원이 계단 아래의 감정사를 발견한다." }
+    ]
+  },
+  "motiveOptions": [
+    { "id": "m_debt", "text": "도박 빚을 갚으려고 다이아몬드를 노렸다" },
+    { "id": "m_fake_appraisal", "text": "감정서 문제를 덮으려고" },
+    { "id": "m_insurance", "text": "보험금을 받으려고" },
+    { "id": "m_rivalry", "text": "다이아몬드를 놓친 원한 때문에" }
+  ],
+  "methodOptions": [
+    { "id": "x_blackout_push", "text": "정전을 일으키고 어둠 속에서 계단 아래로 밀쳤다" },
+    { "id": "x_deck_railing", "text": "갑판으로 불러내 난간에서 밀었다" },
+    { "id": "x_drugged_drink", "text": "술에 약을 타서 쓰러뜨렸다" }
+  ],
+  "clues": [
+    {
+      "clueId": "c2_cause_of_death",
+      "source": { "type": "POINT", "pointId": "engine_stairs" },
+      "revealedTo": ["ship_doctor", "detective"],
+      "text": "계단에서 넘어지며 머리를 부딪친 것이 사인이다. 손목시계가 23시 정각에 멈춰 있다. 등 쪽 옷에 손바닥 모양의 검은 기름 자국이 있다. 누군가 뒤에서 밀었다.",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_case_missing",
+      "source": { "type": "POINT", "pointId": "engine_stairs" },
+      "revealedTo": ["detective", "ship_doctor"],
+      "text": "피해자 손목에 보석 케이스용 체인 고리만 남아 있다. 케이스는 억지로 끊어 간 듯하다.",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_no_alcohol",
+      "source": { "type": "POINT", "pointId": "restaurant_bar" },
+      "revealedTo": ["ship_doctor", "purser"],
+      "text": "피해자는 오늘 밤 술을 한 잔도 주문하지 않았다. 취해서 발을 헛디뎠을 가능성은 낮다.",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_breaker_log",
+      "source": { "type": "POINT", "pointId": "engine_fuse_panel" },
+      "revealedTo": ["security_chief", "radio_officer"],
+      "text": "22시 58분, 배전반 3번 주 차단기가 수동으로 내려졌다가 23시 정각에 다시 올라갔다. 고장 흔적은 없다. 기관실 안에서만 조작할 수 있는 차단기다.",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_cctv_gap",
+      "source": { "type": "POINT", "pointId": "security_cctv_monitor" },
+      "revealedTo": ["security_chief", "radio_officer"],
+      "text": "22시 58분부터 23시까지 선내 카메라가 모두 꺼졌다. 정전 직전인 22시 57분, 기관실 복도 카메라에 작업복 차림의 인물이 배전반 쪽으로 걸어가는 뒷모습이 찍혔다.",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_lure_call",
+      "source": { "type": "POINT", "pointId": "radio_internal_switchboard" },
+      "revealedTo": ["radio_officer", "purser"],
+      "text": "22시 52분, 기관실 내선 전화에서 피해자 객실로 40초간 통화. 기관실에서 숨진 사람을 바로 그 기관실에서 불러낸 셈이다.",
+      "unlock": { "requires": ["c2_cause_of_death"] },
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_assistant_statement",
+      "source": { "type": "NPC", "npcId": "ma_yujin" },
+      "revealedTo": ["detective", "purser"],
+      "text": "마유진: \"22시 50분쯤 선생님이 전화를 받으시더니, 보안팀이 화물 금고에 경보가 울렸다고 한다며 케이스를 들고 나가셨어요.\"",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_shift_roster",
+      "source": { "type": "POINT", "pointId": "lobby_front_desk" },
+      "revealedTo": ["purser", "detective"],
+      "text": "승무원 근무표: 22시 30분부터 24시까지 기관실 당직은 2등 기관사 류지환 혼자다. 보안팀은 같은 시각 갑판 순찰 중이었다.",
+      "unlock": { "requires": ["c2_lure_call"] },
+      "pointsTo": "ryu_jihwan",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_grease_glove",
+      "source": { "type": "POINT", "pointId": "engine_tool_locker" },
+      "revealedTo": ["detective", "security_chief"],
+      "text": "공구함의 작업 장갑 한 켤레에 피해자 옷의 자국과 같은 검은 기름이 묻어 있다. 장갑 안쪽 이름표: '류지환'.",
+      "unlock": { "requires": ["c2_lure_call"] },
+      "pointsTo": "ryu_jihwan",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_debt_messages",
+      "source": { "type": "POINT", "pointId": "radio_satellite_log" },
+      "revealedTo": ["radio_officer", "security_chief"],
+      "text": "류지환 명의로 육지에 보낸 위성 메시지가 여러 건 있다: '이번 항차 끝나면 한 번에 다 갚겠다. 조금만 기다려 달라.' 받는 사람은 사채업자로 알려진 번호다.",
+      "unlock": { "requires": ["c2_shift_roster"] },
+      "pointsTo": "ryu_jihwan",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_ryu_alibi",
+      "source": { "type": "NPC", "npcId": "ryu_jihwan" },
+      "revealedTo": ["detective", "purser"],
+      "text": "류지환: \"정전 때는 제어실에서 원인을 찾고 있었습니다. 계단 쪽엔 가지도 않았어요. 손은 배전반 고치다 긁힌 겁니다.\"",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_hidden_case",
+      "source": { "type": "POINT", "pointId": "deck_lifeboat_station" },
+      "revealedTo": ["security_chief", "detective"],
+      "text": "구명정 보관함 안쪽의 방수 가방에서 보석 케이스가 나왔다. 가방 손잡이에 장갑과 같은 검은 기름이 묻어 있다.",
+      "unlock": { "requires": ["c2_grease_glove"] },
+      "pointsTo": "ryu_jihwan",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_infirmary_hand",
+      "source": { "type": "POINT", "pointId": "infirmary_logbook" },
+      "revealedTo": ["ship_doctor", "purser"],
+      "text": "23시 20분, 류지환이 손바닥 찰과상으로 진료를 받았다. 선의의 메모: '배전반 상처라기보다 무언가를 세게 잡아 뜯은 상처.'",
+      "unlock": { "requires": ["c2_grease_glove"] },
+      "pointsTo": "ryu_jihwan",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_auction_quarrel",
+      "source": { "type": "NPC", "npcId": "seo_haneul" },
+      "revealedTo": ["purser", "detective"],
+      "text": "서하늘이 저녁에 감정사와 다이아몬드 감정서 문제로 언성을 높였다는 것을 인정한다.",
+      "pointsTo": "seo_haneul",
+      "isRedHerring": true
+    },
+    {
+      "clueId": "c2_stage_key",
+      "source": { "type": "POINT", "pointId": "security_key_box" },
+      "revealedTo": ["security_chief", "detective"],
+      "text": "열쇠 대여 장부: 22시 40분, 서하늘이 '조명 연출'을 이유로 무대 배전 열쇠를 빌려 갔다.",
+      "pointsTo": "seo_haneul",
+      "isRedHerring": true
+    },
+    {
+      "clueId": "c2_insurance",
+      "source": { "type": "POINT", "pointId": "vip_suite_desk" },
+      "revealedTo": ["purser", "radio_officer"],
+      "text": "피해자의 노트북에 보석 운송 보험 서류가 열려 있다. 수익자는 조수 마유진이다.",
+      "pointsTo": "ma_yujin",
+      "isRedHerring": true
+    },
+    {
+      "clueId": "c2_collector_grumble",
+      "source": { "type": "NPC", "npcId": "gong_taesik" },
+      "revealedTo": ["detective", "purser"],
+      "text": "공태식: \"그 다이아는 원래 내 것이 됐어야 했소.\" 정전 때 갑판에 있었다고 한다.",
+      "pointsTo": "gong_taesik",
+      "isRedHerring": true
+    },
+    {
+      "clueId": "c2_collector_alibi",
+      "source": { "type": "POINT", "pointId": "deck_railing" },
+      "revealedTo": ["detective", "security_chief"],
+      "text": "갑판 비상등 아래 순찰 기록: 정전 2분 동안 공태식은 갑판 승무원과 함께 난간 옆에 있었다.",
+      "unlock": { "requires": ["c2_collector_grumble"] },
+      "pointsTo": null,
+      "isRedHerring": false
+    }
+  ],
+  "solutionPath": [
+    "c2_cause_of_death",
+    "c2_breaker_log",
+    "c2_lure_call",
+    "c2_shift_roster",
+    "c2_grease_glove",
+    "c2_debt_messages"
+  ]
+}

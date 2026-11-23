@@ -1,0 +1,226 @@
+{
+  "$schema": "../schema/map.schema.json",
+  "mapId": "cruise_01",
+  "name": "오로라 마리나호",
+  "description": "부산에서 출항해 제주로 향하는 1박 2일 소형 호화 크루즈. 밤바다 위에서는 아무도 배를 떠날 수 없다.",
+  "startRoomId": "lobby",
+  "jobs": [
+    {
+      "jobId": "security_chief",
+      "name": "보안책임자",
+      "description": "선내 CCTV, 출입카드 기록, 열쇠와 보안 장비를 확인할 수 있다."
+    },
+    {
+      "jobId": "ship_doctor",
+      "name": "선의",
+      "description": "시신과 부상, 사망 시각과 원인, 약품과 진료 기록을 볼 수 있다."
+    },
+    {
+      "jobId": "purser",
+      "name": "객실 매니저",
+      "description": "승객 명단과 객실 배정, 주문 전표, 승무원 근무표와 선내 소문을 알고 있다."
+    },
+    {
+      "jobId": "radio_officer",
+      "name": "통신사",
+      "description": "위성 통화, 선내 전화 교환 기록, Wi-Fi 접속 기록을 조회할 수 있다."
+    },
+    {
+      "jobId": "detective",
+      "name": "휴가 중 형사",
+      "description": "현장의 물리적 흔적을 살피고, 사람들의 진술과 알리바이를 따져 묻는다."
+    }
+  ],
+  "rooms": [
+    {
+      "roomId": "lobby",
+      "name": "중앙 로비",
+      "description": "샹들리에가 걸린 2층 높이의 로비. 배의 거의 모든 곳으로 이어진다.",
+      "adjacent": ["restaurant", "deck", "vip_suite", "infirmary", "security_office"],
+      "investigationPoints": [
+        {
+          "pointId": "lobby_front_desk",
+          "name": "안내 데스크",
+          "description": "승객 명단과 승무원 근무표가 보관된 데스크. 분실물 상자가 놓여 있다.",
+          "jobs": ["purser", "detective"]
+        },
+        {
+          "pointId": "lobby_phone_booth",
+          "name": "선내 전화 부스",
+          "description": "승객 누구나 쓸 수 있는 유리 부스 안의 내선 전화.",
+          "jobs": ["radio_officer", "purser"]
+        }
+      ]
+    },
+    {
+      "roomId": "restaurant",
+      "name": "레스토랑 & 바",
+      "description": "저녁 연회가 열린 레스토랑. 한쪽에 칵테일 바가 있다.",
+      "adjacent": ["lobby", "deck"],
+      "investigationPoints": [
+        {
+          "pointId": "restaurant_bar",
+          "name": "바 카운터",
+          "description": "닦아 놓은 잔들과 오늘 밤 주문 전표 묶음.",
+          "jobs": ["purser", "ship_doctor", "detective"]
+        },
+        {
+          "pointId": "restaurant_vip_table",
+          "name": "연회 VIP 테이블",
+          "description": "저녁 연회 때 주요 인사들이 앉았던 원형 테이블. 좌석표가 남아 있다.",
+          "jobs": ["detective", "ship_doctor", "purser"]
+        }
+      ]
+    },
+    {
+      "roomId": "deck",
+      "name": "전망 갑판",
+      "description": "바닷바람이 부는 넓은 갑판. 밤에는 비상등만 희미하게 켜져 있다.",
+      "adjacent": ["lobby", "restaurant", "radio_room"],
+      "investigationPoints": [
+        {
+          "pointId": "deck_railing",
+          "name": "난간",
+          "description": "허리 높이의 철제 난간. 바닷물에 젖어 미끄럽다.",
+          "jobs": ["detective", "security_chief"]
+        },
+        {
+          "pointId": "deck_bench",
+          "name": "벤치와 재떨이",
+          "description": "흡연 구역의 나무 벤치. 밤이슬이 내려앉아 있다.",
+          "jobs": ["detective", "purser"]
+        },
+        {
+          "pointId": "deck_lifeboat_station",
+          "name": "구명정 보관함",
+          "description": "구명조끼와 방수 장비가 든 대형 보관함.",
+          "jobs": ["security_chief", "detective"]
+        }
+      ]
+    },
+    {
+      "roomId": "vip_suite",
+      "name": "VIP 스위트",
+      "description": "배에서 가장 넓은 객실. 거실과 침실, 개인 금고가 있다.",
+      "adjacent": ["lobby"],
+      "investigationPoints": [
+        {
+          "pointId": "vip_suite_bed",
+          "name": "침실",
+          "description": "넓은 더블 침대와 협탁.",
+          "jobs": ["ship_doctor", "detective"]
+        },
+        {
+          "pointId": "vip_suite_desk",
+          "name": "거실 책상",
+          "description": "서류와 노트북, 술잔이 놓인 책상.",
+          "jobs": ["detective", "purser", "radio_officer"]
+        },
+        {
+          "pointId": "vip_suite_safe",
+          "name": "개인 금고",
+          "description": "벽장 안 전자식 금고.",
+          "jobs": ["security_chief", "detective"]
+        }
+      ]
+    },
+    {
+      "roomId": "infirmary",
+      "name": "의무실",
+      "description": "진료 침대 두 개와 약품 보관장이 있는 작은 의무실. 아래층 기관실과 계단으로 이어진다.",
+      "adjacent": ["lobby", "engine_room"],
+      "investigationPoints": [
+        {
+          "pointId": "infirmary_cabinet",
+          "name": "약품 보관장",
+          "description": "잠금장치가 달린 약품장. 재고 대장이 함께 있다.",
+          "jobs": ["ship_doctor", "detective"]
+        },
+        {
+          "pointId": "infirmary_logbook",
+          "name": "진료 일지",
+          "description": "오늘 의무실을 찾은 사람들의 기록.",
+          "jobs": ["ship_doctor", "purser"]
+        }
+      ]
+    },
+    {
+      "roomId": "security_office",
+      "name": "보안실",
+      "description": "모니터가 벽을 채운 좁은 방. 승무원 외 출입 금지.",
+      "adjacent": ["lobby", "radio_room", "engine_room"],
+      "investigationPoints": [
+        {
+          "pointId": "security_cctv_monitor",
+          "name": "CCTV 모니터",
+          "description": "선내 카메라 녹화 영상을 돌려 볼 수 있는 모니터.",
+          "jobs": ["security_chief", "radio_officer"]
+        },
+        {
+          "pointId": "security_card_log",
+          "name": "출입카드 기록 단말",
+          "description": "객실과 승무원 구역 문이 열린 기록이 남는 단말.",
+          "jobs": ["security_chief", "purser"]
+        },
+        {
+          "pointId": "security_key_box",
+          "name": "열쇠 보관함",
+          "description": "마스터키와 설비 열쇠, 대여 장부가 든 보관함.",
+          "jobs": ["security_chief", "detective"]
+        }
+      ]
+    },
+    {
+      "roomId": "radio_room",
+      "name": "통신실",
+      "description": "위성 통신 장비와 선내 전화 교환기가 있는 방.",
+      "adjacent": ["deck", "security_office"],
+      "investigationPoints": [
+        {
+          "pointId": "radio_satellite_log",
+          "name": "위성 통신 기록",
+          "description": "육지와 주고받은 위성 통화와 메시지 기록.",
+          "jobs": ["radio_officer", "security_chief"]
+        },
+        {
+          "pointId": "radio_internal_switchboard",
+          "name": "선내 전화 교환기",
+          "description": "객실과 각 구역 내선 전화의 통화 기록.",
+          "jobs": ["radio_officer", "purser"]
+        },
+        {
+          "pointId": "radio_wifi_console",
+          "name": "Wi-Fi 관리 콘솔",
+          "description": "선내 공유기별 기기 접속 기록.",
+          "jobs": ["radio_officer", "security_chief"]
+        }
+      ]
+    },
+    {
+      "roomId": "engine_room",
+      "name": "기관실",
+      "description": "엔진 소음이 가득한 아래층. 가파른 철제 계단으로 내려간다.",
+      "adjacent": ["infirmary", "security_office"],
+      "investigationPoints": [
+        {
+          "pointId": "engine_stairs",
+          "name": "기관실 계단",
+          "description": "가파르고 좁은 철제 계단. 난간에 기름때가 묻어 있다.",
+          "jobs": ["ship_doctor", "detective"]
+        },
+        {
+          "pointId": "engine_fuse_panel",
+          "name": "배전반",
+          "description": "선내 전력을 나누는 차단기 패널. 조작 기록이 자동 저장된다.",
+          "jobs": ["security_chief", "radio_officer"]
+        },
+        {
+          "pointId": "engine_tool_locker",
+          "name": "공구 보관함",
+          "description": "작업용 장갑과 공구가 든 철제 사물함.",
+          "jobs": ["detective", "security_chief"]
+        }
+      ]
+    }
+  ]
+}
