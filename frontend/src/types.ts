@@ -23,7 +23,7 @@ export interface GameView {
   apPerRound: number
   caseInfo: CaseInfo
   turn: TurnView | null
-  location: LocationView | null
+  plan: PlanView | null
   notebook: Note[]
   reports: ReportView[]
   reportCandidates: Note[]
@@ -49,15 +49,42 @@ export interface TurnView {
   ap: number
   turnNumber: number
   totalTurns: number
+  /** 이 직업의 대화 버튼 문구 */
+  interviewLabel: string
+  /** 이 직업이 인물에게 묻는 말 */
+  interviewQuestion: string | null
 }
 
-export interface LocationView {
+export interface PlanView {
+  cols: number
+  rows: number
+  currentRoomId: string
+  rooms: PlanRoom[]
+}
+
+export interface PlanRoom {
   roomId: string
-  roomName: string
+  name: string
   description: string
-  exits: { roomId: string; name: string }[]
-  points: { pointId: string; name: string; description: string; status: PointStatus }[]
-  npcs: { npcId: string; name: string; status: PointStatus }[]
+  x: number
+  y: number
+  w: number
+  h: number
+  points: PlanPoint[]
+  npcs: PlanNpc[]
+}
+
+export interface PlanPoint {
+  pointId: string
+  name: string
+  description: string
+  status: PointStatus
+}
+
+export interface PlanNpc {
+  npcId: string
+  name: string
+  status: PointStatus
 }
 
 export interface Note {

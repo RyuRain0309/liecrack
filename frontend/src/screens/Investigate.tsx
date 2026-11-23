@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { Notebook } from '../components/Notebook'
 import { iGa } from '../josa'
-import type { GameView, PointStatus } from '../types'
+import type { GameView, PlanNpc, PlanPoint, PlanRoom, PointStatus } from '../types'
 
 interface Props {
   view: GameView
@@ -11,107 +12,167 @@ interface Props {
   onEndTurn: () => void
 }
 
-const STATUS_TEXT: Record<PointStatus, string> = {
-  NOT_VISITED: '',
-  VISITED: '조사함',
-  NEW_LEAD: '새로 볼 것이 있다',
+type Selection = { kind: 'point'; id: string } | { kind: 'npc'; id: string }
+
+const POINT_STATUS: Record<PointStatus, string> = {
+  NOT_VISITED: '아직 조사하지 않았다.',
+  VISITED: '조사했다. 지금은 더 볼 것이 없다.',
+  NEW_LEAD: '공유된 단서 덕분에 새로 볼 것이 있다.',
 }
 
+const NPC_STATUS: Record<PointStatus, string> = {
+  NOT_VISITED: '아직 이야기하지 않았다.',
+  VISITED: '이야기했다.',
+  NEW_LEAD: '공유된 단서 덕분에 더 물어볼 것이 있다.',
+}
+
+/** 조사 화면: 배 평면도에서 지점·인물을 골라 걸어가고(무료), 행동 버튼으로 조사·대화(행동 1). */
 export function Investigate({ view, busy, onMove, onInvestigate, onTalk, onEndTurn }: Props) {
   const turn = view.turn!
-  const loc = view.location!
+  const plan = view.plan!
+  const [selected, setSelected] = useState<Selection | null>(null)
+
+  const here = plan.rooms.find((r) => r.roomId === plan.currentRoomId)!
+  const recent = view.log.filter((l) => l.mine && l.round === view.round).slice(-3).reverse()
+  const earlier = view.log.filter((l) => !recent.includes(l))
+
+  const goTo = (room: PlanRoom) => {
+    if (room.roomId !== plan.currentRoomId) onMove(room.roomId)
+  }
+  const pick = (room: PlanRoom, sel: Selection) => {
+    setSelected(sel)
+    goTo(room)
+  }
+
+  const point = selected?.kind === 'point' ? findPoint(plan.rooms, selected.id) : null
+  const npc = selected?.kind === 'npc' ? findNpc(plan.rooms, selected.id) : null
   const noAp = turn.ap === 0
-  const thisRound = view.log.filter((l) => l.mine && l.round === view.round)
-  const latest = thisRound[thisRound.length - 1]
-  const earlier = view.log.filter((l) => l !== latest)
 
   return (
     <main className="page">
       <header className="turnbar">
-        <p className="muted">
-          라운드 {view.round}/{view.rounds} · {turn.jobName}
+        <p>
+          <span className="muted">
+            라운드 {view.round}/{view.rounds} ·{' '}
+          </span>
+          <strong>{turn.jobName}</strong>
         </p>
         <p className="ap" aria-label={`남은 행동 ${turn.ap}`}>
           남은 행동 <strong>{turn.ap}</strong>/{view.apPerRound}
         </p>
+        <button className="btn primary" disabled={busy} onClick={onEndTurn}>
+          차례 마치기
+        </button>
       </header>
 
       <div className="columns">
-        <section>
-          <h1>{loc.roomName}</h1>
-          <p className="lead">{loc.description}</p>
-
-          <h2>조사</h2>
-          {loc.points.length === 0 ? (
-            <p className="muted">이 방에는 {iGa(turn.jobName)} 조사할 곳이 없다.</p>
-          ) : (
-            <ul className="rows">
-              {loc.points.map((p) => (
-                <li key={p.pointId} className="action-row">
-                  <div>
-                    <strong>{p.name}</strong>
-                    <span className={`status ${p.status === 'NEW_LEAD' ? 'status-new' : ''}`}>
-                      {STATUS_TEXT[p.status]}
-                    </span>
-                    <p className="muted small">{p.description}</p>
+        <section aria-label="배 평면도">
+          <div className="plan-scroll">
+            <div
+              className="plan"
+              style={{
+                gridTemplateColumns: `repeat(${plan.cols}, minmax(0, 1fr))`,
+                gridTemplateRows: `repeat(${plan.rows}, minmax(44px, auto))`,
+              }}
+            >
+              {plan.rooms.map((room) => {
+                const isHere = room.roomId === plan.currentRoomId
+                return (
+                  <div
+                    key={room.roomId}
+                    className={`room${isHere ? ' here' : ''}`}
+                    style={{ gridColumn: `${room.x + 1} / span ${room.w}`, gridRow: `${room.y + 1} / span ${room.h}` }}
+                  >
+                    <button className="room-name" disabled={busy} onClick={() => goTo(room)}>
+                      {room.name}
+                      {isHere && <span className="here-mark">{turn.jobName} 여기</span>}
+                    </button>
+                    <ul className="spots">
+                      {room.points.map((p) => (
+                        <li key={p.pointId}>
+                          <button
+                            className={`spot ${statusClass(p.status)}`}
+                            aria-pressed={selected?.kind === 'point' && selected.id === p.pointId}
+                            disabled={busy}
+                            onClick={() => pick(room, { kind: 'point', id: p.pointId })}
+                          >
+                            {p.name}
+                          </button>
+                        </li>
+                      ))}
+                      {room.npcs.map((n) => (
+                        <li key={n.npcId}>
+                          <button
+                            className={`spot person ${statusClass(n.status)}`}
+                            aria-pressed={selected?.kind === 'npc' && selected.id === n.npcId}
+                            disabled={busy}
+                            onClick={() => pick(room, { kind: 'npc', id: n.npcId })}
+                          >
+                            <span className="muted">인물</span> {n.name}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  <button className="btn" disabled={busy || noAp} onClick={() => onInvestigate(p.pointId)}>
-                    조사
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <h2>사람</h2>
-          {loc.npcs.length === 0 ? (
-            <p className="muted">이 방에는 아무도 없다.</p>
-          ) : (
-            <ul className="rows">
-              {loc.npcs.map((n) => (
-                <li key={n.npcId} className="action-row">
-                  <div>
-                    <strong>{n.name}</strong>
-                    <span className={`status ${n.status === 'NEW_LEAD' ? 'status-new' : ''}`}>
-                      {n.status === 'VISITED' ? '이야기함' : STATUS_TEXT[n.status]}
-                    </span>
-                  </div>
-                  <button className="btn" disabled={busy || noAp} onClick={() => onTalk(n.npcId)}>
-                    대화
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <h2>이동</h2>
-          <div className="exits">
-            {loc.exits.map((e) => (
-              <button key={e.roomId} className="btn" disabled={busy || noAp} onClick={() => onMove(e.roomId)}>
-                {e.name}
-              </button>
-            ))}
+                )
+              })}
+            </div>
           </div>
-
-          <div className="end-turn">
-            <button className="btn primary" disabled={busy} onClick={onEndTurn}>
-              차례 마치기
-            </button>
-            {turn.ap > 0 && <span className="muted small">남은 행동 {turn.ap}개는 버려진다.</span>}
-          </div>
+          <p className="muted small plan-help">
+            방 이름을 누르면 그 방으로 가고, 지점이나 인물을 누르면 그곳으로 가서 고른다. 이동에는 행동이 들지 않는다.
+            평면도에는 {iGa(turn.jobName)} 조사할 수 있는 곳만 보인다. 흐린 글씨는 이미 조사한 곳, 굵은 파란 글씨는 새로 볼 것이
+            생긴 곳이다.
+          </p>
         </section>
 
         <aside className="side">
-          {latest && (
+          <section>
+            {point ? (
+              <Detail
+                title={point.name}
+                description={point.description}
+                status={POINT_STATUS[point.status]}
+                action="조사"
+                disabled={busy || noAp}
+                onAct={() => onInvestigate(point.pointId)}
+              />
+            ) : npc ? (
+              <Detail
+                title={npc.name}
+                description={turn.interviewQuestion ? `"${turn.interviewQuestion}"` : ''}
+                status={NPC_STATUS[npc.status]}
+                action={turn.interviewLabel}
+                disabled={busy || noAp}
+                onAct={() => onTalk(npc.npcId)}
+              />
+            ) : (
+              <>
+                <h2>{here.name}</h2>
+                <p>{here.description}</p>
+                <p className="muted small">평면도에서 조사할 곳이나 이야기할 인물을 고른다.</p>
+              </>
+            )}
+            {noAp && <p className="muted small">이번 라운드 행동을 모두 썼다. 이동은 할 수 있다.</p>}
+          </section>
+
+          {recent.length > 0 && (
             <section>
               <h2>방금</h2>
-              <p className="log-text">{latest.text}</p>
+              <ol className="recent">
+                {recent.map((l, i) => (
+                  <li key={i} className={`log-text${i > 0 ? ' muted' : ''}`}>
+                    {l.text}
+                  </li>
+                ))}
+              </ol>
             </section>
           )}
+
           <section>
             <h2>수첩</h2>
             <Notebook notes={view.notebook} />
           </section>
+
           <details>
             <summary>지난 기록 {earlier.length}줄</summary>
             <ol className="log">
@@ -126,4 +187,48 @@ export function Investigate({ view, busy, onMove, onInvestigate, onTalk, onEndTu
       </div>
     </main>
   )
+}
+
+interface DetailProps {
+  title: string
+  description: string
+  status: string
+  action: string
+  disabled: boolean
+  onAct: () => void
+}
+
+function Detail({ title, description, status, action, disabled, onAct }: DetailProps) {
+  return (
+    <>
+      <h2>{title}</h2>
+      {description && <p>{description}</p>}
+      <p className="muted small">{status}</p>
+      <button className="btn" disabled={disabled} onClick={onAct}>
+        {action} <span className="muted">· 행동 1</span>
+      </button>
+    </>
+  )
+}
+
+function statusClass(status: PointStatus): string {
+  if (status === 'NEW_LEAD') return 'status-new'
+  if (status === 'VISITED') return 'visited'
+  return ''
+}
+
+function findPoint(rooms: PlanRoom[], id: string): PlanPoint | null {
+  for (const r of rooms) {
+    const p = r.points.find((x) => x.pointId === id)
+    if (p) return p
+  }
+  return null
+}
+
+function findNpc(rooms: PlanRoom[], id: string): PlanNpc | null {
+  for (const r of rooms) {
+    const n = r.npcs.find((x) => x.npcId === id)
+    if (n) return n
+  }
+  return null
 }

@@ -138,6 +138,7 @@ function App() {
       case 'INVESTIGATE':
         screen = (
           <Investigate
+            key={turnKey}
             view={view}
             busy={busy}
             onMove={(roomId) => run(() => api.move(id, roomId))}
