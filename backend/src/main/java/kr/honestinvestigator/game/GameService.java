@@ -22,7 +22,7 @@ public class GameService {
     private final Map<String, Game> games = new ConcurrentHashMap<>();
     private final GameViewMapper mapper = new GameViewMapper();
 
-    public GameService(ScenarioRegistry scenarios, @Value("${game.ap-per-round:5}") int apPerRound) {
+    public GameService(ScenarioRegistry scenarios, @Value("${game.ap-per-round:3}") int apPerRound) {
         this.scenarios = scenarios;
         this.apPerRound = apPerRound;
     }

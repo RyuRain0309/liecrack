@@ -5,7 +5,6 @@ public enum RuleViolation {
     WRONG_PHASE,
     NO_AP,
     UNKNOWN_ROOM,
-    NOT_ADJACENT,
     UNKNOWN_POINT,
     POINT_NOT_HERE,
     POINT_NOT_FOR_JOB,

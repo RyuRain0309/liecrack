@@ -6,6 +6,7 @@ import static kr.honestinvestigator.game.Josa.euro;
 import static kr.honestinvestigator.game.Josa.gwaWa;
 import static kr.honestinvestigator.game.Josa.iGa;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -31,7 +32,7 @@ import kr.honestinvestigator.scenario.model.Suspect;
  * 한 판의 게임 상태와 규칙 (2단계: 1인 핫시트).
  *
  * <ul>
- *   <li>INVESTIGATE: 직업이 맵 순서대로 차례를 갖는다. 차례마다 AP를 써서 이동·조사·대화.</li>
+ *   <li>INVESTIGATE: 직업이 맵 순서대로 차례를 갖는다. 이동은 자유, 조사·대화는 AP를 하나씩 쓴다.</li>
  *   <li>REPORT: 직업마다 공유할 단서를 고른다. 모두 제출하면 동시에 공개되고, 공개된 단서는 모두가 "아는" 단서가 된다.</li>
  *   <li>단서 해금: 직업이 볼 수 있고, fromRound가 지났고, requires를 모두 알면(본인 발견 또는 공개) 얻을 수 있다.</li>
  *   <li>라운드마다 모든 직업은 시작 방에서 AP를 가득 채워 출발한다.</li>
@@ -181,19 +182,55 @@ public final class Game {
 
     // ------------------------------------------------------------------ 조사 행동 (현재 차례 직업)
 
+    /**
+     * 어느 방이든 행동 포인트 없이 이동한다. 실제로 지나간 경로(인접 방 최단 경로)를 본인 기록에 남긴다.
+     * 같은 방이면 아무 일도 일어나지 않는다.
+     */
     public synchronized ActionResult move(String roomId) {
         JobState js = actingJob();
         Room target = rooms.get(roomId);
         if (target == null) {
             throw new GameRuleException(RuleViolation.UNKNOWN_ROOM, "없는 방: " + roomId);
         }
-        if (!rooms.get(js.roomId).adjacent().contains(roomId)) {
-            throw new GameRuleException(RuleViolation.NOT_ADJACENT,
-                    "%s에서 %s 바로 갈 수 없다".formatted(rooms.get(js.roomId).name(), euro(target.name())));
+        if (roomId.equals(js.roomId)) {
+            return new ActionResult("이미 %s에 있다.".formatted(target.name()), List.of());
         }
-        spendAp(js);
+        List<String> path = shortestPath(js.roomId, roomId);
         js.roomId = roomId;
-        return record(js, "%s 이동했다.".formatted(euro(target.name())), List.of());
+        StringBuilder route = new StringBuilder();
+        for (String id : path.subList(0, path.size() - 1)) {
+            route.append(rooms.get(id).name()).append(" → ");
+        }
+        route.append(euro(target.name())).append(" 이동했다.");
+        return record(js, route.toString(), List.of());
+    }
+
+    /** 인접 그래프에서 from → to 최단 경로(양 끝 포함). 맵 검증기가 모든 방이 이어져 있음을 보장한다. */
+    private List<String> shortestPath(String from, String to) {
+        Map<String, String> prev = new HashMap<>();
+        ArrayDeque<String> queue = new ArrayDeque<>(List.of(from));
+        prev.put(from, from);
+        while (!queue.isEmpty()) {
+            String cur = queue.poll();
+            if (cur.equals(to)) {
+                break;
+            }
+            for (String next : rooms.get(cur).adjacent()) {
+                if (rooms.containsKey(next) && prev.putIfAbsent(next, cur) == null) {
+                    queue.add(next);
+                }
+            }
+        }
+        if (!prev.containsKey(to)) {
+            throw new IllegalStateException("맵에서 %s → %s 경로가 없음".formatted(from, to));
+        }
+        List<String> path = new ArrayList<>();
+        for (String at = to; !at.equals(from); at = prev.get(at)) {
+            path.add(at);
+        }
+        path.add(from);
+        Collections.reverse(path);
+        return path;
     }
 
     public synchronized ActionResult investigate(String pointId) {

@@ -56,13 +56,13 @@ class GameControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("INVESTIGATE"))
                 .andExpect(jsonPath("$.turn.jobId").value("security_chief"))
-                .andExpect(jsonPath("$.turn.ap").value(5))
+                .andExpect(jsonPath("$.turn.ap").value(3))
                 .andExpect(jsonPath("$.location.roomId").value("lobby"));
 
         mvc.perform(post("/api/games/" + id + "/move").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"roomId\":\"security_office\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.turn.ap").value(4))
+                .andExpect(jsonPath("$.turn.ap").value(3)) // 이동은 무료
                 .andExpect(jsonPath("$.location.roomId").value("security_office"));
 
         mvc.perform(post("/api/games/" + id + "/investigate").contentType(MediaType.APPLICATION_JSON)
@@ -72,7 +72,7 @@ class GameControllerTest {
 
         mvc.perform(get("/api/games/" + id))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.turn.ap").value(3));
+                .andExpect(jsonPath("$.turn.ap").value(2));
     }
 
     @Test
@@ -85,9 +85,9 @@ class GameControllerTest {
 
         post_("/api/games/" + id + "/start", "");
         mvc.perform(post("/api/games/" + id + "/move").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"roomId\":\"engine_room\"}"))
+                        .content("{\"roomId\":\"nowhere\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("NOT_ADJACENT"));
+                .andExpect(jsonPath("$.code").value("UNKNOWN_ROOM"));
 
         mvc.perform(post("/api/games/" + id + "/move").contentType(MediaType.APPLICATION_JSON).content("{"))
                 .andExpect(status().isBadRequest())

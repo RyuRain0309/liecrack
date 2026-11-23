@@ -14,7 +14,7 @@ import kr.honestinvestigator.scenario.model.CaseFile;
 import org.junit.jupiter.api.Test;
 
 /**
- * 2단계 완료 기준: 샘플 사건을 라운드당 5 AP로 끝까지 풀 수 있다.
+ * 2단계 완료 기준: 샘플 사건을 라운드당 3 AP(이동 무료)로 끝까지 풀 수 있다.
  * 각 직업은 차례마다 계획된 행동만 하고, 리포트에서는 찾은 단서를 모두 공유한다.
  * 모든 행동 뒤에 화면 데이터 유출 검사를 한다.
  */
@@ -27,7 +27,7 @@ class SamplePlaythroughTest {
 
     private void newGame(String caseId) {
         CaseFile c = CATALOG.cases().get(caseId);
-        game = new Game("play", c, CATALOG.maps().get(c.mapId()), 5);
+        game = new Game("play", c, CATALOG.maps().get(c.mapId()), 3);
         LeakCheck.assertNoLeak(game);
         game.start();
         LeakCheck.assertNoLeak(game);
@@ -84,8 +84,7 @@ class SamplePlaythroughTest {
         round(plan(
                 "security_chief", "move security_office; investigate security_cctv_monitor; move radio_room;"
                         + " investigate radio_satellite_log; investigate radio_wifi_console",
-                "ship_doctor", "move vip_suite; investigate vip_suite_bed; move lobby; move infirmary;"
-                        + " investigate infirmary_cabinet",
+                "ship_doctor", "move vip_suite; investigate vip_suite_bed; move infirmary; investigate infirmary_cabinet",
                 "detective", "move deck; talk jeong_taeo; investigate deck_bench"));
         assertThat(foundLog).contains("1:c1_cctv_lobby", "1:c1_sat_call", "1:c1_wifi_trace",
                 "1:c1_cause_of_death", "1:c1_empty_ampoules", "1:c1_jeong_alibi", "1:c1_deck_bench");
@@ -111,20 +110,20 @@ class SamplePlaythroughTest {
         newGame("case_002");
 
         round(plan(
-                "security_chief", "move security_office; move engine_room; investigate engine_fuse_panel",
-                "detective", "move infirmary; move engine_room; investigate engine_stairs"));
+                "security_chief", "move engine_room; investigate engine_fuse_panel",
+                "detective", "move engine_room; investigate engine_stairs"));
         assertThat(foundLog).contains("1:c2_breaker_log", "1:c2_cause_of_death", "1:c2_case_missing");
 
-        round(plan("radio_officer", "move security_office; move radio_room; investigate radio_internal_switchboard"));
+        round(plan("radio_officer", "move radio_room; investigate radio_internal_switchboard"));
         assertThat(foundLog).contains("2:c2_lure_call");
 
         round(plan(
                 "purser", "investigate lobby_front_desk",
-                "detective", "move security_office; move engine_room; investigate engine_tool_locker"));
+                "detective", "move engine_room; investigate engine_tool_locker"));
         assertThat(foundLog).contains("3:c2_shift_roster", "3:c2_grease_glove");
 
         round(plan(
-                "radio_officer", "move security_office; move radio_room; investigate radio_satellite_log",
+                "radio_officer", "move radio_room; investigate radio_satellite_log",
                 "security_chief", "move deck; investigate deck_lifeboat_station"));
         assertThat(foundLog).contains("4:c2_debt_messages", "4:c2_hidden_case");
 

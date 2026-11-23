@@ -77,27 +77,37 @@ class GameTest {
     }
 
     @Test
-    void 인접한_방으로만_이동하고_AP를_쓴다() {
+    void 어느_방이든_행동_없이_이동하고_지나간_경로가_기록된다() {
         game.start();
-        assertViolation(() -> game.move("r_end"), RuleViolation.NOT_ADJACENT);
         assertViolation(() -> game.move("r_nowhere"), RuleViolation.UNKNOWN_ROOM);
 
-        game.move("r_mid");
+        ActionResult r = game.move("r_end"); // r_start 와 인접하지 않은 방
 
-        assertThat(game.roomOf("job_a")).isEqualTo("r_mid");
-        assertThat(game.apOf("job_a")).isEqualTo(4);
+        assertThat(game.roomOf("job_a")).isEqualTo("r_end");
+        assertThat(game.apOf("job_a")).isEqualTo(5);
+        assertThat(r.text()).isEqualTo("시작 → 중간 → 끝으로 이동했다.");
+        assertThat(game.logFor("job_a").getLast().text()).isEqualTo(r.text());
     }
 
     @Test
-    void AP가_없으면_행동할_수_없다() {
+    void 같은_방으로_이동하면_아무_일도_없다() {
+        game.start();
+        int logSize = game.logFor("job_a").size();
+        assertThat(game.move("r_start").text()).contains("이미");
+        assertThat(game.logFor("job_a")).hasSize(logSize);
+    }
+
+    @Test
+    void AP는_조사와_대화에만_쓰고_다_쓰면_이동만_할_수_있다() {
         game.start();
         for (int i = 0; i < 5; i++) {
-            game.move(i % 2 == 0 ? "r_mid" : "r_start");
+            game.investigate("p_start");
         }
         assertThat(game.apOf("job_a")).isZero();
-        assertThat(game.roomOf("job_a")).isEqualTo("r_mid");
-        assertViolation(() -> game.move("r_start"), RuleViolation.NO_AP);
+        assertViolation(() -> game.investigate("p_start"), RuleViolation.NO_AP);
+        game.move("r_mid");
         assertViolation(() -> game.talk("n_culprit"), RuleViolation.NO_AP);
+        assertThat(game.roomOf("job_a")).isEqualTo("r_mid");
     }
 
     @Test
@@ -107,7 +117,7 @@ class GameTest {
         assertViolation(() -> game.investigate("p_ghost"), RuleViolation.UNKNOWN_POINT);
         game.move("r_mid");
         assertViolation(() -> game.investigate("p_mid"), RuleViolation.POINT_NOT_FOR_JOB); // p_mid는 b,c만
-        assertThat(game.apOf("job_a")).isEqualTo(4); // 실패한 행동은 AP를 쓰지 않는다
+        assertThat(game.apOf("job_a")).isEqualTo(5); // 이동은 무료, 실패한 행동도 AP를 쓰지 않는다
     }
 
     @Test

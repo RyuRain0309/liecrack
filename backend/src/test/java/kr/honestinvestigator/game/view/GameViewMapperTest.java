@@ -55,7 +55,7 @@ class GameViewMapperTest {
         GameView v = view();
 
         assertThat(v.turn().jobId()).isEqualTo("job_a");
-        assertThat(v.turn().ap()).isEqualTo(4);
+        assertThat(v.turn().ap()).isEqualTo(5); // 이동은 무료
         assertThat(v.location().roomName()).isEqualTo("중간");
         assertThat(v.location().points()).isEmpty();
         assertThat(v.location().npcs()).extracting(GameView.NpcView::npcId).containsExactly("n_culprit");
