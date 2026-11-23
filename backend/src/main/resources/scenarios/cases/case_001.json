@@ -261,6 +261,30 @@
       "text": "22시 55분부터 23시 5분 사이, 한재민의 객실에서 VIP 스위트로 내선 전화가 세 번 걸렸다. 모두 아무도 받지 않았다.",
       "pointsTo": "han_jaemin",
       "isRedHerring": true
+    },
+    {
+      "clueId": "c1_jeong_seasick",
+      "source": { "type": "NPC", "npcId": "jeong_taeo" },
+      "revealedTo": ["ship_doctor"],
+      "text": "정태오: \"뱃멀미요? 저녁 내내 멀쩡했습니다. 약 먹을 일도 없었고요.\"",
+      "pointsTo": "jeong_taeo",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_secretary_route",
+      "source": { "type": "NPC", "npcId": "yoon_seojin" },
+      "revealedTo": ["security_chief"],
+      "text": "윤서진: \"22시 30분에 스위트에서 나와 제 객실로 갔다가 23시 30분에 다시 갔습니다. 제 카드 기록을 확인해 보세요.\" 객실 카드 기록과 시각이 맞는다.",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c1_nephew_calls_admit",
+      "source": { "type": "NPC", "npcId": "han_jaemin" },
+      "revealedTo": ["radio_officer"],
+      "text": "한재민: \"삼촌께 사과하려고 23시 전후로 세 번이나 전화했는데 안 받으셨어요.\" 그 시각 그는 자기 객실 전화를 쓰고 있었다.",
+      "pointsTo": null,
+      "isRedHerring": false
     }
   ],
   "solutionPath": [

@@ -84,10 +84,12 @@ class SamplePlaythroughTest {
         round(plan(
                 "security_chief", "move security_office; investigate security_cctv_monitor; move radio_room;"
                         + " investigate radio_satellite_log; investigate radio_wifi_console",
-                "ship_doctor", "move vip_suite; investigate vip_suite_bed; move infirmary; investigate infirmary_cabinet",
+                "ship_doctor", "move vip_suite; investigate vip_suite_bed; move infirmary; investigate infirmary_cabinet;"
+                        + " move deck; talk jeong_taeo",
                 "detective", "move deck; talk jeong_taeo; investigate deck_bench"));
         assertThat(foundLog).contains("1:c1_cctv_lobby", "1:c1_sat_call", "1:c1_wifi_trace",
-                "1:c1_cause_of_death", "1:c1_empty_ampoules", "1:c1_jeong_alibi", "1:c1_deck_bench");
+                "1:c1_cause_of_death", "1:c1_empty_ampoules", "1:c1_jeong_alibi", "1:c1_deck_bench",
+                "1:c1_jeong_seasick");
 
         round(plan(
                 "ship_doctor", "move infirmary; investigate infirmary_logbook",
@@ -110,9 +112,10 @@ class SamplePlaythroughTest {
         newGame("case_002");
 
         round(plan(
-                "security_chief", "move engine_room; investigate engine_fuse_panel",
+                "security_chief", "move engine_room; investigate engine_fuse_panel; move restaurant; talk seo_haneul",
                 "detective", "move engine_room; investigate engine_stairs"));
-        assertThat(foundLog).contains("1:c2_breaker_log", "1:c2_cause_of_death", "1:c2_case_missing");
+        assertThat(foundLog).contains("1:c2_breaker_log", "1:c2_cause_of_death", "1:c2_case_missing",
+                "1:c2_key_returned");
 
         round(plan("radio_officer", "move radio_room; investigate radio_internal_switchboard"));
         assertThat(foundLog).contains("2:c2_lure_call");

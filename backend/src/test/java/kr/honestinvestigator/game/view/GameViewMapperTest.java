@@ -40,7 +40,7 @@ class GameViewMapperTest {
         GameView v = view();
         assertThat(v.phase()).isEqualTo(GamePhase.CASE_INTRO);
         assertThat(v.turn()).isNull();
-        assertThat(v.location()).isNull();
+        assertThat(v.plan()).isNull();
         assertThat(v.notebook()).isEmpty();
         assertThat(v.voteOptions()).isNull();
         assertThat(v.caseInfo().victim().foundAt()).isEqualTo("시작 · 시작 포인트");
@@ -49,18 +49,28 @@ class GameViewMapperTest {
     }
 
     @Test
-    void 조사_화면에는_내_직업이_조사할_수_있는_포인트만_보인다() {
+    void 조사_화면에는_평면도와_내_직업이_조사할_수_있는_지점만_보인다() {
         game.start();
         game.move("r_mid"); // job_a: p_mid 는 b,c 전용
         GameView v = view();
 
         assertThat(v.turn().jobId()).isEqualTo("job_a");
         assertThat(v.turn().ap()).isEqualTo(5); // 이동은 무료
-        assertThat(v.location().roomName()).isEqualTo("중간");
-        assertThat(v.location().points()).isEmpty();
-        assertThat(v.location().npcs()).extracting(GameView.NpcView::npcId).containsExactly("n_culprit");
-        assertThat(v.location().exits()).extracting(GameView.ExitView::roomId).containsExactly("r_start", "r_end");
+        assertThat(v.turn().interviewLabel()).isEqualTo("A 질문");
+        GameView.PlanView plan = v.plan();
+        assertThat(plan.cols()).isEqualTo(3);
+        assertThat(plan.rows()).isEqualTo(1);
+        assertThat(plan.currentRoomId()).isEqualTo("r_mid");
+        assertThat(plan.rooms()).extracting(GameView.PlanRoom::roomId).containsExactly("r_start", "r_mid", "r_end");
+        assertThat(room(plan, "r_mid").points()).isEmpty();
+        assertThat(room(plan, "r_mid").npcs()).extracting(GameView.NpcView::npcId).containsExactly("n_culprit");
+        assertThat(room(plan, "r_start").points()).extracting(GameView.PointView::pointId).containsExactly("p_start");
+        assertThat(room(plan, "r_end").x()).isEqualTo(2);
         assertThat(LeakCheck.json(v)).doesNotContain("p_mid");
+    }
+
+    private static GameView.PlanRoom room(GameView.PlanView plan, String roomId) {
+        return plan.rooms().stream().filter(r -> r.roomId().equals(roomId)).findFirst().orElseThrow();
     }
 
     @Test
@@ -91,7 +101,7 @@ class GameViewMapperTest {
         assertThat(v.phase()).isEqualTo(GamePhase.REPORT);
         assertThat(v.turn().jobId()).isEqualTo("job_a");
         assertThat(v.reportCandidates()).extracting(NoteView::clueId).containsExactly("k1");
-        assertThat(v.location()).isNull();
+        assertThat(v.plan()).isNull();
 
         game.submitReport(List.of("k1"));
         assertThat(view().reports()).isEmpty(); // 모두 제출 전에는 공개되지 않는다
@@ -114,9 +124,7 @@ class GameViewMapperTest {
         finishRound();
         game.endTurn();
         game.endTurn();                     // 2라운드 job_c
-        game.move("r_mid");
-        game.move("r_end");
-        assertThat(view().location().points())
+        assertThat(room(view().plan(), "r_end").points())
                 .extracting(GameView.PointView::status).containsExactly(PointStatus.NEW_LEAD);
     }
 

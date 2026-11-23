@@ -22,6 +22,7 @@ import kr.honestinvestigator.scenario.model.Choice;
 import kr.honestinvestigator.scenario.model.Clue;
 import kr.honestinvestigator.scenario.model.ClueSource;
 import kr.honestinvestigator.scenario.model.GameMap;
+import kr.honestinvestigator.scenario.model.Interview;
 import kr.honestinvestigator.scenario.model.InvestigationPoint;
 import kr.honestinvestigator.scenario.model.Job;
 import kr.honestinvestigator.scenario.model.Room;
@@ -257,6 +258,11 @@ public final class Game {
         return record(js, head + bullets(found), ids(found));
     }
 
+    /**
+     * 같은 방의 인물에게 그 직업의 질문을 한다(AP 1).
+     * 새로 얻을 단서가 있으면 단서를, 없으면 그 직업에 대한 인물의 답변을 듣는다.
+     * 답변을 이미 들었으면 같은 대답을 되풀이하고, 답변 데이터가 없으면 알리바이를 되풀이한다.
+     */
     public synchronized ActionResult talk(String npcId) {
         JobState js = actingJob();
         Suspect npc = suspects.get(npcId);
@@ -268,12 +274,20 @@ public final class Game {
         }
         spendAp(js);
         js.talkedNpcs.add(npcId);
+        Interview interview = jobs.get(js.jobId).interview();
+        String asked = interview == null
+                ? "%s 이야기했다.".formatted(gwaWa(npc.name()))
+                : "%s에게 물었다: \"%s\"".formatted(npc.name(), interview.question());
+
         List<Clue> found = collect(js, src -> src.type() == SourceType.NPC && npcId.equals(src.npcId()));
-        if (found.isEmpty()) {
-            return record(js, "%s 이야기했다. %s 같은 말만 되풀이한다: \"%s\""
-                    .formatted(gwaWa(npc.name()), eunNeun(npc.name()), npc.alibi()), List.of());
+        if (!found.isEmpty()) {
+            return record(js, asked + bullets(found), ids(found));
         }
-        return record(js, "%s 이야기했다.".formatted(gwaWa(npc.name())) + bullets(found), ids(found));
+        String answer = npc.answers().getOrDefault(js.jobId, npc.alibi());
+        String reply = js.heardAnswers.add(npcId)
+                ? "%s: \"%s\"".formatted(npc.name(), answer)
+                : "%s 같은 대답을 되풀이한다: \"%s\"".formatted(eunNeun(npc.name()), answer);
+        return record(js, asked + "\n" + reply, List.of());
     }
 
     private JobState actingJob() {
@@ -450,6 +464,8 @@ public final class Game {
         final Map<String, Integer> found = new LinkedHashMap<>();
         final Set<String> visitedPoints = new HashSet<>();
         final Set<String> talkedNpcs = new HashSet<>();
+        /** 단서가 아닌 일반 답변을 이미 들은 인물 */
+        final Set<String> heardAnswers = new HashSet<>();
 
         JobState(String jobId, String roomId) {
             this.jobId = jobId;

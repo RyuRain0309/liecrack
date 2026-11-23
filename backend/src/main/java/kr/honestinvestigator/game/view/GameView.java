@@ -9,7 +9,7 @@ import kr.honestinvestigator.game.PointStatus;
  * 사건의 진실(범인/동기/수법/타임라인)은 REVEAL 단계의 {@code reveal}에만 들어간다.
  *
  * @param turn             INVESTIGATE/REPORT에서 지금 차례인 직업, 그 외 null
- * @param location         INVESTIGATE에서만
+ * @param plan             INVESTIGATE에서만: 배 평면도와 내 위치, 내 직업이 조사할 수 있는 지점
  * @param notebook         차례인 직업이 아는 단서. FINAL_VOTE/REVEAL에서는 공개된 단서
  * @param reportCandidates REPORT에서만: 공유할 수 있는 단서
  * @param voteOptions      FINAL_VOTE/REVEAL에서만
@@ -23,7 +23,7 @@ public record GameView(
         int apPerRound,
         CaseInfo caseInfo,
         TurnView turn,
-        LocationView location,
+        PlanView plan,
         List<NoteView> notebook,
         List<ReportView> reports,
         List<NoteView> reportCandidates,
@@ -50,19 +50,40 @@ public record GameView(
     public record JobView(String jobId, String name, String description) {
     }
 
-    public record TurnView(String jobId, String jobName, String jobDescription, int ap, int turnNumber, int totalTurns) {
+    /**
+     * @param interviewLabel    이 직업의 대화 버튼 문구
+     * @param interviewQuestion 이 직업이 인물에게 묻는 말
+     */
+    public record TurnView(
+            String jobId,
+            String jobName,
+            String jobDescription,
+            int ap,
+            int turnNumber,
+            int totalTurns,
+            String interviewLabel,
+            String interviewQuestion) {
     }
 
-    public record LocationView(
+    /**
+     * 배 평면도. 다른 직업의 위치는 담지 않는다.
+     *
+     * @param cols/rows 격자 크기
+     */
+    public record PlanView(int cols, int rows, String currentRoomId, List<PlanRoom> rooms) {
+    }
+
+    /** 평면도의 방 하나. points는 차례인 직업이 조사할 수 있는 지점만. */
+    public record PlanRoom(
             String roomId,
-            String roomName,
+            String name,
             String description,
-            List<ExitView> exits,
+            int x,
+            int y,
+            int w,
+            int h,
             List<PointView> points,
             List<NpcView> npcs) {
-    }
-
-    public record ExitView(String roomId, String name) {
     }
 
     public record PointView(String pointId, String name, String description, PointStatus status) {

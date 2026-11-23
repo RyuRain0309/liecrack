@@ -8,6 +8,7 @@ import kr.honestinvestigator.scenario.Fixtures;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * 최소 사건(fixtures/tiny)으로 규칙을 확인한다.
@@ -238,20 +239,43 @@ class GameTest {
     }
 
     @Test
-    void 같은_방의_NPC와_대화한다() {
+    void 같은_방의_인물에게_직업의_질문을_한다() {
         game.start(); // job_a
         assertViolation(() -> game.talk("n_other"), RuleViolation.NPC_NOT_HERE);
-        game.move("r_mid");
         game.move("r_end");
-        assertThat(game.talk("n_other").newClueIds()).containsExactly("k4");
+
+        ActionResult first = game.talk("n_other");
+        assertThat(first.text()).startsWith("다른 사람에게 물었다: \"A가 묻는 말\"");
+        assertThat(first.newClueIds()).containsExactly("k4");
         assertThat(game.npcStatus("job_a", "n_other")).isEqualTo(PointStatus.VISITED);
 
-        game.endTurn(); // job_b: n_other에게서 얻을 단서가 없다
-        game.move("r_mid");
+        ActionResult second = game.talk("n_other"); // 단서는 다 얻었으니 A에게 하는 답변
+        assertThat(second.newClueIds()).isEmpty();
+        assertThat(second.text()).endsWith("다른 사람: \"다른 사람이 A에게 하는 말\"");
+
+        ActionResult third = game.talk("n_other");
+        assertThat(third.text()).endsWith("다른 사람은 같은 대답을 되풀이한다: \"다른 사람이 A에게 하는 말\"");
+    }
+
+    @Test
+    void 직업마다_인물의_답변이_다르다() {
+        game.start();
+        game.endTurn(); // job_b: n_other 에게서 얻을 단서가 없다
         game.move("r_end");
         ActionResult talk = game.talk("n_other");
-        assertThat(talk.newClueIds()).isEmpty();
-        assertThat(talk.text()).contains("같은 말만 되풀이한다");
+        assertThat(talk.text()).contains("B가 묻는 말", "다른 사람이 B에게 하는 말");
+        assertThat(talk.text()).doesNotContain("A에게");
+    }
+
+    @Test
+    void 답변_대사가_없으면_알리바이를_말한다() {
+        var tree = Fixtures.tinyCaseTree();
+        ((ObjectNode) tree.get("suspects").get(1).get("answers")).remove("job_b");
+        game = new Game("g2", Fixtures.toCase(tree), Fixtures.tinyMap(), 5);
+        game.start();
+        game.endTurn(); // job_b
+        game.move("r_end");
+        assertThat(game.talk("n_other").text()).endsWith("다른 사람: \"다른 사람의 알리바이\"");
     }
 
     @Test

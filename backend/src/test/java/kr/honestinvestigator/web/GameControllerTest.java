@@ -56,14 +56,16 @@ class GameControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("INVESTIGATE"))
                 .andExpect(jsonPath("$.turn.jobId").value("security_chief"))
+                .andExpect(jsonPath("$.turn.interviewLabel").value("동선 확인"))
+                .andExpect(jsonPath("$.plan.rooms.length()").value(8))
                 .andExpect(jsonPath("$.turn.ap").value(3))
-                .andExpect(jsonPath("$.location.roomId").value("lobby"));
+                .andExpect(jsonPath("$.plan.currentRoomId").value("lobby"));
 
         mvc.perform(post("/api/games/" + id + "/move").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"roomId\":\"security_office\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.turn.ap").value(3)) // 이동은 무료
-                .andExpect(jsonPath("$.location.roomId").value("security_office"));
+                .andExpect(jsonPath("$.plan.currentRoomId").value("security_office"));
 
         mvc.perform(post("/api/games/" + id + "/investigate").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"pointId\":\"security_cctv_monitor\"}"))

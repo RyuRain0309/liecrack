@@ -271,6 +271,30 @@
       "unlock": { "requires": ["c2_collector_grumble"] },
       "pointsTo": null,
       "isRedHerring": false
+    },
+    {
+      "clueId": "c2_ryu_hand_story",
+      "source": { "type": "NPC", "npcId": "ryu_jihwan" },
+      "revealedTo": ["ship_doctor"],
+      "text": "류지환이 붕대 감은 손을 등 뒤로 감춘다. \"배전반 고치다 긁힌 겁니다. 정전 전에요. 아니, 정전 뒤였던가.\"",
+      "pointsTo": "ryu_jihwan",
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_key_returned",
+      "source": { "type": "NPC", "npcId": "seo_haneul" },
+      "revealedTo": ["security_chief"],
+      "text": "서하늘: \"무대 배전 열쇠는 22시 50분에 돌려놨어요. 무대 조명은 기관실 3번 차단기와는 상관도 없고요.\"",
+      "pointsTo": null,
+      "isRedHerring": false
+    },
+    {
+      "clueId": "c2_auction_agent",
+      "source": { "type": "NPC", "npcId": "gong_taesik" },
+      "revealedTo": ["radio_officer"],
+      "text": "공태식: \"정전 직전까지 입찰 대리인과 위성 전화로 입찰가를 의논하고 있었소. 통신 기록에 남아 있을 거요.\"",
+      "pointsTo": null,
+      "isRedHerring": false
     }
   ],
   "solutionPath": [

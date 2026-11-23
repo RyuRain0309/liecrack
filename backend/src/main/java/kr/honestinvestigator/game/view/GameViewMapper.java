@@ -13,14 +13,14 @@ import kr.honestinvestigator.game.GamePhase;
 import kr.honestinvestigator.game.Josa;
 import kr.honestinvestigator.game.Report;
 import kr.honestinvestigator.game.view.GameView.CaseInfo;
-import kr.honestinvestigator.game.view.GameView.ExitView;
 import kr.honestinvestigator.game.view.GameView.JobView;
-import kr.honestinvestigator.game.view.GameView.LocationView;
 import kr.honestinvestigator.game.view.GameView.LogView;
 import kr.honestinvestigator.game.view.GameView.NoteOrigin;
 import kr.honestinvestigator.game.view.GameView.NoteView;
 import kr.honestinvestigator.game.view.GameView.NpcView;
 import kr.honestinvestigator.game.view.GameView.OptionView;
+import kr.honestinvestigator.game.view.GameView.PlanRoom;
+import kr.honestinvestigator.game.view.GameView.PlanView;
 import kr.honestinvestigator.game.view.GameView.PointView;
 import kr.honestinvestigator.game.view.GameView.ReportView;
 import kr.honestinvestigator.game.view.GameView.ReportedClue;
@@ -92,7 +92,7 @@ public final class GameViewMapper {
                     game.apPerRound(),
                     caseInfo(),
                     turn(),
-                    phase == GamePhase.INVESTIGATE ? location() : null,
+                    phase == GamePhase.INVESTIGATE ? plan() : null,
                     notebook(),
                     reports(),
                     phase == GamePhase.REPORT ? reportCandidates() : List.of(),
@@ -120,15 +120,20 @@ public final class GameViewMapper {
                 return null;
             }
             Job job = jobs.get(active);
+            var interview = job.interview();
             return new TurnView(active, job.name(), job.description(), game.apOf(active),
-                    game.turnIndex() + 1, game.turnOrder().size());
+                    game.turnIndex() + 1, game.turnOrder().size(),
+                    interview == null ? "대화" : interview.label(),
+                    interview == null ? null : interview.question());
         }
 
-        private LocationView location() {
-            Room room = rooms.get(game.roomOf(active));
-            List<ExitView> exits = room.adjacent().stream()
-                    .map(id -> new ExitView(id, rooms.get(id).name()))
-                    .toList();
+        private PlanView plan() {
+            List<PlanRoom> planRooms = map.rooms().stream().map(this::planRoom).toList();
+            return new PlanView(map.cols(), map.rows(), game.roomOf(active), planRooms);
+        }
+
+        private PlanRoom planRoom(Room room) {
+            var layout = room.layout();
             List<PointView> visiblePoints = room.investigationPoints().stream()
                     .filter(p -> p.jobs().contains(active))
                     .map(p -> new PointView(p.pointId(), p.name(), p.description(), game.pointStatus(active, p.pointId())))
@@ -137,7 +142,8 @@ public final class GameViewMapper {
                     .filter(s -> s.roomId().equals(room.roomId()))
                     .map(s -> new NpcView(s.npcId(), s.name(), game.npcStatus(active, s.npcId())))
                     .toList();
-            return new LocationView(room.roomId(), room.name(), room.description(), exits, visiblePoints, npcs);
+            return new PlanRoom(room.roomId(), room.name(), room.description(),
+                    layout.x(), layout.y(), layout.w(), layout.h(), visiblePoints, npcs);
         }
 
         /** 차례인 직업이 아는 단서(직접 찾은 것 → 공유받은 것 순). 차례가 없으면 공개된 단서만. */
