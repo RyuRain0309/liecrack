@@ -3,7 +3,8 @@
 4~5명이 맵을 돌아다니며 직업별로 다른 단서를 모으고, 리포트와 회의를 반복해 범인을 지목하는 웹 멀티플레이 추리 게임.
 수사팀 중 한 명은 매수된 내부자다. 기획은 [docs/SPEC.md](docs/SPEC.md) (10장 "확정 사항"이 우선).
 
-**현재 단계: 1단계 완료** — 시나리오(맵/사건) 스키마, 검증기, 샘플 맵 1개 + 사건 2개.
+**현재 단계: 2단계 완료** — 1인 핫시트 텍스트 프로토타입. 사건 하나를 처음부터 최종 지목까지 플레이할 수 있다.
+(1단계: 시나리오 스키마, 검증기, 샘플 맵 1개 + 사건 2개)
 
 ## 구조
 
@@ -13,12 +14,15 @@ backend/    Spring Boot 4 (Java 21, Gradle)
     scenario/model/        맵/사건 레코드
     scenario/validation/   MapValidator, CaseValidator, ClueReachability, IssueCode
     scenario/              ScenarioReader(JSON+스키마), ScenarioCatalog, ScenarioRegistry(기동 시 로드)
-    web/                   GET /api/health
+    game/                  Game(규칙·상태), GamePhase(상태 머신), GameService(메모리 보관)
+    game/view/             GameView: 지금 차례인 직업이 알아도 되는 정보만 담은 화면 데이터
+    web/                   REST API (/api/cases, /api/games, /api/health)
   src/main/resources/scenarios/
     schema/                map.schema.json, case.schema.json (JSON Schema 2020-12)
     maps/                  cruise_01.json
     cases/                 case_001.json, case_002.json
-frontend/   React + TypeScript + Vite (현재는 백엔드 연결 확인 페이지 1개)
+frontend/   React + TypeScript + Vite
+  src/screens/             사건 선택, 소개, 넘겨주기, 조사, 리포트, 리포트 공개, 최종 지목, 결과
 docker-compose.yml
 ```
 
@@ -27,7 +31,7 @@ docker-compose.yml
 ### Docker (전체)
 ```bash
 docker compose up --build
-# http://localhost:3000  → "백엔드 UP · 맵 1개 · 사건 2개"
+# http://localhost:3000  → 사건 선택 화면
 # http://localhost:8080/api/health
 ```
 
@@ -44,6 +48,38 @@ cd backend && ./gradlew bootRun          # :8080 (JDK 21 필요)
 cd frontend && npm install && npm run dev # :5173, /api 는 :8080 으로 프록시
 ```
 
+## 플레이 방법 (2단계: 1인 핫시트)
+
+한 화면을 돌려 가며 직업(맵에 정의된 5명)마다 차례로 플레이한다. 혼자 다섯 직업을 다 해도 되고, 여럿이 노트북을 돌려 써도 된다.
+
+1. 사건을 고르고 소개(피해자, 용의자, 수사팀)를 읽는다.
+2. **조사:** 직업 순서대로 한 명씩. 차례가 바뀔 때마다 넘겨주기 화면이 나와 이전 직업의 정보를 가린다.
+   라운드마다 모두 시작 방(중앙 로비)에서 행동 5개를 들고 출발한다. 이동·조사·대화는 각각 1개.
+   방에는 **내 직업이 조사할 수 있는 곳만** 보인다.
+3. **리포트:** 라운드가 끝나면 직업마다 공유할 단서를 고른다. 모두 제출하면 한꺼번에 공개되고, 공개된 단서는 모든 직업이 안다.
+   공유된 단서 덕분에 다시 볼 거리가 생긴 곳은 "새로 볼 것이 있다"로 표시된다.
+4. 마지막 라운드 뒤 **최종 지목:** 공유된 단서를 보고 범인·동기·수법을 고른다. 범인을 맞히면 수사팀 승리, 동기·수법은 보너스.
+5. **결과:** 정답, 실제 타임라인, 핵심 단서가 몇 라운드에 공유됐는지(또는 끝내 공유되지 않았는지)를 보여 준다.
+
+새로고침해도 진행 중인 게임으로 돌아온다. 게임은 서버 메모리에만 있으므로 서버를 재시작하면 사라진다.
+
+## API
+
+모든 게임 행동은 **지금 차례인 직업**으로 처리되며 응답은 그 시점의 화면 데이터(`GameView`)다. 규칙 위반은 `400 {code, message}`.
+
+| 메서드 | 경로 | 본문 |
+|---|---|---|
+| GET | `/api/cases` | 사건 목록(meta만) |
+| POST | `/api/games` | `{caseId}` → 새 게임 |
+| GET | `/api/games/{id}` | |
+| POST | `/api/games/{id}/start` | |
+| POST | `/api/games/{id}/move` | `{roomId}` |
+| POST | `/api/games/{id}/investigate` | `{pointId}` |
+| POST | `/api/games/{id}/talk` | `{npcId}` |
+| POST | `/api/games/{id}/end-turn` | |
+| POST | `/api/games/{id}/report` | `{clueIds}` |
+| POST | `/api/games/{id}/accuse` | `{culpritNpcId, motiveId, methodId}` |
+
 ## 테스트
 
 ```bash
@@ -52,6 +88,10 @@ cd backend && ./gradlew test
 
 | 테스트 | 내용 |
 |---|---|
+| `SamplePlaythroughTest` | **2단계 완료 기준.** 샘플 사건 2개를 라운드당 5 AP로 끝까지 풀고, 매 행동 뒤 화면 유출 검사 |
+| `GameTest`, `GamePhaseTest` | 이동·조사·대화·AP·차례·리포트 공개·연계 해금·지목, 페이즈 전이 규칙 |
+| `GameViewMapperTest` | 직업별 화면 데이터 구성 + 유출 검사(`LeakCheck`: 모르는 단서, 진실, 비밀이 화면에 없는지) |
+| `GameControllerTest` | REST API, 오류 코드, 사건 목록에 비공개 정보가 없는지 |
 | `SampleScenariosTest` | **1단계 완료 기준.** 샘플 맵/사건 전체가 오류·경고 없이 통과, 연계 단서의 도달 라운드 확인 |
 | `ScenarioReaderTest` | JSON 문법/스키마 위반 검출, 샘플 파일의 스키마 준수, 생략 필드 기본값 |
 | `MapValidatorTest` | 맵 규칙마다 하나씩 깨뜨려 코드 확인 |
