@@ -26,8 +26,10 @@ export function Intro({ view, busy, onStart }: Props) {
         <ul className="rows">
           {c.suspects.map((s) => (
             <li key={s.npcId}>
-              <strong>{s.name}</strong> · {s.description}
-              <span className="muted small"> 지금 {s.roomName}에 있다.</span>
+              <p>
+                <strong>{s.name}</strong> · {s.description}
+              </p>
+              <p className="muted small">지금 {s.roomName}에 있다.</p>
             </li>
           ))}
         </ul>

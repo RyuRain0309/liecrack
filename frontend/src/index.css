@@ -187,6 +187,10 @@ ol {
   border-bottom: 1px solid var(--line);
 }
 
+.rows > li > p {
+  margin: 0;
+}
+
 .case-row h2 {
   margin-top: 0;
 }
@@ -331,6 +335,7 @@ legend {
   background: none;
   border: 0;
   padding: 0;
+  /* 링크처럼 쓰는 버튼의 밑줄: 장식이 아니라 누를 수 있다는 표시 deslop-ignore-next-line 09 */
   text-decoration: underline;
   cursor: pointer;
 }
