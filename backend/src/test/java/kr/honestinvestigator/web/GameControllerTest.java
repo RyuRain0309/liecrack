@@ -1,0 +1,105 @@
+package kr.honestinvestigator.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.json.JsonMapper;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class GameControllerTest {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    @Autowired
+    MockMvc mvc;
+
+    private String createGame() throws Exception {
+        String body = mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"caseId\":\"case_001\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.phase").value("CASE_INTRO"))
+                .andReturn().getResponse().getContentAsString();
+        return JSON.readTree(body).get("gameId").asString();
+    }
+
+    private String post_(String path, String json) throws Exception {
+        return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(json))
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void 사건_목록에는_공개_정보만_있다() throws Exception {
+        String body = mvc.perform(get("/api/cases"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].caseId").value("case_001"))
+                .andExpect(jsonPath("$[0].playerCount").value(5))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("truth", "clues", "culprit", "solutionPath", "suspects");
+    }
+
+    @Test
+    void 게임을_만들고_시작해서_행동한다() throws Exception {
+        String id = createGame();
+
+        mvc.perform(post("/api/games/" + id + "/start"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("INVESTIGATE"))
+                .andExpect(jsonPath("$.turn.jobId").value("security_chief"))
+                .andExpect(jsonPath("$.turn.ap").value(5))
+                .andExpect(jsonPath("$.location.roomId").value("lobby"));
+
+        mvc.perform(post("/api/games/" + id + "/move").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"roomId\":\"security_office\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.turn.ap").value(4))
+                .andExpect(jsonPath("$.location.roomId").value("security_office"));
+
+        mvc.perform(post("/api/games/" + id + "/investigate").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pointId\":\"security_cctv_monitor\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.notebook[0].clueId").value("c1_cctv_lobby"));
+
+        mvc.perform(get("/api/games/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.turn.ap").value(3));
+    }
+
+    @Test
+    void 규칙_위반은_400과_사유_코드() throws Exception {
+        String id = createGame();
+        mvc.perform(post("/api/games/" + id + "/move").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"roomId\":\"lobby\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("WRONG_PHASE"));
+
+        post_("/api/games/" + id + "/start", "");
+        mvc.perform(post("/api/games/" + id + "/move").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"roomId\":\"engine_room\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("NOT_ADJACENT"));
+
+        mvc.perform(post("/api/games/" + id + "/move").contentType(MediaType.APPLICATION_JSON).content("{"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void 없는_게임과_사건은_404() throws Exception {
+        mvc.perform(get("/api/games/nope"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON).content("{\"caseId\":\"case_999\"}"))
+                .andExpect(status().isNotFound());
+    }
+}

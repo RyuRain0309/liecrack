@@ -1,12 +1,12 @@
 package kr.honestinvestigator.game;
 
 /** 받침에 따라 조사를 고른다. 예: josa("보안실", "으로", "로") → "보안실로" */
-final class Josa {
+public final class Josa {
 
     private Josa() {
     }
 
-    static String josa(String word, String withBatchim, String withoutBatchim) {
+    public static String josa(String word, String withBatchim, String withoutBatchim) {
         if (word == null || word.isEmpty()) {
             return word;
         }
@@ -23,23 +23,23 @@ final class Josa {
         return word + (batchim ? withBatchim : withoutBatchim);
     }
 
-    static String eulReul(String word) {
+    public static String eulReul(String word) {
         return josa(word, "을", "를");
     }
 
-    static String euro(String word) {
+    public static String euro(String word) {
         return josa(word, "으로", "로");
     }
 
-    static String gwaWa(String word) {
+    public static String gwaWa(String word) {
         return josa(word, "과", "와");
     }
 
-    static String eunNeun(String word) {
+    public static String eunNeun(String word) {
         return josa(word, "은", "는");
     }
 
-    static String iGa(String word) {
+    public static String iGa(String word) {
         return josa(word, "이", "가");
     }
 }
