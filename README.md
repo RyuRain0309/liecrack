@@ -47,6 +47,11 @@ docker build -t hi-frontend frontend && docker run -p 3000:80 -e BACKEND_URL=htt
 cd backend && ./gradlew bootRun          # :8080 (JDK 21 필요)
 cd frontend && npm install && npm run dev # :5173, /api 는 :8080 으로 프록시
 ```
+8080이 이미 쓰이고 있으면(예: `docker compose`로 띄운 스택) 백엔드를 다른 포트로 띄우고 프록시 대상을 바꾼다:
+```bash
+java -jar backend/build/libs/app.jar --server.port=18080
+cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
+```
 
 ## 플레이 방법 (2단계: 1인 핫시트)
 
@@ -54,8 +59,12 @@ cd frontend && npm install && npm run dev # :5173, /api 는 :8080 으로 프록�
 
 1. 사건을 고르고 소개(피해자, 용의자, 수사팀)를 읽는다.
 2. **조사:** 직업 순서대로 한 명씩. 차례가 바뀔 때마다 넘겨주기 화면이 나와 이전 직업의 정보를 가린다.
-   라운드마다 모두 시작 방(중앙 로비)에서 행동 5개를 들고 출발한다. 이동·조사·대화는 각각 1개.
-   방에는 **내 직업이 조사할 수 있는 곳만** 보인다.
+   화면은 **배 평면도**다. 방 안에 **내 직업이 조사할 수 있는 지점**과 인물이 보인다.
+   - 이동은 무료: 방 이름을 누르면 그 방으로, 지점·인물을 누르면 그곳으로 가서 고른다. 지나간 경로는 기록에 남는다.
+   - 행동은 라운드당 3번, 조사와 대화에만 쓴다. 고른 뒤 오른쪽 상세의 버튼으로 실행한다.
+   - 인물에게는 **직업마다 다른 질문**(형사 "알리바이 추궁", 선의 "몸 상태 문진" …)을 하고, 인물은 직업마다 다른 답을 한다.
+     정보가 되는 답은 단서로 수첩에 들어가 리포트로 공유할 수 있다.
+   - 라운드마다 모두 시작 방(중앙 로비)에서 다시 출발한다.
 3. **리포트:** 라운드가 끝나면 직업마다 공유할 단서를 고른다. 모두 제출하면 한꺼번에 공개되고, 공개된 단서는 모든 직업이 안다.
    공유된 단서 덕분에 다시 볼 거리가 생긴 곳은 "새로 볼 것이 있다"로 표시된다.
 4. 마지막 라운드 뒤 **최종 지목:** 공유된 단서를 보고 범인·동기·수법을 고른다. 범인을 맞히면 수사팀 승리, 동기·수법은 보너스.
@@ -73,9 +82,9 @@ cd frontend && npm install && npm run dev # :5173, /api 는 :8080 으로 프록�
 | POST | `/api/games` | `{caseId}` → 새 게임 |
 | GET | `/api/games/{id}` | |
 | POST | `/api/games/{id}/start` | |
-| POST | `/api/games/{id}/move` | `{roomId}` |
+| POST | `/api/games/{id}/move` | `{roomId}` — 어느 방이든, 행동 소모 없음 |
 | POST | `/api/games/{id}/investigate` | `{pointId}` |
-| POST | `/api/games/{id}/talk` | `{npcId}` |
+| POST | `/api/games/{id}/talk` | `{npcId}` — 그 직업의 질문, 행동 1 |
 | POST | `/api/games/{id}/end-turn` | |
 | POST | `/api/games/{id}/report` | `{clueIds}` |
 | POST | `/api/games/{id}/accuse` | `{culpritNpcId, motiveId, methodId}` |
@@ -88,9 +97,9 @@ cd backend && ./gradlew test
 
 | 테스트 | 내용 |
 |---|---|
-| `SamplePlaythroughTest` | **2단계 완료 기준.** 샘플 사건 2개를 라운드당 5 AP로 끝까지 풀고, 매 행동 뒤 화면 유출 검사 |
-| `GameTest`, `GamePhaseTest` | 이동·조사·대화·AP·차례·리포트 공개·연계 해금·지목, 페이즈 전이 규칙 |
-| `GameViewMapperTest` | 직업별 화면 데이터 구성 + 유출 검사(`LeakCheck`: 모르는 단서, 진실, 비밀이 화면에 없는지) |
+| `SamplePlaythroughTest` | **2단계 완료 기준.** 샘플 사건 2개를 라운드당 3 AP(이동 무료)로 끝까지 풀고, 매 행동 뒤 화면 유출 검사 |
+| `GameTest`, `GamePhaseTest` | 이동 경로·조사·직업별 질문/답변·AP·차례·리포트 공개·연계 해금·지목, 페이즈 전이 규칙 |
+| `GameViewMapperTest` | 평면도·직업별 화면 데이터 구성 + 유출 검사(`LeakCheck`: 모르는 단서, 진실, 비밀이 화면에 없는지) |
 | `GameControllerTest` | REST API, 오류 코드, 사건 목록에 비공개 정보가 없는지 |
 | `SampleScenariosTest` | **1단계 완료 기준.** 샘플 맵/사건 전체가 오류·경고 없이 통과, 연계 단서의 도달 라운드 확인 |
 | `ScenarioReaderTest` | JSON 문법/스키마 위반 검출, 샘플 파일의 스키마 준수, 생략 필드 기본값 |
@@ -121,8 +130,10 @@ id는 모두 영문 소문자 snake_case (`^[a-z][a-z0-9_]*$`), 텍스트는 한
 |---|---|
 | `mapId`, `name`, `description` | |
 | `startRoomId` | 모두가 시작하는 방 |
-| `jobs[]` | 수사팀 직업 `{jobId, name, description}`. **개수 = 플레이 인원(4~5)** |
-| `rooms[].adjacent` | 1 AP로 이동 가능한 방. **양방향으로 적는다** |
+| `jobs[]` | 수사팀 직업 `{jobId, name, description, interview}`. **개수 = 플레이 인원(4~5)** |
+| `jobs[].interview` | `{label, question}`: 대화 버튼 문구(예: "알리바이 추궁")와 그 직업이 인물에게 묻는 말. 사건과 무관하게 쓴다 |
+| `rooms[].adjacent` | 바로 이어진 방. **양방향으로 적는다.** 이동 경로 계산에 쓴다 |
+| `rooms[].layout` | `{x, y, w, h}`: 평면도 격자 위 위치와 크기(칸). 겹치면 안 되고, 인접한 방은 변이 맞닿게 둔다 |
 | `rooms[].investigationPoints[]` | `{pointId, name, description, jobs}`. `jobs`에 있는 직업에게만 보이고 조사할 수 있다. `pointId`는 맵 전체에서 유일 |
 
 ### 사건 (`cases/*.json`) — 서버 전용. 클라이언트에는 `meta`, `intro`만 공개
@@ -132,7 +143,8 @@ id는 모두 영문 소문자 snake_case (`^[a-z][a-z0-9_]*$`), 텍스트는 한
 | `meta` | `title`, `summary`(선택 화면용, 스포일러 금지), `difficulty`(1~5), `estMinutes`, `rounds`(조사→리포트→회의 반복 수) |
 | `intro` | 게임 시작 때 전원에게 보여 줄 사건 개요 |
 | `victim` | `name`, `description`, `foundAtPointId`(맵의 조사 포인트) |
-| `suspects[]` | 용의자 NPC. `npcId`, `name`, `description`(공개 프로필), `roomId`(조사 중 머무는 방), `alibi`, `lies[]`, `secrets[]` |
+| `suspects[]` | 용의자 NPC. `npcId`, `name`, `description`(공개 프로필), `roomId`(조사 중 머무는 방), `alibi`, `lies[]`, `secrets[]`, `answers` |
+| `suspects[].answers` | `{jobId: 대사}`: 그 직업의 질문에 새로 줄 단서가 없을 때 하는 말. 정보가 되는 답은 대사가 아니라 NPC 출처 단서로 쓴다 |
 | `truth` | `culpritNpcId`, `motiveId`, `methodId`, `timeline[]`(`time` HH:MM, `npcId`/`roomId` 선택, `event`) |
 | `motiveOptions[]`, `methodOptions[]` | 최종 투표 객관식 `{id, text}`. 각 2개 이상, 정답 id 포함 |
 | `clues[]` | 아래 참고 |
@@ -179,6 +191,8 @@ ERROR가 있으면 기동 실패, WARNING은 로그만 남긴다. 코드는 `Iss
 | `MAP_ROOM_UNREACHABLE` | ERROR | 시작 방에서 갈 수 없는 방 |
 | `MAP_UNKNOWN_JOB` | ERROR | 조사 포인트가 없는 직업을 참조 |
 | `MAP_JOB_WITHOUT_POINT` | WARNING | 조사할 포인트가 하나도 없는 직업 |
+| `MAP_LAYOUT_OVERLAP` | ERROR | 평면도에서 방이 겹침 |
+| `MAP_ADJACENT_ROOMS_APART` | WARNING | 인접한 방인데 평면도에서 변이 맞닿지 않음 |
 | `CASE_UNKNOWN_MAP` | ERROR | 없는 맵 참조 |
 | `CASE_DUPLICATE_ID` | ERROR | clue/npc/선택지 id 중복 |
 | `CASE_UNKNOWN_POINT` / `_NPC` / `_ROOM` / `_JOB` / `_CLUE` | ERROR | 없는 포인트/NPC/방/직업/단서 참조 |
@@ -187,6 +201,7 @@ ERROR가 있으면 기동 실패, WARNING은 로그만 남긴다. 코드는 `Iss
 | `CASE_FROM_ROUND_OUT_OF_RANGE` | ERROR | `fromRound` > `rounds` |
 | `CASE_UNKNOWN_OPTION` | ERROR | 정답 동기/수법이 선택지에 없음 |
 | `CASE_TOO_FEW_OPTIONS` | ERROR | 선택지 2개 미만 |
+| `CASE_NPC_NO_ANSWER` | WARNING | 용의자에게 어떤 직업의 질문에 대한 답변이 없음(알리바이로 대신함) |
 | `CASE_SOLUTION_DUPLICATE` | ERROR | `solutionPath` 중복 |
 | `CASE_SOLUTION_RED_HERRING` | ERROR | `solutionPath`에 레드헤링 |
 | `CASE_SOLUTION_TOO_FEW_JOBS` | ERROR | 핵심 단서를 보는 직업이 2개 미만 |
