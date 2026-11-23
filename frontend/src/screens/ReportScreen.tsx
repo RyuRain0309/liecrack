@@ -9,9 +9,7 @@ interface Props {
 }
 
 export function ReportScreen({ view, busy, onSubmit }: Props) {
-  const turn = view.turn!
   const candidates = view.reportCandidates
-  // 기본은 모두 공유. 화면은 직업마다 새로 마운트된다(App에서 key 지정).
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(candidates.map((c) => c.clueId)))
 
   const toggle = (id: string) =>
@@ -26,15 +24,15 @@ export function ReportScreen({ view, busy, onSubmit }: Props) {
     <main className="page">
       <header className="turnbar">
         <p className="muted">
-          라운드 {view.round}/{view.rounds} · 리포트 {turn.turnNumber}/{turn.totalTurns}번째
+          라운드 {view.round}/{view.rounds} · 리포트
         </p>
       </header>
       <div className="columns">
         <section>
-          <h1>{turn.jobName}의 리포트</h1>
+          <h1>{view.player.jobName}의 리포트</h1>
           <p className="lead">
-            공유할 단서를 고른다. 리포트는 모두 제출한 뒤 한꺼번에 공개되고, 공유한 단서는 다른 직업이 다음 라운드에
-            이어서 조사할 실마리가 된다.
+            공유할 단서를 고른다. 봇들의 리포트와 함께 한꺼번에 공개되고, 공유한 단서는 다른 수사관이 이어서 조사할
+            실마리가 된다.
           </p>
           {candidates.length === 0 ? (
             <p className="muted">공유할 새 단서가 없다.</p>
@@ -66,7 +64,7 @@ export function ReportScreen({ view, busy, onSubmit }: Props) {
           </div>
         </section>
         <aside className="side">
-          <h2>수첩</h2>
+          <h2>내가 찾은 단서</h2>
           <Notebook notes={view.notebook} />
         </aside>
       </div>

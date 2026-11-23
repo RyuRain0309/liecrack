@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Notebook } from '../components/Notebook'
+import { SharedClues } from '../components/SharedClues'
 import { iGa } from '../josa'
 import type { GameView, PlanNpc, PlanPoint, PlanRoom, PointStatus } from '../types'
 
@@ -28,7 +29,7 @@ const NPC_STATUS: Record<PointStatus, string> = {
 
 /** 조사 화면: 배 평면도에서 지점·인물을 골라 걸어가고(무료), 행동 버튼으로 조사·대화(행동 1). */
 export function Investigate({ view, busy, onMove, onInvestigate, onTalk, onEndTurn }: Props) {
-  const turn = view.turn!
+  const me = view.player
   const plan = view.plan!
   const [selected, setSelected] = useState<Selection | null>(null)
 
@@ -46,7 +47,7 @@ export function Investigate({ view, busy, onMove, onInvestigate, onTalk, onEndTu
 
   const point = selected?.kind === 'point' ? findPoint(plan.rooms, selected.id) : null
   const npc = selected?.kind === 'npc' ? findNpc(plan.rooms, selected.id) : null
-  const noAp = turn.ap === 0
+  const noAp = me.ap === 0
 
   return (
     <main className="page">
@@ -55,13 +56,13 @@ export function Investigate({ view, busy, onMove, onInvestigate, onTalk, onEndTu
           <span className="muted">
             라운드 {view.round}/{view.rounds} ·{' '}
           </span>
-          <strong>{turn.jobName}</strong>
+          <strong>{me.jobName}</strong>
         </p>
-        <p className="ap" aria-label={`남은 행동 ${turn.ap}`}>
-          남은 행동 <strong>{turn.ap}</strong>/{view.apPerRound}
+        <p className="ap" aria-label={`남은 행동 ${me.ap}`}>
+          남은 행동 <strong>{me.ap}</strong>/{view.apPerRound}
         </p>
         <button className="btn primary" disabled={busy} onClick={onEndTurn}>
-          차례 마치기
+          조사 마치기
         </button>
       </header>
 
@@ -85,7 +86,7 @@ export function Investigate({ view, busy, onMove, onInvestigate, onTalk, onEndTu
                   >
                     <button className="room-name" disabled={busy} onClick={() => goTo(room)}>
                       {room.name}
-                      {isHere && <span className="here-mark">{turn.jobName} 여기</span>}
+                      {isHere && <span className="here-mark">{me.jobName} 여기</span>}
                     </button>
                     <ul className="spots">
                       {room.points.map((p) => (
@@ -120,7 +121,7 @@ export function Investigate({ view, busy, onMove, onInvestigate, onTalk, onEndTu
           </div>
           <p className="muted small plan-help">
             방 이름을 누르면 그 방으로 가고, 지점이나 인물을 누르면 그곳으로 가서 고른다. 이동에는 행동이 들지 않는다.
-            평면도에는 {iGa(turn.jobName)} 조사할 수 있는 곳만 보인다. 흐린 글씨는 이미 조사한 곳, 굵은 파란 글씨는 새로 볼 것이
+            평면도에는 {iGa(me.jobName)} 조사할 수 있는 곳만 보인다. 흐린 글씨는 이미 조사한 곳, 굵은 파란 글씨는 새로 볼 것이
             생긴 곳이다.
           </p>
         </section>
@@ -139,9 +140,9 @@ export function Investigate({ view, busy, onMove, onInvestigate, onTalk, onEndTu
             ) : npc ? (
               <Detail
                 title={npc.name}
-                description={turn.interviewQuestion ? `"${turn.interviewQuestion}"` : ''}
+                description={me.interviewQuestion ? `"${me.interviewQuestion}"` : ''}
                 status={NPC_STATUS[npc.status]}
-                action={turn.interviewLabel}
+                action={me.interviewLabel}
                 disabled={busy || noAp}
                 onAct={() => onTalk(npc.npcId)}
               />
@@ -169,8 +170,13 @@ export function Investigate({ view, busy, onMove, onInvestigate, onTalk, onEndTu
           )}
 
           <section>
-            <h2>수첩</h2>
+            <h2>내가 찾은 단서</h2>
             <Notebook notes={view.notebook} />
+          </section>
+
+          <section>
+            <h2>공유된 단서</h2>
+            <SharedClues reports={view.reports} />
           </section>
 
           <details>

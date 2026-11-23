@@ -359,6 +359,37 @@ section > .btn.primary,
   margin-top: 32px;
 }
 
+.report + .report {
+  margin-top: 16px;
+}
+
+.report h3 {
+  margin-top: 8px;
+}
+
+.shared-clue {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.wrong {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.job-pick > li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.job-pick .btn {
+  min-width: 112px;
+}
+
 /* --- 입력 --- */
 
 .check-row {
@@ -472,11 +503,6 @@ legend {
   font-size: 14px;
   font-weight: 400;
   color: var(--muted);
-}
-
-.verdicts .wrong {
-  color: var(--danger);
-  font-weight: 600;
 }
 
 .timeline > li {

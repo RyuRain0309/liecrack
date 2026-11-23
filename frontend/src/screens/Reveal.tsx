@@ -12,7 +12,8 @@ export function Reveal({ view, onNewGame }: Props) {
     <main className="page narrow">
       <h1>{r.investigatorsWin ? '수사팀 승리' : '범인을 놓쳤다'}</h1>
       <p className="lead">
-        범인은 {ieotda(r.culprit.answer)}. 동기와 수법 보너스 {r.bonusCount}/2.
+        범인은 {ieotda(r.culprit.answer)}. 매수된 내부자는 {ieotda(r.insider.answer)}. 보너스 {r.bonusCount}/
+        {r.maxBonus}.
       </p>
 
       <table className="verdicts">
@@ -28,8 +29,32 @@ export function Reveal({ view, onNewGame }: Props) {
           <VerdictRow label="범인" v={r.culprit} />
           <VerdictRow label="동기" v={r.motive} />
           <VerdictRow label="수법" v={r.method} />
+          <VerdictRow label="내부자" v={r.insider} />
         </tbody>
       </table>
+
+      <section>
+        <h2>내부자의 거짓 보고</h2>
+        {r.lies.length === 0 ? (
+          <p className="muted">내부자는 이번 판에서 거짓 보고를 하지 않았다.</p>
+        ) : (
+          <ul className="notes">
+            {r.lies.map((l, i) => (
+              <li key={i}>
+                <p>
+                  <span className="muted">보고:</span> {l.claimed}
+                </p>
+                <p>
+                  <span className="muted">진실:</span> {l.truth}
+                </p>
+                <p className="note-meta">
+                  {l.source} · {l.round}라운드 · {l.exposed ? '이의 제기로 밝혀냄' : '끝내 밝혀내지 못함'}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section>
         <h2>실제로 일어난 일</h2>
@@ -53,7 +78,7 @@ export function Reveal({ view, onNewGame }: Props) {
             <li key={i}>
               <p>{s.text}</p>
               <p className="note-meta">
-                {s.source} · {s.sharedRound ? `${s.sharedRound}라운드에 공유` : '끝내 공유되지 않음'}
+                {s.source} · {s.knownRound ? `${s.knownRound}라운드에 알게 됨` : '끝내 알지 못함'}
               </p>
             </li>
           ))}

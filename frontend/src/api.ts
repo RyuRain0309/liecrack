@@ -28,7 +28,7 @@ const game = (id: string, action: string, body?: unknown) =>
 
 export const api = {
   listCases: () => request<CaseSummary[]>('GET', '/cases'),
-  createGame: (caseId: string) => request<GameView>('POST', '/games', { caseId }),
+  createGame: (caseId: string, jobId: string) => request<GameView>('POST', '/games', { caseId, jobId }),
   getGame: (id: string) => request<GameView>('GET', `/games/${id}`),
   start: (id: string) => game(id, 'start'),
   move: (id: string, roomId: string) => game(id, 'move', { roomId }),
@@ -36,6 +36,8 @@ export const api = {
   talk: (id: string, npcId: string) => game(id, 'talk', { npcId }),
   endTurn: (id: string) => game(id, 'end-turn'),
   report: (id: string, clueIds: string[]) => game(id, 'report', { clueIds }),
-  accuse: (id: string, culpritNpcId: string, motiveId: string, methodId: string) =>
-    game(id, 'accuse', { culpritNpcId, motiveId, methodId }),
+  challenge: (id: string, entryId: number) => game(id, 'challenge', { entryId }),
+  proceed: (id: string) => game(id, 'proceed'),
+  accuse: (id: string, culpritNpcId: string, motiveId: string, methodId: string, insiderJobId: string) =>
+    game(id, 'accuse', { culpritNpcId, motiveId, methodId, insiderJobId }),
 }
