@@ -1,45 +1,394 @@
+/*
+ * 텍스트 추리 게임 화면.
+ * - 글꼴: 한국어 본문을 오래 읽으므로 시스템 한글 글꼴. 웹폰트를 내려받지 않는다.
+ * - 색: 중립 배경 + 강조색 하나(짙은 바다색: 주요 버튼, 포커스, "새로 볼 것이 있다").
+ * - 면: 한 장의 평평한 배경. 카드/그림자 대신 간격과 가는 구분선으로 묶는다.
+ * - 크기: 28 / 20 / 16 / 14px, 간격: 4 / 8 / 16 / 32 / 48px.
+ */
 :root {
+  --bg: #ffffff;
+  --ink: #1b1f24;
+  --muted: #5d6670;
+  --line: #dde1e5;
+  --accent: #1d5c7a;
+  --accent-hover: #164a63;
+  --accent-ink: #ffffff;
+  --danger: #a23b2c;
+  --radius: 4px;
+
   font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
-  line-height: 1.5;
-  color: #1f2328;
-  background: #f6f8fa;
-}
-
-body {
-  margin: 0;
-}
-
-main {
-  max-width: 640px;
-  margin: 48px auto;
-  padding: 0 16px;
-}
-
-.status {
-  padding: 12px 16px;
-  border: 1px solid #d0d7de;
-  border-radius: 6px;
-  background: #fff;
-}
-
-.status.error {
-  border-color: #cf222e;
-  color: #cf222e;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--bg);
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    color: #e6edf3;
-    background: #0d1117;
+    --bg: #16191c;
+    --ink: #e4e7ea;
+    --muted: #9aa3ac;
+    --line: #30363c;
+    --accent: #7cb8d4;
+    --accent-hover: #9ccbe0;
+    --accent-ink: #0f1a20;
+    --danger: #e08a7b;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.3;
+  margin: 0;
+}
+
+h1 {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 32px 0 8px;
+}
+
+h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 16px 0 4px;
+}
+
+p {
+  margin: 0 0 8px;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+}
+
+.page.narrow {
+  max-width: 680px;
+}
+
+.lead {
+  color: var(--ink);
+  margin-bottom: 16px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small,
+.note-meta {
+  font-size: 14px;
+}
+
+.note-meta {
+  display: block;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* --- 상단 줄 --- */
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.turnbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.turnbar p {
+  margin: 0;
+}
+
+.ap strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- 두 칸 배치 --- */
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 48px;
+}
+
+.side {
+  border-left: 1px solid var(--line);
+  padding-left: 32px;
+}
+
+.side > section:first-child h2,
+.side > h2:first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 760px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
   }
 
-  .status {
-    border-color: #30363d;
-    background: #161b22;
+  .side {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding-left: 0;
+    padding-top: 16px;
   }
+}
 
-  .status.error {
-    border-color: #f85149;
-    color: #f85149;
-  }
+/* --- 목록 --- */
+
+.rows > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.rows > li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.case-row h2 {
+  margin-top: 0;
+}
+
+.case-row .btn {
+  margin-top: 8px;
+}
+
+.action-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.action-row p {
+  margin: 2px 0 0;
+}
+
+.status {
+  margin-left: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.status-new {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.notes > li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.notes > li p {
+  margin: 0;
+}
+
+.log-text {
+  white-space: pre-wrap;
+}
+
+.log > li {
+  padding: 4px 0;
+}
+
+details {
+  margin-top: 32px;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.exits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.end-turn {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+section > .btn.primary,
+.page > .btn.primary {
+  margin-top: 32px;
+}
+
+/* --- 입력 --- */
+
+.check-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.check-row input {
+  margin-top: 6px;
+  accent-color: var(--accent);
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 24px 0 0;
+}
+
+legend {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.btn {
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+.btn.primary {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+  padding: 8px 18px;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.link {
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.error {
+  max-width: 1040px;
+  margin: 16px auto 0;
+  padding: 0 16px;
+  color: var(--danger);
+}
+
+/* --- 넘겨주기 화면 --- */
+
+.handoff {
+  padding-top: 15vh;
+}
+
+/* --- 결과 --- */
+
+.verdicts {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+}
+
+.verdicts th,
+.verdicts td {
+  text-align: left;
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.verdicts thead th {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.verdicts .wrong {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.timeline > li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
 }

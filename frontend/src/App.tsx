@@ -1,43 +1,184 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { api, ApiError } from './api'
+import { CaseSelect } from './screens/CaseSelect'
+import { FinalVote } from './screens/FinalVote'
+import { Handoff } from './screens/Handoff'
+import { Intro } from './screens/Intro'
+import { Investigate } from './screens/Investigate'
+import { ReportReveal } from './screens/ReportReveal'
+import { ReportScreen } from './screens/ReportScreen'
+import { Reveal } from './screens/Reveal'
+import type { CaseSummary, GameView } from './types'
 
-type Health = {
-  status: string
-  maps: number
-  cases: number
+// 새로고침해도 진행 중인 게임으로 돌아오기 위한 기록(이 브라우저에만 저장)
+const STORAGE_KEY = 'honest-investigator.session'
+
+interface Session {
+  gameId: string
+  /** 화면을 넘겨받았다고 확인한 차례 ("페이즈:라운드:직업") */
+  ackTurn: string
+  /** 이미 본 리포트 공개 라운드 */
+  seenReportRound: number
 }
 
-type State =
-  | { kind: 'loading' }
-  | { kind: 'ok'; health: Health }
-  | { kind: 'error'; message: string }
+function loadSession(): Session | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    return raw ? (JSON.parse(raw) as Session) : null
+  } catch {
+    return null
+  }
+}
 
-// 1단계: 백엔드 연결 확인용 화면. 실제 게임 화면은 2단계(텍스트 프로토타입)에서 만든다.
+function saveSession(s: Session | null) {
+  try {
+    if (s) localStorage.setItem(STORAGE_KEY, JSON.stringify(s))
+    else localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // 저장소를 못 써도 게임은 계속된다
+  }
+}
+
+function errorText(e: unknown): string {
+  if (e instanceof ApiError) return e.message
+  return '서버에 연결할 수 없다.'
+}
+
 function App() {
-  const [state, setState] = useState<State>({ kind: 'loading' })
+  const [cases, setCases] = useState<CaseSummary[] | null>(null)
+  const [view, setView] = useState<GameView | null>(null)
+  const [ackTurn, setAckTurn] = useState('')
+  const [seenReportRound, setSeenReportRound] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json() as Promise<Health>
-      })
-      .then((health) => setState({ kind: 'ok', health }))
-      .catch((e: unknown) => setState({ kind: 'error', message: String(e) }))
+  const loadCases = useCallback(() => {
+    api
+      .listCases()
+      .then(setCases)
+      .catch((e: unknown) => setError(errorText(e)))
   }, [])
 
+  useEffect(() => {
+    const session = loadSession()
+    if (!session) {
+      loadCases()
+      return
+    }
+    api
+      .getGame(session.gameId)
+      .then((v) => {
+        setAckTurn(session.ackTurn)
+        setSeenReportRound(session.seenReportRound)
+        setView(v)
+      })
+      .catch(() => {
+        // 서버가 재시작되면 게임은 사라진다
+        saveSession(null)
+        loadCases()
+      })
+  }, [loadCases])
+
+  useEffect(() => {
+    if (view) saveSession({ gameId: view.gameId, ackTurn, seenReportRound })
+  }, [view, ackTurn, seenReportRound])
+
+  async function run(action: () => Promise<GameView>) {
+    setBusy(true)
+    setError(null)
+    try {
+      setView(await action())
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function newGame() {
+    saveSession(null)
+    setView(null)
+    setAckTurn('')
+    setSeenReportRound(0)
+    setCases(null)
+    loadCases()
+  }
+
+  const errorLine = error && (
+    <p className="error" role="alert">
+      <strong>할 수 없다.</strong> {error}
+    </p>
+  )
+
+  if (!view) {
+    return (
+      <>
+        {errorLine}
+        <CaseSelect cases={cases} busy={busy} onStart={(caseId) => run(() => api.createGame(caseId))} />
+      </>
+    )
+  }
+
+  const id = view.gameId
+  const latestReportRound = Math.max(0, ...view.reports.map((r) => r.round))
+  const turnKey = view.turn ? `${view.phase}:${view.round}:${view.turn.jobId}` : ''
+
+  let screen
+  if (latestReportRound > seenReportRound && view.phase !== 'REPORT') {
+    screen = (
+      <ReportReveal view={view} round={latestReportRound} onContinue={() => setSeenReportRound(latestReportRound)} />
+    )
+  } else if (view.turn && turnKey !== ackTurn) {
+    screen = <Handoff view={view} onReady={() => setAckTurn(turnKey)} />
+  } else {
+    switch (view.phase) {
+      case 'CASE_INTRO':
+        screen = <Intro view={view} busy={busy} onStart={() => run(() => api.start(id))} />
+        break
+      case 'INVESTIGATE':
+        screen = (
+          <Investigate
+            view={view}
+            busy={busy}
+            onMove={(roomId) => run(() => api.move(id, roomId))}
+            onInvestigate={(pointId) => run(() => api.investigate(id, pointId))}
+            onTalk={(npcId) => run(() => api.talk(id, npcId))}
+            onEndTurn={() => run(() => api.endTurn(id))}
+          />
+        )
+        break
+      case 'REPORT':
+        screen = (
+          <ReportScreen
+            key={turnKey}
+            view={view}
+            busy={busy}
+            onSubmit={(clueIds) => run(() => api.report(id, clueIds))}
+          />
+        )
+        break
+      case 'FINAL_VOTE':
+        screen = (
+          <FinalVote view={view} busy={busy} onAccuse={(c, m, x) => run(() => api.accuse(id, c, m, x))} />
+        )
+        break
+      case 'REVEAL':
+        screen = <Reveal view={view} onNewGame={newGame} />
+        break
+    }
+  }
+
   return (
-    <main>
-      <h1>HonestInvestigator</h1>
-      {state.kind === 'loading' && <p className="status">백엔드 확인 중…</p>}
-      {state.kind === 'ok' && (
-        <p className="status">
-          백엔드 {state.health.status} · 맵 {state.health.maps}개 · 사건 {state.health.cases}개
-        </p>
-      )}
-      {state.kind === 'error' && (
-        <p className="status error">백엔드에 연결할 수 없음: {state.message}</p>
-      )}
-    </main>
+    <>
+      <div className="topbar">
+        <span>{view.caseInfo.title}</span>
+        <button className="link" onClick={newGame}>
+          다른 사건
+        </button>
+      </div>
+      {errorLine}
+      {screen}
+    </>
   )
 }
 
