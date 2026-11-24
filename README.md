@@ -92,9 +92,9 @@ cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
 4. **감정 의뢰:** 승무원에게 단서를 건네면 분야에 맞을 때 분석 결과가 새 단서가 된다(시신 → 선의, 통신 기록 → 통신사 등). 분야가 아니면 거절할 뿐 벌점은 없다.
 5. **모순 지적:** 용의자의 증언 하나와 맞지 않는 증거 하나를 고른다. 맞으면 숨기던 것을 털어놓고(그 말도 다시 깰 수 있다),
    틀리면 **신뢰도**가 1 깎인다. 신뢰도 5칸을 모두 잃으면 실패.
-6. **범인 지목:** 범인을 고르고 기회·수단·동기를 수첩의 단서로 하나씩 입증한다. 범인을 잘못 고르면 실패,
-   범인은 맞았는데 칸이 틀리면 틀린 칸을 알려 주고 신뢰도 -1 후 다시 낼 수 있다.
-7. **결과:** 진상, 입증에 쓸 수 있었던 단서, 짚지 못한 거짓말, 실제 타임라인.
+6. **범인 지목과 최후의 반론:** 범인을 고른다. 엉뚱한 사람이면 실패. 맞으면 범인이 기회·수단·동기에 대해 차례로 반론하고,
+   반론마다 수첩의 증거를 하나 내밀어 깬다(틀리면 신뢰도 -1, 되돌릴 수 없음). 마지막 반론까지 깨면 자백.
+7. **결과:** 진상, 최후의 반론과 깰 수 있었던 증거, 짚지 못한 거짓말, 실제 타임라인.
 
 새로고침해도 진행 중인 게임으로 돌아온다. 게임은 서버 메모리에만 있으므로 서버를 재시작하면 사라진다.
 
@@ -118,7 +118,8 @@ cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
 | POST | `/api/games/{id}/contradict` | `{statementId, evidenceId}` — 틀리면 신뢰도 -1 |
 | POST | `/api/games/{id}/accusation/begin` | 범인 지목 화면으로 |
 | POST | `/api/games/{id}/accusation/cancel` | 조사로 돌아가기 |
-| POST | `/api/games/{id}/accuse` | `{culpritNpcId, opportunity, means, motive}` |
+| POST | `/api/games/{id}/accuse` | `{culpritNpcId}` — 맞으면 최후의 반론(CONFRONT), 틀리면 실패 |
+| POST | `/api/games/{id}/rebut` | `{evidenceId}` — 지금 반론에 증거 내밀기. 틀리면 신뢰도 -1 |
 
 ## 테스트
 
@@ -128,15 +129,15 @@ cd backend && ./gradlew test
 
 | 테스트 | 내용 |
 |---|---|
-| `SamplePlaythroughTest` | 샘플 두 사건을 엔진의 공개 행동만으로 끝까지 푼다(모든 곳 조사, 모두에게 모든 질문, 모든 감정, 정답 모순만 지적). 신뢰도를 잃지 않고 해결, 모든 단서·모순에 닿음 |
+| `SamplePlaythroughTest` | 샘플 두 사건을 엔진의 공개 행동만으로 끝까지 푼다(모든 곳 조사, 모두에게 모든 질문, 모든 감정, 정답 모순만 지적, 최후의 반론까지). 신뢰도를 잃지 않고 해결, 모든 단서·모순에 닿음 |
 | `PlaythroughLeakTest` | 위 풀이 중 **매 행동 뒤** 화면 데이터 유출 검사(`LeakCheck`: 진상·입증 정답, 얻지 않은 단서의 id·본문, 깨지 않은 모순의 반응, 인물 말투 설정, 하지 않은 반박 대사) |
-| `GameTest` | 이동 경로, 조사·연계 단서, 주제/단서 질문(용의자·승무원 주제 구분), 조언(단계별 힌트, 정답 미노출), 감정(분야 밖 거절), 모순 정답/헛짚음/중복 거절, 신뢰도 0 실패, 추궁(오지목 실패, 틀린 칸 재도전, 해결) |
+| `GameTest` | 이동 경로, 조사·연계 단서, 주제/단서 질문(용의자·승무원 주제 구분), 조언(단계별 힌트, 정답 미노출), 감정(분야 밖 거절), 모순 정답/헛짚음/중복 거절, 신뢰도 0 실패, 최후의 반론(오지목 실패, 틀린 증거 -1·중복 거절, 끝까지 깨면 해결, 되돌릴 수 없음) |
 | `GameChatTest`, `GameServiceChatTest` | 자유 질문: 후보 밖 id 무시, 길이·횟수 제한, AI 실패 시 횟수 차감 없음, 키 없을 때 거절(가짜 AI 사용) |
 | `PromptBuilderTest` | **프롬프트 유출 검사**: 범인의 프롬프트에 진상·타임라인·잠긴 자백·다른 인물 단서가 없음, 털어놓을 후보 = 버튼 질문으로 얻을 수 있는 것, 메시지 교대 규칙 |
 | `ClaudeVoiceTest`, `AiConfigTest` | 응답 형식(말할 항목 → 대사 → 실제로 말한 항목 순서), 두 목록을 합친 기록, 응답 해석(코드 펜스·앞뒤 글 허용), 키에 따른 연결처 선택(BAZE 우선). 실제 API는 부르지 않음 |
 | `GameViewMapperTest` | 평면도, 수첩(출처·증언 여부·깨짐·헛짚은 증거), 인물 패널, 추궁·결과 화면 |
 | `GameControllerTest` | REST API, 오류 코드, 사건 목록에 비공개 정보가 없는지 |
-| `SampleScenariosTest` | 샘플 맵/사건이 오류·경고 없이 통과, 모든 단서와 모순에 닿을 수 있음 |
+| `SampleScenariosTest` | 샘플 맵/사건이 오류·경고 없이 통과, 모든 단서와 모순에 닿을 수 있음, **결정적 증거가 늦게 열림**(기회·동기 반론 증거 3단계 이상) |
 | `CaseSolverTest` | 풀이 가능성 계산(감정으로만 열리는 단서, 모순을 깨야 나오는 자백, 증거는 하나만 있어도 됨, 순환) |
 | `ScenarioReaderTest` | JSON 문법/스키마 위반 검출, 샘플 파일의 스키마 준수, 출처 종류별 필드 |
 | `MapValidatorTest`, `CaseValidatorTest` | 규칙마다 하나씩 깨뜨려 코드 확인 (`fixtures/tiny` 최소 맵·사건 기반) |
@@ -153,6 +154,9 @@ java -jar build/libs/app.jar --scenarios.location=file:src/test/resources/fixtur
 ---
 
 ## 시나리오 작성 가이드
+
+**이야기 설계(3막 구조, 거짓말의 이유, 결정적 증거 늦추기, 최후의 반론 쓰는 법)는 [docs/STORY_GUIDE.md](docs/STORY_GUIDE.md)를 먼저 본다.**
+여기서는 파일 형식만 다룬다.
 
 시나리오 = **맵**(무대, 재사용) + **사건**(이야기, 맵을 참조). 파일을 `scenarios/maps/`, `scenarios/cases/`에 넣으면 기동 시 자동으로 읽고 검증한다.
 각 파일 첫 줄의 `"$schema": "../schema/....schema.json"`을 두면 VS Code 등에서 자동완성과 오류 표시가 된다.
@@ -180,7 +184,7 @@ id는 모두 영문 소문자 snake_case (`^[a-z][a-z0-9_]*$`), 텍스트는 한
 | `suspects[]` | `{npcId, name, description, roomId, persona, deflect, retort}`. `persona`에 범인 여부나 숨기는 사실을 쓰지 않는다. `retort`는 엉뚱한 증거로 몰아붙였을 때 받아치는 대사 |
 | `clues[]` | 아래 참고 |
 | `contradictions[]` | `{contradictionId, statementId, evidence[], reaction, clears?}`: 용의자 증언과 그것을 깨는 증거(하나라도 내밀면 깨짐), 깨졌을 때 반응 대사. `clears: true`면 깨는 순간 그 용의자의 혐의가 풀린다(함정 용의자용) |
-| `truth` | `culpritNpcId`, `timeline[]`(`time` HH:MM, `npcId`/`roomId` 선택, `event`), `proof`(`opportunity`/`means`/`motive` 칸마다 받아 주는 단서 id), `explanation` |
+| `truth` | `culpritNpcId`, `timeline[]`(`time` HH:MM, `npcId`/`roomId` 선택, `event`), `rebuttals[]`(최후의 반론: `label`, `claim`, `evidence[]`, `reply`), `confession`(마지막 자백), `explanation` |
 
 **단서 (`clues[]`)**
 
@@ -249,7 +253,7 @@ ERROR가 있으면 기동 실패, WARNING은 로그만 남긴다. 코드는 `Iss
 | `CASE_UNLOCK_CYCLE` | ERROR | requires/about/input/증언 의존이 순환 |
 | `CASE_CLUE_UNREACHABLE` | ERROR | 어떤 순서로도 얻을 수 없는 단서 |
 | `CASE_CONTRADICTION_UNREACHABLE` | ERROR | 증언이나 증거를 얻을 수 없어 깰 수 없는 모순 |
-| `CASE_PROOF_UNREACHABLE` | ERROR | 입증 칸에 낼 단서를 하나도 얻을 수 없음 |
+| `CASE_REBUTTAL_UNREACHABLE` | ERROR | 최후의 반론을 깰 단서를 하나도 얻을 수 없음 |
 | `CASE_CULPRIT_UNBREAKABLE` | WARNING | 범인의 증언 중 깰 수 있는 모순이 없음 |
 | `CASE_NPC_SILENT` | WARNING | 인물에게서 얻을 단서(대화/감정)가 하나도 없음 |
 
