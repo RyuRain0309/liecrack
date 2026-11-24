@@ -1,38 +1,27 @@
 package kr.honestinvestigator.scenario.model;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
 /**
- * @param falseText 내부자가 리포트에서 이 단서를 거짓으로 공유할 때 쓰는 거짓 버전(선택). 그럴듯하게, 다른 사람을 가리키게 쓴다.
+ * 단서 하나. 수첩에 기록되고, 증거로 내밀 수 있다.
+ *
+ * @param title    증거 목록에 보일 짧은 이름. 예: "로비 CCTV 22:38~22:58"
+ * @param text     본문. 증언이면 따옴표 없이 인물의 말만 쓴다
+ * @param requires 이 단서들을 모두 수첩에 가지고 있어야 얻을 수 있다
  */
 public record Clue(
         String clueId,
-        ClueSource source,
-        List<String> revealedTo,
+        ClueKind kind,
+        String title,
         String text,
-        Unlock unlock,
-        String pointsTo,
-        @JsonProperty("isRedHerring") Boolean isRedHerring,
-        String falseText) {
+        ClueSource source,
+        List<String> requires) {
 
     public Clue {
-        revealedTo = Lists.orEmpty(revealedTo);
-        // 생략 시 false
-        isRedHerring = Boolean.TRUE.equals(isRedHerring);
+        requires = Lists.orEmpty(requires);
     }
 
-    public boolean hasFalseVersion() {
-        return falseText != null && !falseText.isBlank();
-    }
-
-    /** 선행 단서 id 목록(없으면 빈 리스트). */
-    public List<String> requires() {
-        return unlock == null ? List.of() : unlock.requires();
-    }
-
-    /** 조사 가능해지는 첫 라운드(기본 1). */
-    public int fromRound() {
-        return unlock == null || unlock.fromRound() == null ? 1 : unlock.fromRound();
+    public boolean isTestimony() {
+        return kind == ClueKind.TESTIMONY;
     }
 }

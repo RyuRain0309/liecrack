@@ -25,7 +25,7 @@ class ScenarioRegistryTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("broken_case.json")
                 .hasMessageContaining("CASE_UNKNOWN_POINT")
-                .hasMessageContaining("clues[k2].source.pointId");
+                .hasMessageContaining("clues[k_trace].source.pointId");
     }
 
     @Test

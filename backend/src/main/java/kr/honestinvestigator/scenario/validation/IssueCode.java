@@ -12,44 +12,37 @@ public enum IssueCode {
     CATALOG_DUPLICATE_ID(ERROR, "여러 파일에 같은 mapId/caseId가 있음"),
 
     // --- 맵 ---
-    MAP_JOB_COUNT(ERROR, "직업 수(=인원)가 허용 범위를 벗어남"),
-    MAP_DUPLICATE_ID(ERROR, "jobId/roomId/pointId 중복"),
+    MAP_DUPLICATE_ID(ERROR, "roomId/pointId/수사관 npcId 중복"),
     MAP_UNKNOWN_START_ROOM(ERROR, "startRoomId가 없는 방을 가리킴"),
     MAP_UNKNOWN_ADJACENT_ROOM(ERROR, "adjacent가 없는 방을 가리킴"),
     MAP_SELF_ADJACENT(ERROR, "방이 자기 자신과 인접"),
     MAP_ADJACENCY_NOT_SYMMETRIC(ERROR, "A→B 연결이 있는데 B→A 연결이 없음"),
     MAP_ROOM_UNREACHABLE(ERROR, "시작 방에서 갈 수 없는 방"),
-    MAP_UNKNOWN_JOB(ERROR, "조사 포인트의 jobs가 없는 직업을 가리킴"),
-    MAP_JOB_WITHOUT_POINT(WARNING, "조사할 수 있는 포인트가 하나도 없는 직업"),
+    MAP_UNKNOWN_ROOM(ERROR, "수사관이 없는 방에 있음"),
     MAP_LAYOUT_OVERLAP(ERROR, "평면도에서 방이 겹침"),
     MAP_ADJACENT_ROOMS_APART(WARNING, "인접한 방인데 평면도에서 변이 맞닿지 않음"),
 
     // --- 사건: 참조 무결성 ---
     CASE_UNKNOWN_MAP(ERROR, "mapId가 없는 맵을 가리킴"),
-    CASE_DUPLICATE_ID(ERROR, "clueId/npcId/선택지 id 중복"),
-    CASE_UNKNOWN_POINT(ERROR, "맵에 없는 조사 포인트 참조"),
-    CASE_UNKNOWN_NPC(ERROR, "용의자 목록에 없는 NPC 참조"),
+    CASE_DUPLICATE_ID(ERROR, "clueId/npcId/contradictionId 중복, 또는 용의자 id가 맵의 수사관 id와 겹침"),
+    CASE_UNKNOWN_POINT(ERROR, "맵에 없는 조사 지점 참조"),
+    CASE_UNKNOWN_NPC(ERROR, "용의자/수사관 목록에 없는 인물 참조(범인은 용의자여야 함)"),
     CASE_UNKNOWN_ROOM(ERROR, "맵에 없는 방 참조"),
-    CASE_UNKNOWN_JOB(ERROR, "맵에 없는 직업 참조"),
-    CASE_JOB_CANNOT_INVESTIGATE_POINT(ERROR, "revealedTo 직업이 해당 조사 포인트를 조사할 수 없음(맵의 point.jobs에 없음)"),
-    CASE_UNKNOWN_CLUE(ERROR, "없는 단서 참조(requires/solutionPath)"),
-    CASE_UNLOCK_CYCLE(ERROR, "requires가 순환함"),
-    CASE_FROM_ROUND_OUT_OF_RANGE(ERROR, "fromRound가 사건 라운드 수보다 큼"),
-    CASE_UNKNOWN_OPTION(ERROR, "truth의 motiveId/methodId가 선택지에 없음"),
-    CASE_TOO_FEW_OPTIONS(ERROR, "동기/수법 선택지가 너무 적음"),
-    CASE_NPC_NO_ANSWER(WARNING, "인물에게 어떤 직업의 질문에 대한 답변 대사가 없음"),
+    CASE_UNKNOWN_CLUE(ERROR, "없는 단서 참조(requires/about/input/모순/입증)"),
+    CASE_UNKNOWN_CONTRADICTION(ERROR, "BREAK 출처가 없는 모순을 가리킴"),
+    CASE_ANALYST_NOT_INVESTIGATOR(ERROR, "감정(ANALYSIS) 담당이 수사관이 아님"),
+    CASE_BREAK_CLUE_REQUIRES(ERROR, "BREAK 출처 단서에 requires가 있음(모순을 깨는 순간 바로 털어놓아야 함)"),
+    CASE_CONTRADICTION_NOT_SUSPECT_TESTIMONY(ERROR, "모순 대상이 용의자의 증언(TESTIMONY)이 아님"),
+    CASE_CONTRADICTION_SELF_EVIDENCE(ERROR, "모순의 증거에 대상 증언 자신이 들어 있음"),
+    CASE_CONTRADICTION_DUPLICATE_TARGET(ERROR, "같은 증언을 대상으로 하는 모순이 둘 이상"),
 
     // --- 사건: 풀이 가능성 ---
-    CASE_SOLUTION_DUPLICATE(ERROR, "solutionPath에 같은 단서가 중복"),
-    CASE_SOLUTION_RED_HERRING(ERROR, "solutionPath에 레드헤링 단서가 있음"),
-    CASE_SOLUTION_TOO_FEW_JOBS(ERROR, "핵심 단서를 볼 수 있는 직업이 너무 적음"),
-    CASE_SOLUTION_NOT_POINTING_CULPRIT(ERROR, "solutionPath 중 범인을 가리키는 단서가 없음"),
-    CASE_SOLUTION_POINTS_ELSEWHERE(ERROR, "solutionPath 단서가 범인이 아닌 NPC를 가리킴"),
+    CASE_UNLOCK_CYCLE(ERROR, "requires/about/input/증언 의존이 순환함"),
     CASE_CLUE_UNREACHABLE(ERROR, "어떤 순서로도 얻을 수 없는 단서"),
-    CASE_SOLUTION_TOO_LATE(ERROR, "핵심 단서의 최소 도달 라운드가 사건 라운드 수를 넘음"),
-    CASE_JOB_WITHOUT_CLUE(ERROR, "받을 수 있는 단서가 하나도 없는 직업"),
-    CASE_JOB_WITHOUT_SOLUTION_CLUE(WARNING, "핵심 단서를 하나도 볼 수 없는 직업"),
-    CASE_JOB_CANNOT_LIE(WARNING, "거짓 버전(falseText)이 있는 단서를 하나도 볼 수 없는 직업. 이 직업이 내부자면 거짓말을 못 함");
+    CASE_CONTRADICTION_UNREACHABLE(ERROR, "증언이나 증거를 얻을 수 없어 깰 수 없는 모순"),
+    CASE_PROOF_UNREACHABLE(ERROR, "입증 칸(기회/수단/동기)에 낼 수 있는 단서를 하나도 얻을 수 없음"),
+    CASE_CULPRIT_UNBREAKABLE(WARNING, "범인의 증언 중 깰 수 있는 모순이 하나도 없음"),
+    CASE_NPC_SILENT(WARNING, "인물에게서 얻을 수 있는 단서(대화/감정)가 하나도 없음");
 
     private final Severity severity;
     private final String description;

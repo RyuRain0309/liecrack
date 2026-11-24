@@ -3,7 +3,8 @@ package kr.honestinvestigator.scenario.model;
 import java.util.List;
 
 /**
- * 사건 파일. 서버 전용 데이터이며 클라이언트에는 {@link CaseMeta}와 {@code intro}만 공개한다.
+ * 사건 파일. 서버 전용 데이터이며 클라이언트에는 {@link CaseMeta}, {@code intro}, 용의자 공개 프로필과
+ * 플레이어가 실제로 얻은 단서만 보낸다.
  */
 public record CaseFile(
         String caseId,
@@ -12,17 +13,13 @@ public record CaseFile(
         String intro,
         Victim victim,
         List<Suspect> suspects,
-        Truth truth,
-        List<Choice> motiveOptions,
-        List<Choice> methodOptions,
         List<Clue> clues,
-        List<String> solutionPath) {
+        List<Contradiction> contradictions,
+        Truth truth) {
 
     public CaseFile {
         suspects = Lists.orEmpty(suspects);
-        motiveOptions = Lists.orEmpty(motiveOptions);
-        methodOptions = Lists.orEmpty(methodOptions);
         clues = Lists.orEmpty(clues);
-        solutionPath = Lists.orEmpty(solutionPath);
+        contradictions = Lists.orEmpty(contradictions);
     }
 }

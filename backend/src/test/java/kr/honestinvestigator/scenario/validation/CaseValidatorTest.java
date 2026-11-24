@@ -2,6 +2,7 @@ package kr.honestinvestigator.scenario.validation;
 
 import static kr.honestinvestigator.scenario.Fixtures.clue;
 import static kr.honestinvestigator.scenario.Fixtures.codes;
+import static kr.honestinvestigator.scenario.Fixtures.contradiction;
 import static kr.honestinvestigator.scenario.Fixtures.strings;
 import static kr.honestinvestigator.scenario.Fixtures.tinyCaseTree;
 import static kr.honestinvestigator.scenario.Fixtures.tinyMap;
@@ -16,12 +17,15 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * 최소 유효 사건(fixtures/tiny)을 규칙별로 하나씩 망가뜨려 기대한 코드가 나오는지 확인한다.
  * <pre>
- * 맵: job_a~d, p_start[a,b] - p_mid[b,c] - p_end[c,d,a]
- * k1 @p_start [a,b]
- * k2 @p_mid   [b,c] requires k1 -> 범인   (b가 k1을 직접 봄: 1라운드)
- * k3 @p_end   [c,d] requires k1 -> 범인   (c,d는 k1을 못 봄: 공유받아 2라운드)
- * k4 NPC n_other [a,d] 레드헤링
- * solutionPath: k1, k2, k3 / rounds 3
+ * 맵: r_start(p_start, 수사관 i_doc) - r_mid(p_mid) - r_end(p_end)
+ * k_body    @p_start
+ * k_cause   i_doc 감정(k_body)
+ * k_trace   @p_mid requires k_cause
+ * k_motive  @p_end
+ * k_alibi   범인 ALIBI 증언      k_other  다른 사람 ALIBI 증언
+ * k_doc_note i_doc about k_trace
+ * x_alibi: k_alibi ← k_trace | k_doc_note → k_confess(BREAK)
+ * 입증: 기회 k_confess|k_trace, 수단 k_cause, 동기 k_motive
  * </pre>
  */
 class CaseValidatorTest {
@@ -30,6 +34,10 @@ class CaseValidatorTest {
 
     private List<ValidationIssue> validate(ObjectNode caseTree) {
         return validator.validate(toCase(caseTree), tinyMap());
+    }
+
+    private static ObjectNode source(ObjectNode tree, String clueId) {
+        return (ObjectNode) clue(tree, clueId).get("source");
     }
 
     @Test
@@ -48,215 +56,205 @@ class CaseValidatorTest {
     @Test
     void 단서_id_중복() {
         ObjectNode tree = tinyCaseTree();
-        clue(tree, "k4").put("clueId", "k1");
+        clue(tree, "k_other").put("clueId", "k_body");
         assertThat(codes(validate(tree))).contains(IssueCode.CASE_DUPLICATE_ID);
     }
 
     @Test
-    void 맵에_없는_조사_포인트() {
+    void 용의자_id가_수사관_id와_겹치면_오류() {
         ObjectNode tree = tinyCaseTree();
-        ((ObjectNode) clue(tree, "k2").get("source")).put("pointId", "p_nowhere");
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_UNKNOWN_POINT);
+        ((ObjectNode) tree.get("suspects").get(1)).put("npcId", "i_doc");
+        assertThat(codes(validate(tree))).contains(IssueCode.CASE_DUPLICATE_ID);
     }
 
     @Test
-    void 용의자_목록에_없는_NPC_출처() {
+    void 맵에_없는_조사_지점() {
         ObjectNode tree = tinyCaseTree();
-        ((ObjectNode) clue(tree, "k4").get("source")).put("npcId", "n_ghost");
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_UNKNOWN_NPC);
+        source(tree, "k_motive").put("pointId", "p_nowhere");
+        // 동기 칸에 낼 단서가 사라지므로 입증 불가도 함께 나온다
+        assertThat(codes(validate(tree)))
+                .containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_POINT, IssueCode.CASE_PROOF_UNREACHABLE);
     }
 
     @Test
-    void 맵에_없는_직업에게_공개() {
+    void 없는_인물에게_묻는_단서() {
         ObjectNode tree = tinyCaseTree();
-        clue(tree, "k4").set("revealedTo", strings("job_a", "job_d", "job_ghost"));
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_UNKNOWN_JOB);
+        source(tree, "k_other").put("npcId", "n_ghost");
+        // 다른 사람에게서 얻을 증언이 없어져 경고도 나온다
+        assertThat(codes(validate(tree)))
+                .containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_NPC, IssueCode.CASE_NPC_SILENT);
     }
 
     @Test
-    void 조사_포인트를_조사할_수_없는_직업에게_공개() {
+    void 수사관에게도_물을_수_있다() {
         ObjectNode tree = tinyCaseTree();
-        // p_start 는 job_a, job_b 만 조사 가능
-        clue(tree, "k1").set("revealedTo", strings("job_a", "job_b", "job_c"));
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_JOB_CANNOT_INVESTIGATE_POINT);
+        source(tree, "k_other").put("npcId", "i_doc");
+        // n_other에게 물을 것이 없어졌다는 경고만 남는다
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_NPC_SILENT);
     }
 
     @Test
-    void 가리키는_NPC가_없음() {
+    void about이_없는_단서를_가리키면_오류() {
         ObjectNode tree = tinyCaseTree();
-        clue(tree, "k4").put("pointsTo", "n_ghost");
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_UNKNOWN_NPC);
+        source(tree, "k_doc_note").put("about", "k_ghost");
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_UNKNOWN_CLUE);
+    }
+
+    @Test
+    void 용의자에게_감정을_맡기면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        source(tree, "k_cause").put("npcId", "n_other");
+        assertThat(codes(validate(tree))).contains(IssueCode.CASE_ANALYST_NOT_INVESTIGATOR);
+    }
+
+    @Test
+    void 감정_대상이_없는_단서면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        source(tree, "k_cause").put("input", "k_ghost");
+        assertThat(codes(validate(tree))).contains(IssueCode.CASE_UNKNOWN_CLUE);
     }
 
     @Test
     void 없는_선행_단서() {
         ObjectNode tree = tinyCaseTree();
-        ((ObjectNode) clue(tree, "k2").get("unlock")).set("requires", strings("k_ghost"));
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_UNKNOWN_CLUE);
+        clue(tree, "k_motive").set("requires", strings("k_ghost"));
+        assertThat(codes(validate(tree))).contains(IssueCode.CASE_UNKNOWN_CLUE);
     }
 
     @Test
-    void 선행_단서_순환() {
+    void BREAK_출처가_없는_모순을_가리키면_오류() {
         ObjectNode tree = tinyCaseTree();
-        clue(tree, "k1").putObject("unlock").set("requires", strings("k2"));
-        List<ValidationIssue> issues = validate(tree);
-        assertThat(codes(issues)).contains(IssueCode.CASE_UNLOCK_CYCLE, IssueCode.CASE_CLUE_UNREACHABLE);
-        // 순환 당사자(k1, k2)는 CYCLE, 그 뒤에 매달린 k3 는 UNREACHABLE
-        assertThat(issues).filteredOn(i -> i.code() == IssueCode.CASE_UNLOCK_CYCLE).hasSize(2);
-        assertThat(issues).filteredOn(i -> i.code() == IssueCode.CASE_CLUE_UNREACHABLE)
-                .extracting(ValidationIssue::path).containsExactly("clues[k3]");
+        source(tree, "k_confess").put("contradictionId", "x_ghost");
+        assertThat(codes(validate(tree))).contains(IssueCode.CASE_UNKNOWN_CONTRADICTION);
     }
 
     @Test
-    void fromRound가_라운드_수보다_크면_오류() {
+    void BREAK_단서에는_requires를_둘_수_없다() {
         ObjectNode tree = tinyCaseTree();
-        clue(tree, "k4").putObject("unlock").put("fromRound", 4);
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_FROM_ROUND_OUT_OF_RANGE);
+        clue(tree, "k_confess").set("requires", strings("k_motive"));
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_BREAK_CLUE_REQUIRES);
     }
 
     @Test
-    void 범인이_용의자_목록에_없음() {
+    void 범인이_용의자가_아니면_오류() {
         ObjectNode tree = tinyCaseTree();
-        ((ObjectNode) tree.get("truth")).put("culpritNpcId", "n_ghost");
+        ((ObjectNode) tree.get("truth")).put("culpritNpcId", "i_doc");
         assertThat(codes(validate(tree))).contains(IssueCode.CASE_UNKNOWN_NPC);
     }
 
     @Test
-    void 정답_동기가_선택지에_없음() {
+    void 타임라인의_없는_방() {
         ObjectNode tree = tinyCaseTree();
-        ((ObjectNode) tree.get("truth")).put("motiveId", "m_ghost");
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_UNKNOWN_OPTION);
-    }
-
-    @Test
-    void 선택지가_2개_미만() {
-        ObjectNode tree = tinyCaseTree();
-        ((ArrayNode) tree.get("methodOptions")).remove(1);
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_TOO_FEW_OPTIONS);
-    }
-
-    @Test
-    void 피해자_위치가_맵에_없음() {
-        ObjectNode tree = tinyCaseTree();
-        ((ObjectNode) tree.get("victim")).put("foundAtPointId", "p_nowhere");
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_UNKNOWN_POINT);
-    }
-
-    @Test
-    void 용의자_위치가_맵에_없음() {
-        ObjectNode tree = tinyCaseTree();
-        ((ObjectNode) tree.get("suspects").get(1)).put("roomId", "r_nowhere");
+        ((ObjectNode) tree.get("truth").get("timeline").get(0)).put("roomId", "r_nowhere");
         assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_UNKNOWN_ROOM);
     }
 
+    // --- 모순 ---
+
     @Test
-    void 타임라인_참조가_없음() {
+    void 모순_대상이_물증이면_오류() {
         ObjectNode tree = tinyCaseTree();
-        ((ObjectNode) tree.get("truth").get("timeline").get(0)).put("npcId", "n_ghost").put("roomId", "r_nowhere");
-        assertThat(codes(validate(tree))).containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_NPC, IssueCode.CASE_UNKNOWN_ROOM);
+        contradiction(tree, "x_alibi").put("statementId", "k_motive");
+        assertThat(codes(validate(tree))).contains(IssueCode.CASE_CONTRADICTION_NOT_SUSPECT_TESTIMONY);
+    }
+
+    @Test
+    void 모순_대상이_수사관의_증언이면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        contradiction(tree, "x_alibi").put("statementId", "k_doc_note");
+        contradiction(tree, "x_alibi").set("evidence", strings("k_trace"));
+        assertThat(codes(validate(tree))).contains(IssueCode.CASE_CONTRADICTION_NOT_SUSPECT_TESTIMONY);
+    }
+
+    @Test
+    void 자백도_다시_깰_수_있는_용의자_증언이다() {
+        ObjectNode tree = tinyCaseTree();
+        ObjectNode second = ((ArrayNode) tree.get("contradictions")).addObject();
+        second.put("contradictionId", "x_confess").put("statementId", "k_confess").put("reaction", "두 번째 반응");
+        second.set("evidence", strings("k_motive"));
+        assertThat(validate(tree)).isEmpty();
+    }
+
+    @Test
+    void 증언_자신을_증거로_쓰면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        contradiction(tree, "x_alibi").set("evidence", strings("k_trace", "k_alibi"));
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_CONTRADICTION_SELF_EVIDENCE);
+    }
+
+    @Test
+    void 같은_증언에_모순이_둘이면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        ObjectNode copy = ((ArrayNode) tree.get("contradictions")).addObject();
+        copy.put("contradictionId", "x_alibi2").put("statementId", "k_alibi").put("reaction", "-");
+        copy.set("evidence", strings("k_motive"));
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_CONTRADICTION_DUPLICATE_TARGET);
+    }
+
+    @Test
+    void 모순의_증거가_없는_단서면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        contradiction(tree, "x_alibi").set("evidence", strings("k_ghost"));
+        assertThat(codes(validate(tree))).contains(IssueCode.CASE_UNKNOWN_CLUE);
     }
 
     // --- 풀이 가능성 ---
 
     @Test
-    void 풀이_경로_중복() {
+    void 선행_단서가_순환하면_오류() {
         ObjectNode tree = tinyCaseTree();
-        ((ArrayNode) tree.get("solutionPath")).add("k1");
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_SOLUTION_DUPLICATE);
+        clue(tree, "k_body").set("requires", strings("k_trace"));
+        assertThat(codes(validate(tree))).contains(IssueCode.CASE_UNLOCK_CYCLE);
     }
 
     @Test
-    void 풀이_경로에_없는_단서() {
+    void 선행_단서를_못_얻으면_뒤따르는_단서도_얻을_수_없다() {
         ObjectNode tree = tinyCaseTree();
-        ((ArrayNode) tree.get("solutionPath")).add("k_ghost");
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_UNKNOWN_CLUE);
-    }
-
-    @Test
-    void 풀이_경로에_레드헤링() {
-        ObjectNode tree = tinyCaseTree();
-        ((ArrayNode) tree.get("solutionPath")).add("k4");
-        assertThat(codes(validate(tree))).contains(IssueCode.CASE_SOLUTION_RED_HERRING);
-    }
-
-    @Test
-    void 핵심_단서는_2개_직업_이상에게_공개() {
-        ObjectNode tree = tinyCaseTree();
-        clue(tree, "k2").set("revealedTo", strings("job_b"));
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_SOLUTION_TOO_FEW_JOBS);
-    }
-
-    @Test
-    void 범인을_가리키는_핵심_단서가_없음() {
-        ObjectNode tree = tinyCaseTree();
-        clue(tree, "k2").putNull("pointsTo");
-        clue(tree, "k3").putNull("pointsTo");
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_SOLUTION_NOT_POINTING_CULPRIT);
-    }
-
-    @Test
-    void 핵심_단서가_다른_사람을_가리킴() {
-        ObjectNode tree = tinyCaseTree();
-        clue(tree, "k3").put("pointsTo", "n_other");
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_SOLUTION_POINTS_ELSEWHERE);
-    }
-
-    @Test
-    void 핵심_단서를_라운드_안에_얻을_수_없음() {
-        ObjectNode tree = tinyCaseTree();
-        // k3 는 다른 직업이 찾은 k1 을 공유받아야 하므로 최소 2라운드
-        ((ObjectNode) tree.get("meta")).put("rounds", 1);
+        // 시신이 없는 지점에 있으면(참조 오류), 시신을 감정해야 나오는 사인은 도달 불가로 따로 보고된다
+        source(tree, "k_body").put("pointId", "p_nowhere");
         List<ValidationIssue> issues = validate(tree);
-        assertThat(codes(issues)).containsExactly(IssueCode.CASE_SOLUTION_TOO_LATE);
-        assertThat(issues.getFirst().path()).isEqualTo("solutionPath[k3]");
+        assertThat(codes(issues)).contains(IssueCode.CASE_UNKNOWN_POINT, IssueCode.CASE_CLUE_UNREACHABLE);
+        assertThat(issues).noneMatch(i -> i.code() == IssueCode.CASE_CLUE_UNREACHABLE
+                && i.path().equals("clues[k_body]"));
+        assertThat(issues).anyMatch(i -> i.code() == IssueCode.CASE_CLUE_UNREACHABLE
+                && i.path().equals("clues[k_cause]"));
     }
 
     @Test
-    void 받을_단서가_없는_직업() {
+    void 증거를_얻을_수_없으면_모순을_깰_수_없다() {
         ObjectNode tree = tinyCaseTree();
-        clue(tree, "k3").set("revealedTo", strings("job_c", "job_a"));
-        clue(tree, "k4").set("revealedTo", strings("job_a"));
+        // 증거 k_trace는 사인을 알아야 나오는데, 사인 감정의 대상이 자백이라 닭과 달걀이 된다
+        source(tree, "k_cause").put("input", "k_confess");
+        List<IssueCode> found = List.copyOf(codes(validate(tree)));
+        assertThat(found).contains(IssueCode.CASE_CONTRADICTION_UNREACHABLE, IssueCode.CASE_CLUE_UNREACHABLE);
+    }
+
+    @Test
+    void 입증_칸에_낼_단서를_얻을_수_없으면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        ((ObjectNode) tree.get("truth").get("proof")).set("motive", strings("k_ghost"));
+        assertThat(codes(validate(tree)))
+                .containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_CLUE, IssueCode.CASE_PROOF_UNREACHABLE);
+    }
+
+    @Test
+    void 범인에게_깰_모순이_없으면_경고() {
+        ObjectNode tree = tinyCaseTree();
+        // 모순 대상을 다른 사람의 증언으로 옮긴다
+        contradiction(tree, "x_alibi").put("statementId", "k_other");
         List<ValidationIssue> issues = validate(tree);
-        assertThat(codes(issues)).containsExactly(IssueCode.CASE_JOB_WITHOUT_CLUE);
-        assertThat(issues.getFirst().message()).contains("job_d");
-    }
-
-    @Test
-    void 핵심_단서가_없는_직업은_경고() {
-        ObjectNode tree = tinyCaseTree();
-        // job_d 는 레드헤링 k4 만 볼 수 있게 됨
-        clue(tree, "k3").set("revealedTo", strings("job_c", "job_a"));
-        List<ValidationIssue> issues = validate(tree);
-        // job_d 는 거짓 버전이 있는 단서도 못 보게 되어 CASE_JOB_CANNOT_LIE 경고도 함께 나온다
-        assertThat(codes(issues)).containsExactlyInAnyOrder(IssueCode.CASE_JOB_WITHOUT_SOLUTION_CLUE,
-                IssueCode.CASE_JOB_CANNOT_LIE);
-        assertThat(issues).noneMatch(ValidationIssue::isError);
-    }
-
-    @Test
-    void 답변의_직업이_맵에_없으면_오류() {
-        ObjectNode tree = tinyCaseTree();
-        ((ObjectNode) tree.get("suspects").get(0).get("answers")).put("job_ghost", "누구세요");
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_UNKNOWN_JOB);
-    }
-
-    @Test
-    void 직업별_답변이_빠지면_경고() {
-        ObjectNode tree = tinyCaseTree();
-        ((ObjectNode) tree.get("suspects").get(1).get("answers")).remove("job_c");
-        List<ValidationIssue> issues = validate(tree);
-        assertThat(codes(issues)).containsExactly(IssueCode.CASE_NPC_NO_ANSWER);
-        assertThat(issues.getFirst().path()).isEqualTo("suspects[n_other].answers");
+        assertThat(codes(issues)).containsExactly(IssueCode.CASE_CULPRIT_UNBREAKABLE);
         assertThat(issues.getFirst().isError()).isFalse();
     }
 
     @Test
-    void 거짓_버전이_있는_단서가_없는_직업은_경고() {
+    void 이야기할_것이_없는_수사관은_경고() {
         ObjectNode tree = tinyCaseTree();
-        clue(tree, "k3").remove("falseText"); // job_c, job_d 는 거짓말할 단서가 없어진다
+        source(tree, "k_doc_note").put("npcId", "n_other");
+        source(tree, "k_cause").removeAll();
+        source(tree, "k_cause").put("type", "POINT").put("pointId", "p_start");
         List<ValidationIssue> issues = validate(tree);
-        assertThat(codes(issues)).containsExactly(IssueCode.CASE_JOB_CANNOT_LIE);
-        assertThat(issues).extracting(ValidationIssue::message).anyMatch(m -> m.contains("job_c"))
-                .anyMatch(m -> m.contains("job_d"));
+        assertThat(codes(issues)).containsExactly(IssueCode.CASE_NPC_SILENT);
+        assertThat(issues.getFirst().path()).isEqualTo("investigators[i_doc]");
     }
 }

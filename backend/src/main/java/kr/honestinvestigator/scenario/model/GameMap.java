@@ -3,23 +3,20 @@ package kr.honestinvestigator.scenario.model;
 import java.util.List;
 
 /**
- * 맵(무대). 여러 사건이 재사용한다. 수사팀 직업도 맵이 정의하며, 플레이 인원 = 직업 수.
+ * 맵(무대). 여러 사건이 재사용한다. 방과 조사 지점, 플레이어(탐정), 배에 상주하는 동료 수사관을 정의한다.
  */
 public record GameMap(
         String mapId,
         String name,
         String description,
         String startRoomId,
-        List<Job> jobs,
+        Detective detective,
+        List<Investigator> investigators,
         List<Room> rooms) {
 
     public GameMap {
-        jobs = Lists.orEmpty(jobs);
+        investigators = Lists.orEmpty(investigators);
         rooms = Lists.orEmpty(rooms);
-    }
-
-    public int playerCount() {
-        return jobs.size();
     }
 
     /** 평면도 격자 가로 칸 수. */

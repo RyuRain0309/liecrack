@@ -77,6 +77,14 @@ public final class Fixtures {
         return byId(caseTree.get("clues"), "clueId", clueId);
     }
 
+    public static ObjectNode contradiction(ObjectNode caseTree, String contradictionId) {
+        return byId(caseTree.get("contradictions"), "contradictionId", contradictionId);
+    }
+
+    public static CaseFile tinyCase() {
+        return toCase(tinyCaseTree());
+    }
+
     public static ObjectNode room(ObjectNode mapTree, String roomId) {
         return byId(mapTree.get("rooms"), "roomId", roomId);
     }

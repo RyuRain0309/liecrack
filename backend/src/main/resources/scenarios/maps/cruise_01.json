@@ -4,36 +4,50 @@
   "name": "오로라 마리나호",
   "description": "부산에서 출항해 제주로 향하는 1박 2일 소형 호화 크루즈. 밤바다 위에서는 아무도 배를 떠날 수 없다.",
   "startRoomId": "lobby",
-  "jobs": [
+  "detective": {
+    "name": "휴가 중 형사",
+    "description": "휴가차 배에 탄 강력계 형사. 선장의 부탁으로 입항 전까지 사건을 맡았다."
+  },
+  "investigators": [
     {
-      "jobId": "security_chief",
-      "name": "보안책임자",
-      "description": "선내 CCTV, 출입카드 기록, 열쇠와 보안 장비를 확인할 수 있다.",
-      "interview": { "label": "동선 확인", "question": "오늘 밤 배 안에서 어디를 지나 어디에 계셨는지 순서대로 말씀해 주시겠습니까?" }
+      "npcId": "security_chief",
+      "name": "강도진",
+      "role": "보안책임자",
+      "description": "40대 후반. 해경 출신 보안책임자. 선내 CCTV와 출입카드, 열쇠와 설비 기록을 관리한다.",
+      "roomId": "security_office",
+      "persona": "해경 출신. 말이 짧고 시각과 숫자로 말한다. 승객에게 정중하지만 기록에 없는 추측은 입에 올리지 않는다.",
+      "specialty": "CCTV 영상, 출입카드 기록, 열쇠 대여, 배전반 같은 설비 조작 기록",
+      "deflect": "기록에 없는 일은 말씀드리기 어렵습니다."
     },
     {
-      "jobId": "ship_doctor",
-      "name": "선의",
-      "description": "시신과 부상, 사망 시각과 원인, 약품과 진료 기록을 볼 수 있다.",
-      "interview": { "label": "몸 상태 문진", "question": "몸은 괜찮으십니까? 오늘 드신 약이나 술이 있었나요?" }
+      "npcId": "ship_doctor",
+      "name": "문소영",
+      "role": "선의",
+      "description": "40대 초반. 이 배의 의사. 의무실을 혼자 맡고 있다.",
+      "roomId": "infirmary",
+      "persona": "차분하고 정확한 말투. 의학 용어를 쉬운 말로 풀어 설명한다. 확실하지 않은 것은 확실하지 않다고 말한다.",
+      "specialty": "시신 검안(사인, 사망 시각), 약품, 상처와 흔적",
+      "deflect": "제가 진료하면서 본 것 말고는 잘 모르겠어요."
     },
     {
-      "jobId": "purser",
-      "name": "객실 매니저",
-      "description": "승객 명단과 객실 배정, 주문 전표, 승무원 근무표와 선내 소문을 알고 있다.",
-      "interview": { "label": "객실·소문 묻기", "question": "객실은 편하셨습니까? 오늘 밤 배에서 무슨 이야기가 돌던가요?" }
+      "npcId": "purser",
+      "name": "배수아",
+      "role": "객실 매니저",
+      "description": "30대 중반. 승객 응대와 객실, 승무원 근무표를 맡는다.",
+      "roomId": "lobby",
+      "persona": "싹싹하고 눈치가 빠르다. 승객 사정을 잘 알지만 소문과 사실을 구분해서 말하려고 애쓴다.",
+      "specialty": "승객 명단과 객실, 주문 전표, 승무원 근무표, 선내 소문",
+      "deflect": "그건 저도 들은 게 없네요."
     },
     {
-      "jobId": "radio_officer",
-      "name": "통신사",
-      "description": "위성 통화, 선내 전화 교환 기록, Wi-Fi 접속 기록을 조회할 수 있다.",
-      "interview": { "label": "연락 기록 묻기", "question": "오늘 밤 육지나 다른 객실과 연락하신 적이 있습니까?" }
-    },
-    {
-      "jobId": "detective",
-      "name": "휴가 중 형사",
-      "description": "현장의 물리적 흔적을 살피고, 사람들의 진술과 알리바이를 따져 묻는다.",
-      "interview": { "label": "알리바이 추궁", "question": "사건이 일어난 시각에 어디서 무엇을 하고 계셨습니까?" }
+      "npcId": "radio_officer",
+      "name": "임현우",
+      "role": "통신사",
+      "description": "20대 후반. 통신실 담당. 위성 통신과 선내 전화를 관리한다.",
+      "roomId": "radio_room",
+      "persona": "기계 이야기가 나오면 말이 빨라진다. 기록을 직접 보여 주는 걸 좋아하고, 전문 용어를 쓰다가 스스로 풀어 말한다.",
+      "specialty": "위성 통화와 메시지 본문, 선내 전화 교환 기록, Wi-Fi 접속 기록",
+      "deflect": "통신 기록에 없는 건 저도 몰라요."
     }
   ],
   "rooms": [
@@ -41,20 +55,29 @@
       "roomId": "lobby",
       "name": "중앙 로비",
       "description": "샹들리에가 걸린 2층 높이의 로비. 배의 거의 모든 곳으로 이어진다.",
-      "adjacent": ["restaurant", "deck", "vip_suite", "infirmary", "security_office"],
-      "layout": { "x": 3, "y": 2, "w": 5, "h": 3 },
+      "adjacent": [
+        "restaurant",
+        "deck",
+        "vip_suite",
+        "infirmary",
+        "security_office"
+      ],
+      "layout": {
+        "x": 3,
+        "y": 2,
+        "w": 5,
+        "h": 3
+      },
       "investigationPoints": [
         {
           "pointId": "lobby_front_desk",
           "name": "안내 데스크",
-          "description": "승객 명단과 승무원 근무표가 보관된 데스크. 분실물 상자가 놓여 있다.",
-          "jobs": ["purser", "detective"]
+          "description": "승객 명단과 승무원 근무표가 보관된 데스크. 분실물 상자가 놓여 있다."
         },
         {
           "pointId": "lobby_phone_booth",
           "name": "선내 전화 부스",
-          "description": "승객 누구나 쓸 수 있는 유리 부스 안의 내선 전화.",
-          "jobs": ["radio_officer", "purser"]
+          "description": "승객 누구나 쓸 수 있는 유리 부스 안의 내선 전화."
         }
       ]
     },
@@ -62,20 +85,26 @@
       "roomId": "restaurant",
       "name": "레스토랑 & 바",
       "description": "저녁 연회가 열린 레스토랑. 한쪽에 칵테일 바가 있다.",
-      "adjacent": ["lobby", "deck"],
-      "layout": { "x": 0, "y": 2, "w": 3, "h": 3 },
+      "adjacent": [
+        "lobby",
+        "deck"
+      ],
+      "layout": {
+        "x": 0,
+        "y": 2,
+        "w": 3,
+        "h": 3
+      },
       "investigationPoints": [
         {
           "pointId": "restaurant_bar",
           "name": "바 카운터",
-          "description": "닦아 놓은 잔들과 오늘 밤 주문 전표 묶음.",
-          "jobs": ["purser", "ship_doctor", "detective"]
+          "description": "닦아 놓은 잔들과 오늘 밤 주문 전표 묶음."
         },
         {
           "pointId": "restaurant_vip_table",
           "name": "연회 VIP 테이블",
-          "description": "저녁 연회 때 주요 인사들이 앉았던 원형 테이블. 좌석표가 남아 있다.",
-          "jobs": ["detective", "ship_doctor", "purser"]
+          "description": "저녁 연회 때 주요 인사들이 앉았던 원형 테이블. 좌석표가 남아 있다."
         }
       ]
     },
@@ -83,26 +112,32 @@
       "roomId": "deck",
       "name": "전망 갑판",
       "description": "바닷바람이 부는 넓은 갑판. 밤에는 비상등만 희미하게 켜져 있다.",
-      "adjacent": ["lobby", "restaurant", "radio_room"],
-      "layout": { "x": 0, "y": 0, "w": 9, "h": 2 },
+      "adjacent": [
+        "lobby",
+        "restaurant",
+        "radio_room"
+      ],
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "w": 9,
+        "h": 2
+      },
       "investigationPoints": [
         {
           "pointId": "deck_railing",
           "name": "난간",
-          "description": "허리 높이의 철제 난간. 바닷물에 젖어 미끄럽다.",
-          "jobs": ["detective", "security_chief"]
+          "description": "허리 높이의 철제 난간. 바닷물에 젖어 미끄럽다."
         },
         {
           "pointId": "deck_bench",
           "name": "벤치와 재떨이",
-          "description": "흡연 구역의 나무 벤치. 밤이슬이 내려앉아 있다.",
-          "jobs": ["detective", "purser"]
+          "description": "흡연 구역의 나무 벤치. 밤이슬이 내려앉아 있다."
         },
         {
           "pointId": "deck_lifeboat_station",
           "name": "구명정 보관함",
-          "description": "구명조끼와 방수 장비가 든 대형 보관함.",
-          "jobs": ["security_chief", "detective"]
+          "description": "구명조끼와 방수 장비가 든 대형 보관함."
         }
       ]
     },
@@ -110,26 +145,30 @@
       "roomId": "vip_suite",
       "name": "VIP 스위트",
       "description": "배에서 가장 넓은 객실. 거실과 침실, 개인 금고가 있다.",
-      "adjacent": ["lobby"],
-      "layout": { "x": 4, "y": 5, "w": 4, "h": 2 },
+      "adjacent": [
+        "lobby"
+      ],
+      "layout": {
+        "x": 4,
+        "y": 5,
+        "w": 4,
+        "h": 2
+      },
       "investigationPoints": [
         {
           "pointId": "vip_suite_bed",
           "name": "침실",
-          "description": "넓은 더블 침대와 협탁.",
-          "jobs": ["ship_doctor", "detective"]
+          "description": "넓은 더블 침대와 협탁."
         },
         {
           "pointId": "vip_suite_desk",
           "name": "거실 책상",
-          "description": "서류와 노트북, 술잔이 놓인 책상.",
-          "jobs": ["detective", "purser", "radio_officer"]
+          "description": "서류와 노트북, 술잔이 놓인 책상."
         },
         {
           "pointId": "vip_suite_safe",
           "name": "개인 금고",
-          "description": "벽장 안 전자식 금고.",
-          "jobs": ["security_chief", "detective"]
+          "description": "벽장 안 전자식 금고."
         }
       ]
     },
@@ -137,20 +176,26 @@
       "roomId": "infirmary",
       "name": "의무실",
       "description": "진료 침대 두 개와 약품 보관장이 있는 작은 의무실. 아래층 기관실과 계단으로 이어진다.",
-      "adjacent": ["lobby", "engine_room"],
-      "layout": { "x": 0, "y": 5, "w": 4, "h": 2 },
+      "adjacent": [
+        "lobby",
+        "engine_room"
+      ],
+      "layout": {
+        "x": 0,
+        "y": 5,
+        "w": 4,
+        "h": 2
+      },
       "investigationPoints": [
         {
           "pointId": "infirmary_cabinet",
           "name": "약품 보관장",
-          "description": "잠금장치가 달린 약품장. 재고 대장이 함께 있다.",
-          "jobs": ["ship_doctor", "detective"]
+          "description": "잠금장치가 달린 약품장. 재고 대장이 함께 있다."
         },
         {
           "pointId": "infirmary_logbook",
           "name": "진료 일지",
-          "description": "오늘 의무실을 찾은 사람들의 기록.",
-          "jobs": ["ship_doctor", "purser"]
+          "description": "오늘 의무실을 찾은 사람들의 기록."
         }
       ]
     },
@@ -158,26 +203,32 @@
       "roomId": "security_office",
       "name": "보안실",
       "description": "모니터가 벽을 채운 좁은 방. 승무원 외 출입 금지.",
-      "adjacent": ["lobby", "radio_room", "engine_room"],
-      "layout": { "x": 8, "y": 2, "w": 4, "h": 5 },
+      "adjacent": [
+        "lobby",
+        "radio_room",
+        "engine_room"
+      ],
+      "layout": {
+        "x": 8,
+        "y": 2,
+        "w": 4,
+        "h": 5
+      },
       "investigationPoints": [
         {
           "pointId": "security_cctv_monitor",
           "name": "CCTV 모니터",
-          "description": "선내 카메라 녹화 영상을 돌려 볼 수 있는 모니터.",
-          "jobs": ["security_chief", "radio_officer"]
+          "description": "선내 카메라 녹화 영상을 돌려 볼 수 있는 모니터."
         },
         {
           "pointId": "security_card_log",
           "name": "출입카드 기록 단말",
-          "description": "객실과 승무원 구역 문이 열린 기록이 남는 단말.",
-          "jobs": ["security_chief", "purser"]
+          "description": "객실과 승무원 구역 문이 열린 기록이 남는 단말."
         },
         {
           "pointId": "security_key_box",
           "name": "열쇠 보관함",
-          "description": "마스터키와 설비 열쇠, 대여 장부가 든 보관함.",
-          "jobs": ["security_chief", "detective"]
+          "description": "마스터키와 설비 열쇠, 대여 장부가 든 보관함."
         }
       ]
     },
@@ -185,26 +236,31 @@
       "roomId": "radio_room",
       "name": "통신실",
       "description": "위성 통신 장비와 선내 전화 교환기가 있는 방.",
-      "adjacent": ["deck", "security_office"],
-      "layout": { "x": 9, "y": 0, "w": 3, "h": 2 },
+      "adjacent": [
+        "deck",
+        "security_office"
+      ],
+      "layout": {
+        "x": 9,
+        "y": 0,
+        "w": 3,
+        "h": 2
+      },
       "investigationPoints": [
         {
           "pointId": "radio_satellite_log",
           "name": "위성 통신 기록",
-          "description": "육지와 주고받은 위성 통화와 메시지 기록.",
-          "jobs": ["radio_officer", "security_chief"]
+          "description": "육지와 주고받은 위성 통화와 메시지 기록."
         },
         {
           "pointId": "radio_internal_switchboard",
           "name": "선내 전화 교환기",
-          "description": "객실과 각 구역 내선 전화의 통화 기록.",
-          "jobs": ["radio_officer", "purser"]
+          "description": "객실과 각 구역 내선 전화의 통화 기록."
         },
         {
           "pointId": "radio_wifi_console",
           "name": "Wi-Fi 관리 콘솔",
-          "description": "선내 공유기별 기기 접속 기록.",
-          "jobs": ["radio_officer", "security_chief"]
+          "description": "선내 공유기별 기기 접속 기록."
         }
       ]
     },
@@ -212,26 +268,31 @@
       "roomId": "engine_room",
       "name": "기관실",
       "description": "엔진 소음이 가득한 아래층. 가파른 철제 계단으로 내려간다.",
-      "adjacent": ["infirmary", "security_office"],
-      "layout": { "x": 0, "y": 7, "w": 12, "h": 2 },
+      "adjacent": [
+        "infirmary",
+        "security_office"
+      ],
+      "layout": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 2
+      },
       "investigationPoints": [
         {
           "pointId": "engine_stairs",
           "name": "기관실 계단",
-          "description": "가파르고 좁은 철제 계단. 난간에 기름때가 묻어 있다.",
-          "jobs": ["ship_doctor", "detective"]
+          "description": "가파르고 좁은 철제 계단. 난간에 기름때가 묻어 있다."
         },
         {
           "pointId": "engine_fuse_panel",
           "name": "배전반",
-          "description": "선내 전력을 나누는 차단기 패널. 조작 기록이 자동 저장된다.",
-          "jobs": ["security_chief", "radio_officer"]
+          "description": "선내 전력을 나누는 차단기 패널. 조작 기록이 자동 저장된다."
         },
         {
           "pointId": "engine_tool_locker",
           "name": "공구 보관함",
-          "description": "작업용 장갑과 공구가 든 철제 사물함.",
-          "jobs": ["detective", "security_chief"]
+          "description": "작업용 장갑과 공구가 든 철제 사물함."
         }
       ]
     }

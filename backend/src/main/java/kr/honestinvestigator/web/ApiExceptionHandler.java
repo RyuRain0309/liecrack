@@ -1,7 +1,5 @@
 package kr.honestinvestigator.web;
 
-import kr.honestinvestigator.game.GameRuleException;
-import kr.honestinvestigator.game.NotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -11,20 +9,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
-    /** @param code 규칙 위반 코드(RuleViolation) 또는 NOT_FOUND / BAD_REQUEST */
+    /** @param code 오류 코드. 예: BAD_REQUEST */
     public record ErrorResponse(String code, String message) {
-    }
-
-    @ExceptionHandler(GameRuleException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ErrorResponse rule(GameRuleException e) {
-        return new ErrorResponse(e.violation().name(), e.getMessage());
-    }
-
-    @ExceptionHandler(NotFoundException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public ErrorResponse notFound(NotFoundException e) {
-        return new ErrorResponse("NOT_FOUND", e.getMessage());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

@@ -26,21 +26,7 @@ class MapValidatorTest {
         assertThat(validator.validate(Fixtures.tinyMap())).isEmpty();
     }
 
-    @Test
-    void 직업이_4개_미만이면_오류() {
-        ObjectNode tree = tinyMapTree();
-        ((ArrayNode) tree.get("jobs")).remove(3);
-        assertThat(codes(validate(tree))).contains(IssueCode.MAP_JOB_COUNT);
-    }
 
-    @Test
-    void 직업이_5개_초과면_오류() {
-        ObjectNode tree = tinyMapTree();
-        ArrayNode jobs = (ArrayNode) tree.get("jobs");
-        jobs.addObject().put("jobId", "job_e").put("name", "E").put("description", "E");
-        jobs.addObject().put("jobId", "job_f").put("name", "F").put("description", "F");
-        assertThat(codes(validate(tree))).contains(IssueCode.MAP_JOB_COUNT);
-    }
 
     @Test
     void 방_id가_중복되면_오류() {
@@ -97,23 +83,21 @@ class MapValidatorTest {
         assertThat(codes(validate(tree))).containsExactly(IssueCode.MAP_ROOM_UNREACHABLE);
     }
 
+
+
     @Test
-    void 조사_포인트가_없는_직업을_참조하면_오류() {
+    void 수사관_id가_중복되면_오류() {
         ObjectNode tree = tinyMapTree();
-        ((ObjectNode) room(tree, "r_start").get("investigationPoints").get(0))
-                .set("jobs", strings("job_a", "job_ghost"));
-        assertThat(codes(validate(tree))).contains(IssueCode.MAP_UNKNOWN_JOB);
+        ArrayNode investigators = (ArrayNode) tree.get("investigators");
+        investigators.add(investigators.get(0).deepCopy());
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.MAP_DUPLICATE_ID);
     }
 
     @Test
-    void 조사할_포인트가_없는_직업은_경고() {
+    void 수사관이_없는_방에_있으면_오류() {
         ObjectNode tree = tinyMapTree();
-        // p_end 에서 job_d 를 빼면 job_d 가 조사할 포인트가 없어진다
-        ((ObjectNode) room(tree, "r_end").get("investigationPoints").get(0))
-                .set("jobs", strings("job_c", "job_a"));
-        List<ValidationIssue> issues = validate(tree);
-        assertThat(codes(issues)).containsExactly(IssueCode.MAP_JOB_WITHOUT_POINT);
-        assertThat(issues.getFirst().severity()).isEqualTo(Severity.WARNING);
+        ((ObjectNode) tree.get("investigators").get(0)).put("roomId", "r_nowhere");
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.MAP_UNKNOWN_ROOM);
     }
 
     @Test

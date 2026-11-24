@@ -9,7 +9,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import kr.honestinvestigator.scenario.model.CaseFile;
 import kr.honestinvestigator.scenario.model.GameMap;
+import kr.honestinvestigator.scenario.model.CaseIndex;
 import kr.honestinvestigator.scenario.model.SourceType;
+import kr.honestinvestigator.scenario.model.Topic;
 import kr.honestinvestigator.scenario.validation.IssueCode;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.node.ObjectNode;
@@ -34,9 +36,12 @@ class ScenarioReaderTest {
         assertThat(parsed.issues()).isEmpty();
         GameMap map = parsed.value();
         assertThat(map.mapId()).isEqualTo("cruise_01");
-        assertThat(map.playerCount()).isEqualTo(5);
+        assertThat(map.detective().name()).isNotBlank();
+        assertThat(map.investigators()).hasSize(4);
         assertThat(map.rooms()).hasSize(8);
         assertThat(map.rooms().stream().mapToInt(r -> r.investigationPoints().size()).sum()).isEqualTo(21);
+        assertThat(map.cols()).isEqualTo(12);
+        assertThat(map.rows()).isEqualTo(9);
     }
 
     @Test
@@ -46,21 +51,27 @@ class ScenarioReaderTest {
             assertThat(parsed.issues()).as(id).isEmpty();
             CaseFile c = parsed.value();
             assertThat(c.caseId()).isEqualTo(id);
-            assertThat(c.clues()).isNotEmpty();
-            assertThat(c.clues()).anyMatch(clue -> clue.source().type() == SourceType.NPC);
+            for (SourceType type : SourceType.values()) {
+                assertThat(c.clues()).as(id + " " + type).anyMatch(clue -> clue.source().type() == type);
+            }
+            assertThat(c.clues()).anyMatch(clue -> clue.source().about() != null);
             assertThat(c.clues()).anyMatch(clue -> !clue.requires().isEmpty());
-            assertThat(c.clues()).anyMatch(clue -> clue.isRedHerring());
+            assertThat(c.contradictions()).isNotEmpty();
+            assertThat(c.truth().proof().motive()).isNotEmpty();
         }
     }
 
     @Test
-    void 생략된_선택_필드는_기본값이_된다() {
-        Parsed<CaseFile> parsed = reader.readCase("tiny_case.json", resource(Fixtures.TINY_CASE));
-        var k1 = parsed.value().clues().getFirst();
-        assertThat(k1.requires()).isEmpty();
-        assertThat(k1.fromRound()).isEqualTo(1);
-        assertThat(k1.isRedHerring()).isFalse();
-        assertThat(parsed.value().suspects().getFirst().lies()).isEmpty();
+    void 출처_종류별_필드를_읽는다() {
+        CaseFile c = reader.readCase("tiny_case.json", resource(Fixtures.TINY_CASE)).value();
+        var byId = new CaseIndex(c);
+        assertThat(byId.clue("k_alibi").orElseThrow().source().topic()).isEqualTo(Topic.ALIBI);
+        assertThat(byId.clue("k_doc_note").orElseThrow().source().about()).isEqualTo("k_trace");
+        assertThat(byId.clue("k_cause").orElseThrow().source().input()).isEqualTo("k_body");
+        assertThat(byId.clue("k_confess").orElseThrow().source().contradictionId()).isEqualTo("x_alibi");
+        assertThat(byId.clue("k_body").orElseThrow().requires()).isEmpty();
+        assertThat(byId.speaker("k_confess")).hasValue("n_culprit");
+        assertThat(byId.speaker("k_body")).isEmpty();
     }
 
     @Test
@@ -90,21 +101,35 @@ class ScenarioReaderTest {
     @Test
     void 알_수_없는_필드는_스키마_위반() {
         ObjectNode tree = Fixtures.tinyCaseTree();
-        clue(tree, "k1").put("revealTo", "job_a"); // 오타
+        clue(tree, "k_body").put("requirse", "k_cause"); // 오타
         assertThat(codes(reader.readCase("t.json", json(tree)).issues())).contains(IssueCode.SCHEMA_VIOLATION);
     }
 
     @Test
     void POINT_출처에_pointId가_없으면_스키마_위반() {
         ObjectNode tree = Fixtures.tinyCaseTree();
-        ((ObjectNode) clue(tree, "k1").get("source")).remove("pointId");
+        ((ObjectNode) clue(tree, "k_body").get("source")).remove("pointId");
         assertThat(codes(reader.readCase("t.json", json(tree)).issues())).contains(IssueCode.SCHEMA_VIOLATION);
     }
 
     @Test
-    void 공개_직업이_비어_있으면_스키마_위반() {
+    void TALK_출처에_topic과_about을_같이_쓰면_스키마_위반() {
         ObjectNode tree = Fixtures.tinyCaseTree();
-        clue(tree, "k1").set("revealedTo", Fixtures.strings());
+        ((ObjectNode) clue(tree, "k_alibi").get("source")).put("about", "k_body");
+        assertThat(codes(reader.readCase("t.json", json(tree)).issues())).contains(IssueCode.SCHEMA_VIOLATION);
+    }
+
+    @Test
+    void 없는_질문_주제는_스키마_위반() {
+        ObjectNode tree = Fixtures.tinyCaseTree();
+        ((ObjectNode) clue(tree, "k_alibi").get("source")).put("topic", "WEATHER");
+        assertThat(codes(reader.readCase("t.json", json(tree)).issues())).contains(IssueCode.SCHEMA_VIOLATION);
+    }
+
+    @Test
+    void 입증_칸이_비어_있으면_스키마_위반() {
+        ObjectNode tree = Fixtures.tinyCaseTree();
+        ((ObjectNode) tree.get("truth").get("proof")).set("means", Fixtures.strings());
         assertThat(codes(reader.readCase("t.json", json(tree)).issues())).contains(IssueCode.SCHEMA_VIOLATION);
     }
 
@@ -116,17 +141,9 @@ class ScenarioReaderTest {
     }
 
     @Test
-    void 직업_질문이_없으면_스키마_위반() {
+    void 수사관_말투가_없으면_스키마_위반() {
         ObjectNode tree = Fixtures.tinyMapTree();
-        ((ObjectNode) tree.get("jobs").get(0)).remove("interview");
+        ((ObjectNode) tree.get("investigators").get(0)).remove("persona");
         assertThat(codes(reader.readMap("t.json", json(tree)).issues())).containsExactly(IssueCode.SCHEMA_VIOLATION);
-    }
-
-    @Test
-    void 샘플_맵의_직업_질문과_방_배치를_읽는다() {
-        GameMap map = reader.readMap("cruise_01.json", resource("scenarios/maps/cruise_01.json")).value();
-        assertThat(map.jobs()).allSatisfy(j -> assertThat(j.interview().label()).isNotBlank());
-        assertThat(map.cols()).isEqualTo(12);
-        assertThat(map.rows()).isEqualTo(9);
     }
 }

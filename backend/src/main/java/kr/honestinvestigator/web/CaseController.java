@@ -7,7 +7,7 @@ import kr.honestinvestigator.scenario.model.GameMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 사건 선택 목록. meta와 맵 이름, 직업 목록만 공개한다. */
+/** 사건 선택 목록. meta와 맵 이름만 공개한다. */
 @RestController
 public class CaseController {
 
@@ -23,14 +23,7 @@ public class CaseController {
             String summary,
             int difficulty,
             int estMinutes,
-            int rounds,
-            String mapName,
-            int playerCount,
-            List<JobOption> jobs) {
-    }
-
-    /** 혼자 하기에서 고를 수 있는 직업. */
-    public record JobOption(String jobId, String name, String description) {
+            String mapName) {
     }
 
     @GetMapping("/api/cases")
@@ -41,8 +34,6 @@ public class CaseController {
     private CaseSummary summary(CaseFile c) {
         GameMap map = scenarios.maps().get(c.mapId());
         var m = c.meta();
-        return new CaseSummary(c.caseId(), m.title(), m.summary(), m.difficulty(), m.estMinutes(), m.rounds(),
-                map.name(), map.playerCount(),
-                map.jobs().stream().map(j -> new JobOption(j.jobId(), j.name(), j.description())).toList());
+        return new CaseSummary(c.caseId(), m.title(), m.summary(), m.difficulty(), m.estMinutes(), map.name());
     }
 }

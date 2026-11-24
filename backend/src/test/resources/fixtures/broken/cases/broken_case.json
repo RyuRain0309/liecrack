@@ -1,32 +1,41 @@
 {
   "caseId": "tiny_case",
   "mapId": "tiny_map",
-  "meta": { "title": "테스트 사건", "summary": "-", "difficulty": 1, "estMinutes": 5, "rounds": 3 },
-  "intro": "-",
+  "meta": { "title": "테스트 사건", "summary": "-", "difficulty": 1, "estMinutes": 5 },
+  "intro": "테스트 사건 소개",
   "victim": { "name": "피해자", "description": "-", "foundAtPointId": "p_start" },
   "suspects": [
-    { "npcId": "n_culprit", "name": "범인", "description": "-", "roomId": "r_mid", "alibi": "-", "secrets": ["범인만 아는 비밀"],
-      "answers": { "job_a": "범인이 A에게 하는 말", "job_b": "범인이 B에게 하는 말", "job_c": "범인이 C에게 하는 말", "job_d": "범인이 D에게 하는 말" } },
-    { "npcId": "n_other", "name": "다른 사람", "description": "-", "roomId": "r_end", "alibi": "다른 사람의 알리바이",
-      "answers": { "job_a": "다른 사람이 A에게 하는 말", "job_b": "다른 사람이 B에게 하는 말", "job_c": "다른 사람이 C에게 하는 말", "job_d": "다른 사람이 D에게 하는 말" } }
+    { "npcId": "n_culprit", "name": "범인", "description": "범인 프로필", "roomId": "r_mid",
+      "persona": "범인 말투", "deflect": "범인의 회피 대사", "retort": "범인의 반박 대사" },
+    { "npcId": "n_other", "name": "다른 사람", "description": "다른 사람 프로필", "roomId": "r_end",
+      "persona": "다른 사람 말투", "deflect": "다른 사람의 회피 대사", "retort": "다른 사람의 반박 대사" }
+  ],
+  "clues": [
+    { "clueId": "k_body", "kind": "EVIDENCE", "title": "시신", "text": "단서 k_body 본문",
+      "source": { "type": "POINT", "pointId": "p_start" } },
+    { "clueId": "k_cause", "kind": "EVIDENCE", "title": "사인", "text": "단서 k_cause 본문",
+      "source": { "type": "ANALYSIS", "npcId": "i_doc", "input": "k_body" } },
+    { "clueId": "k_trace", "kind": "EVIDENCE", "title": "흔적", "text": "단서 k_trace 본문",
+      "source": { "type": "POINT", "pointId": "p_nowhere" }, "requires": ["k_cause"] },
+    { "clueId": "k_motive", "kind": "EVIDENCE", "title": "동기", "text": "단서 k_motive 본문",
+      "source": { "type": "POINT", "pointId": "p_end" } },
+    { "clueId": "k_alibi", "kind": "TESTIMONY", "title": "범인 알리바이", "text": "단서 k_alibi 본문",
+      "source": { "type": "TALK", "npcId": "n_culprit", "topic": "ALIBI" } },
+    { "clueId": "k_other", "kind": "TESTIMONY", "title": "다른 사람 알리바이", "text": "단서 k_other 본문",
+      "source": { "type": "TALK", "npcId": "n_other", "topic": "ALIBI" } },
+    { "clueId": "k_doc_note", "kind": "TESTIMONY", "title": "의사 소견", "text": "단서 k_doc_note 본문",
+      "source": { "type": "TALK", "npcId": "i_doc", "about": "k_trace" } },
+    { "clueId": "k_confess", "kind": "TESTIMONY", "title": "범인의 자백", "text": "단서 k_confess 본문",
+      "source": { "type": "BREAK", "contradictionId": "x_alibi" } }
+  ],
+  "contradictions": [
+    { "contradictionId": "x_alibi", "statementId": "k_alibi", "evidence": ["k_trace", "k_doc_note"],
+      "reaction": "범인의 반응 대사" }
   ],
   "truth": {
     "culpritNpcId": "n_culprit",
-    "motiveId": "m_right",
-    "methodId": "x_right",
-    "timeline": [ { "time": "22:00", "npcId": "n_culprit", "roomId": "r_mid", "event": "범인이 중간 방에서 몰래 움직였다" } ]
-  },
-  "motiveOptions": [ { "id": "m_right", "text": "-" }, { "id": "m_wrong", "text": "-" } ],
-  "methodOptions": [ { "id": "x_right", "text": "-" }, { "id": "x_wrong", "text": "-" } ],
-  "clues": [
-    { "clueId": "k1", "source": { "type": "POINT", "pointId": "p_start" },
-      "revealedTo": ["job_a", "job_b"], "text": "단서 k1 본문", "falseText": "단서 k1 거짓", "pointsTo": null },
-    { "clueId": "k2", "source": { "type": "POINT", "pointId": "p_nowhere" },
-      "revealedTo": ["job_b", "job_c"], "text": "단서 k2 본문", "unlock": { "requires": ["k1"] }, "pointsTo": "n_culprit" },
-    { "clueId": "k3", "source": { "type": "POINT", "pointId": "p_end" },
-      "revealedTo": ["job_c", "job_d"], "text": "단서 k3 본문", "falseText": "단서 k3 거짓", "unlock": { "requires": ["k1"] }, "pointsTo": "n_culprit" },
-    { "clueId": "k4", "source": { "type": "NPC", "npcId": "n_other" },
-      "revealedTo": ["job_a", "job_d"], "text": "단서 k4 본문", "pointsTo": "n_other", "isRedHerring": true }
-  ],
-  "solutionPath": ["k1", "k2", "k3"]
+    "timeline": [ { "time": "22:00", "npcId": "n_culprit", "roomId": "r_mid", "event": "범인이 중간 방에서 몰래 움직였다" } ],
+    "proof": { "opportunity": ["k_confess", "k_trace"], "means": ["k_cause"], "motive": ["k_motive"] },
+    "explanation": "진상 설명 본문"
+  }
 }
