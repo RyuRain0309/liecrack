@@ -1,8 +1,8 @@
 package kr.honestinvestigator.ai;
 
-import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import java.time.Duration;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,7 +10,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 자유 질문용 AI 연결. API 키(환경 변수 ANTHROPIC_API_KEY → game.ai.api-key)가 없으면 자유 질문을 끈다.
+ * 자유 질문용 AI 연결. 어디로 보낼지는 키로 정한다.
+ * <ol>
+ *   <li>BAZE 키(BAZE_API_KEY → game.ai.baze-api-key)가 있으면 BAZE API Gateway의 Claude 호환 주소로</li>
+ *   <li>없고 Anthropic 키(ANTHROPIC_API_KEY → game.ai.api-key)가 있으면 Anthropic API로 직접</li>
+ *   <li>둘 다 없으면 자유 질문을 끈다</li>
+ * </ol>
  * 키는 서버에만 두고 로그나 응답에 내보내지 않는다.
  */
 @Configuration
@@ -18,23 +23,47 @@ public class AiConfig {
 
     private static final Logger log = LoggerFactory.getLogger(AiConfig.class);
 
+    /** @param baseUrl null이면 SDK 기본 주소(Anthropic) */
+    record Endpoint(String name, String baseUrl, String apiKey) {
+    }
+
+    /** 키 설정으로 연결할 곳을 고른다. BAZE가 우선. */
+    static Optional<Endpoint> resolve(String bazeKey, String bazeBaseUrl, String anthropicKey) {
+        if (bazeKey != null && !bazeKey.isBlank()) {
+            return Optional.of(new Endpoint("BAZE API Gateway", bazeBaseUrl, bazeKey.strip()));
+        }
+        if (anthropicKey != null && !anthropicKey.isBlank()) {
+            return Optional.of(new Endpoint("Anthropic API", null, anthropicKey.strip()));
+        }
+        return Optional.empty();
+    }
+
     @Bean
     NpcVoice npcVoice(
-            @Value("${game.ai.api-key:}") String apiKey,
+            @Value("${game.ai.baze-api-key:}") String bazeKey,
+            @Value("${game.ai.baze-base-url}") String bazeBaseUrl,
+            @Value("${game.ai.api-key:}") String anthropicKey,
             @Value("${game.ai.model}") String model,
             @Value("${game.ai.effort}") String effort,
+            @Value("${game.ai.structured-output}") boolean structuredOutput,
             @Value("${game.ai.refusal-fallback}") boolean refusalFallback,
             @Value("${game.ai.timeout-seconds}") int timeoutSeconds) {
-        if (apiKey == null || apiKey.isBlank()) {
-            log.info("ANTHROPIC_API_KEY가 없어 자유 질문을 끕니다(주제 질문, 감정, 모순 지적은 그대로 동작).");
+        Optional<Endpoint> endpoint = resolve(bazeKey, bazeBaseUrl, anthropicKey);
+        if (endpoint.isEmpty()) {
+            log.info("AI 키(BAZE_API_KEY 또는 ANTHROPIC_API_KEY)가 없어 자유 질문을 끕니다"
+                    + "(주제 질문, 감정, 모순 지적은 그대로 동작).");
             return NpcVoice.DISABLED;
         }
-        AnthropicClient client = AnthropicOkHttpClient.builder()
-                .apiKey(apiKey)
+        Endpoint e = endpoint.get();
+        AnthropicOkHttpClient.Builder client = AnthropicOkHttpClient.builder()
+                .apiKey(e.apiKey())
                 .timeout(Duration.ofSeconds(timeoutSeconds))
-                .maxRetries(1)
-                .build();
-        log.info("자유 질문 AI 연결: 모델 {}, effort {}", model, effort);
-        return new ClaudeVoice(client, model, effort, refusalFallback);
+                .maxRetries(1);
+        if (e.baseUrl() != null) {
+            client.baseUrl(e.baseUrl());
+        }
+        log.info("자유 질문 AI 연결: {} ({}), 모델 {}, effort {}", e.name(),
+                e.baseUrl() == null ? "api.anthropic.com" : e.baseUrl(), model, effort);
+        return new ClaudeVoice(client.build(), model, effort, structuredOutput, refusalFallback);
     }
 }

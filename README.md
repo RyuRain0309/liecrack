@@ -1,7 +1,7 @@
 # HonestInvestigator (가칭)
 
 탐정 혼자 배를 돌아다니며 조사하고, 동료 승무원에게 증거 감정을 맡기고, 용의자의 증언과 맞지 않는 증거를 내밀어
-거짓말을 무너뜨린 뒤 범인을 입증하는 웹 추리 게임. 인물에게 문장으로 물으면 AI(Claude)가 그 인물을 연기한다.
+거짓말을 무너뜨린 뒤 범인을 입증하는 웹 추리 게임. 인물에게 문장으로 물으면 AI(Claude, BAZE API Gateway 경유)가 그 인물을 연기한다.
 기획은 [docs/SPEC.md](docs/SPEC.md) (10장 "확정 사항"이 우선).
 
 **현재 단계: 3단계 완료** — 싱글 탐정 전환. 샘플 사건 두 개를 처음부터 범인 입증까지 플레이할 수 있다.
@@ -37,25 +37,28 @@ docker compose up --build
 # http://localhost:8080/api/health
 ```
 
-**자유 질문(AI)을 쓰려면** 이 폴더(`HonestInvestigator/`)에 `.env` 파일을 만들고 키를 넣은 뒤 다시 띄운다.
-`.env`는 `.gitignore`에 들어 있다. 키가 없으면 자유 질문만 꺼지고 나머지는 그대로 동작한다.
+**자유 질문(AI)을 쓰려면** 이 폴더(`HonestInvestigator/`)의 `.env` 파일에 키를 넣고 다시 띄운다(`.env`는 `.gitignore`에 들어 있다).
+키가 없으면 자유 질문만 꺼지고 나머지는 그대로 동작한다.
 ```bash
-echo 'ANTHROPIC_API_KEY=sk-ant-...' > .env
+echo 'BAZE_API_KEY=발급받은_키' > .env      # BAZE API Gateway (우선)
+# 또는 echo 'ANTHROPIC_API_KEY=sk-ant-...' > .env   # Anthropic API 직접
 docker compose up -d --build
 ```
-모델과 제한은 `backend/src/main/resources/application.properties`의 `game.ai.*`에서 바꾼다
-(기본 `claude-opus-5-5`, effort `low`, 게임당 200회, 질문 300자).
+- BAZE 키가 있으면 `https://factchat-cloud.mindlogic.ai/v1/gateway/claude`(Claude 호환 주소)로 보낸다. BAZE 키는 BAZE 왼쪽 아래 "API Gateway"에서 만든다.
+- 모델과 제한은 `backend/src/main/resources/application.properties`의 `game.ai.*`에서 바꾼다
+  (기본 `claude-haiku-5-5`, effort `low`, 게임당 200회, 질문 300자).
+- 게이트웨이가 구조화 출력(`output_config.format`)을 거부하면 `game.ai.structured-output=false`로 끈다. 응답 속 JSON은 그대로 읽는다.
 
 ### Docker (각각 단독)
 ```bash
-docker build -t hi-backend backend && docker run -p 8080:8080 -e ANTHROPIC_API_KEY hi-backend
+docker build -t hi-backend backend && docker run -p 8080:8080 -e BAZE_API_KEY hi-backend
 docker build -t hi-frontend frontend && docker run -p 3000:80 -e BACKEND_URL=http://host.docker.internal:8080 hi-frontend
 ```
 프론트만 띄우면 페이지는 뜨고 `/api` 요청만 502가 난다.
 
 ### 로컬 개발
 ```bash
-cd backend && ./gradlew bootRun          # :8080 (JDK 21 필요). 셸에 ANTHROPIC_API_KEY가 있으면 자유 질문이 켜진다
+cd backend && ./gradlew bootRun          # :8080 (JDK 21 필요). 셸에 BAZE_API_KEY(또는 ANTHROPIC_API_KEY)가 있으면 자유 질문이 켜진다
 cd frontend && npm install && npm run dev # :5173, /api 는 :8080 으로 프록시
 ```
 8080이 이미 쓰이고 있으면(예: `docker compose`로 띄운 스택) 백엔드를 다른 포트로 띄우고 프록시 대상을 바꾼다:
@@ -95,7 +98,7 @@ cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
 | POST | `/api/games/{id}/ask` | `{npcId, topic}` — `ALIBI` / `VICTIM` / `NIGHT` |
 | POST | `/api/games/{id}/ask-about` | `{npcId, clueId}` — 수첩의 단서를 보여 주며 묻기 |
 | POST | `/api/games/{id}/analyze` | `{npcId, clueId}` — 승무원에게 감정 의뢰 |
-| POST | `/api/games/{id}/chat` | `{npcId, message}` — 자유 질문(AI). 키가 없으면 `AI_UNAVAILABLE` |
+| POST | `/api/games/{id}/chat` | `{npcId, message}` — 자유 질문(AI). 키가 없으면 `AI_UNAVAILABLE`, AI 오류는 `AI_ERROR` |
 | POST | `/api/games/{id}/contradict` | `{statementId, evidenceId}` — 틀리면 신뢰도 -1 |
 | POST | `/api/games/{id}/accusation/begin` | 범인 지목 화면으로 |
 | POST | `/api/games/{id}/accusation/cancel` | 조사로 돌아가기 |
@@ -114,7 +117,7 @@ cd backend && ./gradlew test
 | `GameTest` | 이동 경로, 조사·연계 단서, 주제/단서 질문, 감정(분야 밖 거절), 모순 정답/헛짚음/중복 거절, 신뢰도 0 실패, 추궁(오지목 실패, 틀린 칸 재도전, 해결) |
 | `GameChatTest`, `GameServiceChatTest` | 자유 질문: 후보 밖 id 무시, 길이·횟수 제한, AI 실패 시 횟수 차감 없음, 키 없을 때 거절(가짜 AI 사용) |
 | `PromptBuilderTest` | **프롬프트 유출 검사**: 범인의 프롬프트에 진상·타임라인·잠긴 자백·다른 인물 단서가 없음, 털어놓을 후보 = 버튼 질문으로 얻을 수 있는 것, 메시지 교대 규칙 |
-| `ClaudeVoiceTest` | 구조화 출력 스키마, 응답 해석(실제 API는 부르지 않음) |
+| `ClaudeVoiceTest`, `AiConfigTest` | 구조화 출력 스키마, 응답 해석(코드 펜스·앞뒤 글 허용), 키에 따른 연결처 선택(BAZE 우선). 실제 API는 부르지 않음 |
 | `GameViewMapperTest` | 평면도, 수첩(출처·증언 여부·깨짐·헛짚은 증거), 인물 패널, 추궁·결과 화면 |
 | `GameControllerTest` | REST API, 오류 코드, 사건 목록에 비공개 정보가 없는지 |
 | `SampleScenariosTest` | 샘플 맵/사건이 오류·경고 없이 통과, 모든 단서와 모순에 닿을 수 있음 |

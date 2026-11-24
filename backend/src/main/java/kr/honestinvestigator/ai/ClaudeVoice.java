@@ -22,7 +22,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Claude API로 인물을 연기한다. 응답은 구조화 출력(JSON)으로 받고, 털어놓은 id는 요청의 후보 안에서만 인정한다.
+ * Claude Messages API(Anthropic 또는 BAZE 게이트웨이의 Claude 호환 주소)로 인물을 연기한다.
+ * 응답은 JSON {reply, reveal}로 받고, 털어놓은 id는 요청의 후보 안에서만 인정한다.
+ * 구조화 출력을 쓰지 못하는 경로를 대비해, 응답 앞뒤에 다른 글이나 코드 펜스가 붙어도 JSON 부분만 읽는다.
  * Spring 의존 없음(연결은 {@link AiConfig}).
  */
 public final class ClaudeVoice implements NpcVoice, AutoCloseable {
@@ -33,15 +35,19 @@ public final class ClaudeVoice implements NpcVoice, AutoCloseable {
     private final AnthropicClient client;
     private final String model;
     private final OutputConfig.Effort effort;
+    private final boolean structuredOutput;
     private final boolean refusalFallback;
 
     /**
-     * @param refusalFallback 안전 분류기가 요청을 거절하면 서버가 다른 모델로 다시 시도하게 한다(beta)
+     * @param structuredOutput JSON 스키마로 응답 형식을 강제한다. 경로가 지원하지 않으면 끄고 프롬프트 지시만으로 받는다
+     * @param refusalFallback  안전 분류기가 거절하면 서버가 다른 모델로 다시 시도하게 한다(beta, Opus/Sonnet 전용)
      */
-    public ClaudeVoice(AnthropicClient client, String model, String effort, boolean refusalFallback) {
+    public ClaudeVoice(AnthropicClient client, String model, String effort, boolean structuredOutput,
+                       boolean refusalFallback) {
         this.client = client;
         this.model = model;
         this.effort = OutputConfig.Effort.of(effort);
+        this.structuredOutput = structuredOutput;
         this.refusalFallback = refusalFallback;
     }
 
@@ -59,7 +65,7 @@ public final class ClaudeVoice implements NpcVoice, AutoCloseable {
                 .model(model)
                 .maxTokens(4000L)
                 .system(PromptBuilder.system(request))
-                .outputConfig(OutputConfig.builder().effort(effort).format(format(allowed)).build());
+                .outputConfig(outputConfig(allowed));
         for (Turn t : PromptBuilder.messages(request)) {
             if (t.detective()) {
                 b.addUserMessage(t.text());
@@ -88,6 +94,14 @@ public final class ClaudeVoice implements NpcVoice, AutoCloseable {
         return parse(text, allowed);
     }
 
+    private OutputConfig outputConfig(Set<String> allowed) {
+        OutputConfig.Builder b = OutputConfig.builder().effort(effort);
+        if (structuredOutput) {
+            b.format(format(allowed));
+        }
+        return b.build();
+    }
+
     /** {"reply": string, "reveal": [허용 id]} 형식. 털어놓을 것이 없으면 reveal을 빼서 아예 못 고르게 한다. */
     static JsonOutputFormat format(Set<String> allowed) {
         Map<String, Object> properties = new LinkedHashMap<>();
@@ -107,11 +121,16 @@ public final class ClaudeVoice implements NpcVoice, AutoCloseable {
         return JsonOutputFormat.builder().schema(schema).build();
     }
 
-    /** 응답 JSON을 읽는다. 허용되지 않은 id는 버린다. */
-    static VoiceReply parse(String json, Set<String> allowed) {
+    /** 응답 JSON을 읽는다. 앞뒤의 다른 글은 무시하고, 허용되지 않은 id는 버린다. */
+    static VoiceReply parse(String text, Set<String> allowed) {
+        int start = text.indexOf('{');
+        int end = text.lastIndexOf('}');
+        if (start < 0 || end < start) {
+            throw new VoiceException("AI 응답에 JSON이 없다");
+        }
         JsonNode root;
         try {
-            root = JSON.readTree(json);
+            root = JSON.readTree(text.substring(start, end + 1));
         } catch (JacksonException e) {
             throw new VoiceException("AI 응답이 JSON이 아니다", e);
         }

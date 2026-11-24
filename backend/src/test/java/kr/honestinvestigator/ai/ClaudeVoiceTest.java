@@ -32,6 +32,14 @@ class ClaudeVoiceTest {
     }
 
     @Test
+    void 구조화_출력이_없어도_응답_속_JSON을_읽는다() {
+        String fenced = "```json\n{\"reply\":\"모르오.\",\"reveal\":[\"c1_a\"]}\n```";
+        assertThat(ClaudeVoice.parse(fenced, Set.of("c1_a")).reveal()).containsExactly("c1_a");
+        String prose = "대답입니다: {\"reply\":\"모르오.\"} 이상.";
+        assertThat(ClaudeVoice.parse(prose, Set.of()).text()).isEqualTo("모르오.");
+    }
+
+    @Test
     void 대사가_없거나_JSON이_아니면_실패() {
         assertThatThrownBy(() -> ClaudeVoice.parse("{\"reveal\":[]}", Set.of())).isInstanceOf(VoiceException.class);
         assertThatThrownBy(() -> ClaudeVoice.parse("갑판에 있었소", Set.of())).isInstanceOf(VoiceException.class);

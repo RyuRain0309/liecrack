@@ -70,7 +70,7 @@ CASE_INTRO → INVESTIGATE ⇄ ACCUSE → REVEAL
 
 - 백엔드: Java 21 + Spring Boot 4, 게임 상태는 메모리(`ConcurrentHashMap`)
 - 시나리오: JSON 파일 + JSON Schema + Java 검증기
-- AI: 서버에서만 Claude API 호출(anthropic-java). 키는 환경 변수 `ANTHROPIC_API_KEY`, 클라이언트에 노출하지 않는다. 키가 없으면 자유 질문만 꺼진다
+- AI: 서버에서만 Claude Messages API 호출(anthropic-java). **BAZE API Gateway**의 Claude 호환 주소가 기본 경로(`BAZE_API_KEY`), Anthropic 직접 호출(`ANTHROPIC_API_KEY`)도 된다. 키는 환경 변수로만, 클라이언트에 노출하지 않는다. 키가 없으면 자유 질문만 꺼진다
 - 프론트: React + TypeScript + Vite. 배 평면도 화면. 타일맵(Phaser + Tiled)은 이후 단계
 - 배포: backend/frontend 각각 Docker 이미지, 루트 `docker-compose.yml`
 
@@ -122,6 +122,7 @@ CASE_INTRO → INVESTIGATE ⇄ ACCUSE → REVEAL
 | 탐색 | 배 평면도 유지. 이동·조사·질문 무제한 |
 | 긴장감 | **틀린 지적 벌점**: 신뢰도 5칸, 0이면 실패. 시간 제한 없음 |
 | AI | **Claude API**. 키는 백엔드 환경 변수. 키가 없으면 자유 질문만 꺼진다 |
+| AI 경로·모델 (2026-11-24 추가) | **BAZE API Gateway** 경유(BAZE 키 우선, 없으면 Anthropic 직접). 모델은 가성비 우선으로 **Claude Haiku 5.5**(품질이 아쉬우면 Sonnet 5.5) |
 | 최종 지목 | **범인 지목 + 기회·수단·동기를 증거로 입증** |
 | 샘플 | 크루즈선 맵 `cruise_01`(승무원 4명: 보안책임자, 선의, 객실 매니저, 통신사) + 사건 2개(같은 진상·인물을 새 형식으로 재작성) |
 | 프로젝트 구성 | `backend/`(Spring Boot 4, Java 21) + `frontend/`(React + TypeScript + Vite), 각각 Dockerfile, 루트 `docker-compose.yml` |
@@ -133,7 +134,7 @@ CASE_INTRO → INVESTIGATE ⇄ ACCUSE → REVEAL
 - 조사 지점이나 인물에게 행동하면 그곳까지 걸어간다(경로 기록). 방 이름을 눌러 이동만 할 수도 있다.
 - 조사했던 지점, 물었던 주제에 새로 나올 것이 생기면 "새로 볼 것/새로 물을 것"으로 표시한다. 안 해 본 곳은 알려 주지 않는다.
 - 엉뚱한 증거로 몰아붙이면 용의자는 사건 파일의 반박 대사를 한다(AI를 부르지 않음). 자유 질문만 AI를 부른다.
-- AI 모델은 `claude-opus-5-5`, effort `low`, 안전 분류기 거절 시 서버 측 대체 모델(beta) 사용. 모두 `application.properties`에서 바꿀 수 있다.
+- AI 모델은 `claude-haiku-5-5`, effort `low`. 거절 시 대체 모델(beta)은 Haiku가 지원하지 않아 끔. 구조화 출력은 켜 두되, 게이트웨이가 거부하면 끌 수 있고 응답 속 JSON은 그대로 읽는다. 모두 `application.properties`에서 바꾼다.
 - AI가 실패하면(네트워크, 인증, 거절) 오류로 알리고 자유 질문 횟수는 차감하지 않는다.
 - 게임은 서버 메모리에만 보관하고 만료가 없다(재시작 시 사라짐).
 
@@ -142,7 +143,7 @@ CASE_INTRO → INVESTIGATE ⇄ ACCUSE → REVEAL
 - 신뢰도 칸 수(5), 범인 오지목 즉시 실패 규칙 → 플레이테스트로
 - 기본 주제 3개가 충분한지, 인물별 주제를 둘지
 - 막혔을 때 힌트(예: 승무원에게 조언 구하기)
-- 자유 질문의 실제 품질과 비용 → API 키로 시험한 뒤 모델·effort·대화 길이 조정
+- 자유 질문의 실제 품질과 비용 → BAZE 키로 시험한 뒤 모델(Haiku/Sonnet)·effort·대화 길이 조정. 게이트웨이의 구조화 출력 지원 여부 확인
 - 인물의 이동(현재는 사건 내내 한 방에 고정), 사건 추가와 AI 생성·변주
 
 ---

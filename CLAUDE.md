@@ -18,9 +18,9 @@
 
 ## 명령
 - 백엔드 테스트: `cd backend && ./gradlew test`
-- 백엔드 실행: `cd backend && ./gradlew bootRun` (:8080, 셸에 `ANTHROPIC_API_KEY`가 있으면 자유 질문 켜짐)
+- 백엔드 실행: `cd backend && ./gradlew bootRun` (:8080, 셸에 `BAZE_API_KEY`(우선) 또는 `ANTHROPIC_API_KEY`가 있으면 자유 질문 켜짐)
 - 프론트: `cd frontend && npm run dev` (:5173, /api → :8080) / `npm run build` / `npm run lint`
-- 전체: `docker compose up --build` (:3000, 키는 루트 `.env`의 `ANTHROPIC_API_KEY`)
+- 전체: `docker compose up --build` (:3000, 키는 루트 `.env`의 `BAZE_API_KEY` 또는 `ANTHROPIC_API_KEY`)
 
 ## 스택
 Spring Boot 4.2 (Java 21, Jackson 3 = `tools.jackson.*`, 어노테이션은 `com.fasterxml.jackson.annotation`), networknt json-schema-validator 3.x,

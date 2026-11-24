@@ -16,7 +16,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 개발자 환경에 키가 있어도 AI를 끈 상태로 돌린다. */
-@SpringBootTest(properties = "game.ai.api-key=")
+@SpringBootTest(properties = {"game.ai.api-key=", "game.ai.baze-api-key="})
 @AutoConfigureMockMvc
 class GameControllerTest {
 

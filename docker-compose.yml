@@ -1,9 +1,11 @@
 # 전체 실행: docker compose up --build  →  http://localhost:3000
-# 자유 질문(AI)을 쓰려면 이 폴더의 .env 파일에 ANTHROPIC_API_KEY=... 를 넣는다(.env는 git에 올리지 않는다).
+# 자유 질문(AI)을 쓰려면 이 폴더의 .env 파일에 BAZE_API_KEY=... (또는 ANTHROPIC_API_KEY=...)를 넣는다.
+# .env는 git에 올리지 않는다. 셸에 export 해 둔 값도 그대로 넘어간다.
 services:
   backend:
     build: ./backend
     environment:
+      BAZE_API_KEY: ${BAZE_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - "8080:8080"
