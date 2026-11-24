@@ -2,8 +2,6 @@ package kr.honestinvestigator.game.view;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.EnumMap;
-import java.util.Map;
 import kr.honestinvestigator.game.Game;
 import kr.honestinvestigator.game.GamePhase;
 import kr.honestinvestigator.game.Line;
@@ -12,7 +10,6 @@ import kr.honestinvestigator.game.view.GameView.NoteView;
 import kr.honestinvestigator.game.view.GameView.PersonView;
 import kr.honestinvestigator.scenario.Fixtures;
 import kr.honestinvestigator.scenario.model.ClueKind;
-import kr.honestinvestigator.scenario.model.ProofSlot;
 import kr.honestinvestigator.scenario.model.Topic;
 import org.junit.jupiter.api.Test;
 
@@ -125,13 +122,23 @@ class GameViewMapperTest {
     }
 
     @Test
-    void 추궁_화면에는_용의자와_칸만_있다() {
+    void 추궁_화면에는_용의자만_있고_대결에서는_지금_반론까지만_보인다() {
         Game g = started();
         g.beginAccusation();
         GameView v = mapper.toView(g, false);
         assertThat(v.plan()).isNull();
         assertThat(v.accusation().suspects()).extracting(GameView.Option::id).containsExactly("n_culprit", "n_other");
-        assertThat(v.accusation().slots()).extracting(GameView.SlotView::label).containsExactly("기회", "수단", "동기");
+        assertThat(v.accusation().confront()).isNull();
+        LeakCheck.assertNoLeak(g, v);
+
+        g.accuse("n_culprit");
+        v = mapper.toView(g, false);
+        GameView.ConfrontView c = v.accusation().confront();
+        assertThat(c.accusedName()).isEqualTo("범인");
+        assertThat(c.label()).isEqualTo("기회");
+        assertThat(c.number()).isEqualTo(1);
+        assertThat(c.total()).isEqualTo(3);
+        assertThat(c.lines()).extracting(GameView.LineView::text).containsExactly("범인의 기회 반론");
         LeakCheck.assertNoLeak(g, v);
     }
 
@@ -143,11 +150,10 @@ class GameViewMapperTest {
         g.investigate("p_mid");
         g.investigate("p_end");
         g.beginAccusation();
-        Map<ProofSlot, String> proof = new EnumMap<>(ProofSlot.class);
-        proof.put(ProofSlot.OPPORTUNITY, "k_trace");
-        proof.put(ProofSlot.MEANS, "k_cause");
-        proof.put(ProofSlot.MOTIVE, "k_motive");
-        g.accuse("n_culprit", proof);
+        g.accuse("n_culprit");
+        g.rebut("k_trace");
+        g.rebut("k_cause");
+        g.rebut("k_motive");
 
         GameView.RevealView r = mapper.toView(g, false).reveal();
         assertThat(r.ending()).isEqualTo(Verdict.Ending.SOLVED);
@@ -155,7 +161,8 @@ class GameViewMapperTest {
         assertThat(r.explanation()).isEqualTo("진상 설명 본문");
         assertThat(r.timeline()).hasSize(1);
         assertThat(r.timeline().getFirst().roomName()).isEqualTo("중간");
-        assertThat(r.proof().get(0).titles()).containsExactly("범인의 자백", "흔적");
+        assertThat(r.rebuttals().get(0).claim()).isEqualTo("범인의 기회 반론");
+        assertThat(r.rebuttals().get(0).titles()).containsExactly("범인의 자백", "흔적");
         assertThat(r.brokenCount()).isZero();
         assertThat(r.contradictionCount()).isEqualTo(1);
         assertThat(r.missedLies()).singleElement().satisfies(m -> {

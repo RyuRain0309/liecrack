@@ -164,7 +164,7 @@
     "truth": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["culpritNpcId", "timeline", "proof", "explanation"],
+      "required": ["culpritNpcId", "timeline", "rebuttals", "confession", "explanation"],
       "properties": {
         "culpritNpcId": { "$ref": "#/$defs/id" },
         "timeline": {
@@ -181,17 +181,23 @@
             }
           }
         },
-        "proof": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["opportunity", "means", "motive"],
-          "description": "최종 추궁에서 칸마다 받아 주는 단서. 칸마다 하나를 내밀면 된다",
-          "properties": {
-            "opportunity": { "$ref": "#/$defs/ids", "minItems": 1 },
-            "means": { "$ref": "#/$defs/ids", "minItems": 1 },
-            "motive": { "$ref": "#/$defs/ids", "minItems": 1 }
+        "rebuttals": {
+          "type": "array",
+          "minItems": 1,
+          "description": "범인을 지목하면 차례로 나오는 최후의 반론. 반론마다 깨는 증거를 하나 내밀어야 다음으로 넘어간다",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "claim", "evidence", "reply"],
+            "properties": {
+              "label": { "$ref": "#/$defs/text", "description": "무엇에 대한 반론인지. 예: 기회, 수단, 동기" },
+              "claim": { "$ref": "#/$defs/text", "description": "범인의 반론 대사" },
+              "evidence": { "$ref": "#/$defs/ids", "minItems": 1, "description": "이 중 하나라도 내밀면 깨진다" },
+              "reply": { "$ref": "#/$defs/text", "description": "깨졌을 때 범인의 대사" }
+            }
           }
         },
+        "confession": { "$ref": "#/$defs/text", "description": "마지막 반론까지 깨졌을 때의 자백" },
         "explanation": { "$ref": "#/$defs/text", "description": "결과 화면에 보여 줄 진상 설명" }
       }
     }

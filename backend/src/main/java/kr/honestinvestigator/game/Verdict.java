@@ -1,7 +1,8 @@
 package kr.honestinvestigator.game;
 
 /** 게임 결과. */
-public record Verdict(Ending ending, String accusedNpcId, int accusationAttempts) {
+/** @param presentations 최후의 반론에서 증거를 내민 횟수 */
+public record Verdict(Ending ending, String accusedNpcId, int presentations) {
 
     public enum Ending {
         /** 범인을 지목하고 기회·수단·동기를 모두 입증했다 */

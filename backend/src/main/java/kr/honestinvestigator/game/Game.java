@@ -4,7 +4,6 @@ import static kr.honestinvestigator.game.Josa.euro;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -26,7 +25,7 @@ import kr.honestinvestigator.scenario.model.Contradiction;
 import kr.honestinvestigator.scenario.model.GameMap;
 import kr.honestinvestigator.scenario.model.InvestigationPoint;
 import kr.honestinvestigator.scenario.model.Investigator;
-import kr.honestinvestigator.scenario.model.ProofSlot;
+import kr.honestinvestigator.scenario.model.Rebuttal;
 import kr.honestinvestigator.scenario.model.Room;
 import kr.honestinvestigator.scenario.model.SourceType;
 import kr.honestinvestigator.scenario.model.Suspect;
@@ -69,8 +68,11 @@ public final class Game {
     private final Map<String, Set<String>> missed = new HashMap<>();
     private final Map<String, List<Line>> conversations = new LinkedHashMap<>();
     private final List<LogEntry> log = new ArrayList<>();
-    private List<ProofSlot> lastWrongSlots = List.of();
-    private int accusationAttempts;
+    /** 최후의 반론: 지금 반론 번호(대결 전 -1), 대결 중 주고받은 말, 반론마다 헛짚은 증거 */
+    private int rebuttalIndex = -1;
+    private final List<Line> confrontLines = new ArrayList<>();
+    private final Map<Integer, Set<String>> rebuttalMissed = new HashMap<>();
+    private int presentations;
     private int chatCalls;
     private Verdict verdict;
 
@@ -108,13 +110,11 @@ public final class Game {
     public synchronized void beginAccusation() {
         requirePhase(GamePhase.INVESTIGATE);
         transition(GamePhase.ACCUSE);
-        lastWrongSlots = List.of();
     }
 
     public synchronized void cancelAccusation() {
         requirePhase(GamePhase.ACCUSE);
         transition(GamePhase.INVESTIGATE);
-        lastWrongSlots = List.of();
     }
 
     // ------------------------------------------------------------------ 탐색
@@ -282,10 +282,10 @@ public final class Game {
                     ? "수첩에 있는 걸 저한테 보여 주시면 떠오르는 게 있을지도 몰라요."
                     : "%s 씨에게 수첩에 있는 걸 보여 주며 물어보세요. 반응이 달라질지도 몰라요.".formatted(p.name());
         }
-        boolean ready = Arrays.stream(ProofSlot.values()).allMatch(slot ->
-                caseFile.truth().proof().accepted(slot).stream().anyMatch(notebook::contains));
+        boolean ready = caseFile.truth().rebuttals().stream()
+                .allMatch(r -> r.evidence().stream().anyMatch(notebook::contains));
         if (ready) {
-            return "이 정도면 범인을 지목해 볼 만해요. 기회, 수단, 동기를 차근차근 맞춰 보세요.";
+            return "이 정도면 범인을 지목해 볼 만해요. 반론이 나오면 차근차근 증거로 받아치세요.";
         }
         return "지금으로선 저도 더 짚을 게 없네요. 모은 증언을 하나씩 다시 맞춰 보세요.";
     }
@@ -436,58 +436,74 @@ public final class Game {
         return false;
     }
 
-    // ------------------------------------------------------------------ 최종 추궁
+    // ------------------------------------------------------------------ 최종 추궁(최후의 반론)
 
     /**
-     * 범인을 지목하고 칸마다 증거를 낸다.
-     * 범인이 틀리면 실패로 끝난다. 범인은 맞고 칸이 틀리면 신뢰도 -1 후 다시 낼 수 있다.
+     * 범인을 지목한다. 엉뚱한 사람이면 그대로 실패로 끝난다.
+     * 맞으면 대결(CONFRONT)로 넘어가 범인이 첫 반론을 한다.
      *
      * @return 게임이 끝났으면 결과
      */
-    public synchronized Optional<Verdict> accuse(String culpritNpcId, Map<ProofSlot, String> evidence) {
+    public synchronized Optional<Verdict> accuse(String culpritNpcId) {
         requirePhase(GamePhase.ACCUSE);
         Person accused = people.get(culpritNpcId);
         if (accused == null || !accused.suspect()) {
             throw new GameRuleException(RuleViolation.NOT_A_SUSPECT, "용의자가 아님: " + culpritNpcId);
         }
-        for (ProofSlot slot : ProofSlot.values()) {
-            String id = evidence.get(slot);
-            if (id == null || id.isBlank()) {
-                throw new GameRuleException(RuleViolation.INCOMPLETE_ACCUSATION, slot.label() + " 칸이 비었다");
-            }
-        }
-        for (ProofSlot slot : ProofSlot.values()) {
-            inNotebook(evidence.get(slot));
-        }
-        accusationAttempts++;
+        record("%s 범인으로 지목했다.".formatted(Josa.eulReul(accused.name())), List.of());
         if (!culpritNpcId.equals(caseFile.truth().culpritNpcId())) {
-            record("%s 범인으로 지목했다.".formatted(Josa.eulReul(accused.name())), List.of());
             return Optional.of(end(Verdict.Ending.WRONG_CULPRIT, culpritNpcId));
         }
-        List<ProofSlot> wrong = new ArrayList<>();
-        for (ProofSlot slot : ProofSlot.values()) {
-            if (!caseFile.truth().proof().accepted(slot).contains(evidence.get(slot))) {
-                wrong.add(slot);
+        transition(GamePhase.CONFRONT);
+        rebuttalIndex = 0;
+        confrontLines.add(Line.npc(currentRebuttal().claim()));
+        return Optional.empty();
+    }
+
+    /**
+     * 지금 반론에 증거를 내민다. 맞으면 다음 반론(마지막이면 자백·해결), 틀리면 신뢰도 -1.
+     *
+     * @return 게임이 끝났으면 결과
+     */
+    public synchronized Optional<Verdict> rebut(String evidenceId) {
+        requirePhase(GamePhase.CONFRONT);
+        Clue evidence = inNotebook(evidenceId);
+        Rebuttal r = currentRebuttal();
+        if (rebuttalMissed.getOrDefault(rebuttalIndex, Set.of()).contains(evidenceId)) {
+            throw new GameRuleException(RuleViolation.ALREADY_TRIED, "이미 내밀었다가 헛짚은 증거다: " + evidence.title());
+        }
+        presentations++;
+        Person culprit = people.get(caseFile.truth().culpritNpcId());
+        confrontLines.add(Line.detective("이걸 보십시오. (%s)".formatted(evidence.title())));
+        if (r.evidence().contains(evidenceId)) {
+            confrontLines.add(Line.npc(r.reply(), List.of(), Line.Mark.BROKEN));
+            record("%s의 반론(%s)을 깼다.".formatted(culprit.name(), r.label()), List.of());
+            rebuttalIndex++;
+            if (rebuttalIndex >= caseFile.truth().rebuttals().size()) {
+                confrontLines.add(Line.npc(caseFile.truth().confession()));
+                record("%s의 범행을 입증했다.".formatted(culprit.name()), List.of());
+                return Optional.of(end(Verdict.Ending.SOLVED, culprit.npcId()));
             }
+            confrontLines.add(Line.npc(currentRebuttal().claim()));
+            return Optional.empty();
         }
-        if (wrong.isEmpty()) {
-            record("%s의 범행을 입증했다.".formatted(accused.name()), List.of());
-            return Optional.of(end(Verdict.Ending.SOLVED, culpritNpcId));
-        }
+        rebuttalMissed.computeIfAbsent(rebuttalIndex, k -> new HashSet<>()).add(evidenceId);
         credibility--;
-        lastWrongSlots = List.copyOf(wrong);
-        record("입증에 실패했다(%s). 신뢰도 %d/%d".formatted(
-                String.join(", ", wrong.stream().map(ProofSlot::label).toList()), credibility, MAX_CREDIBILITY),
-                List.of());
+        confrontLines.add(Line.npc(culprit.retort(), List.of(), Line.Mark.MISS));
+        record("헛짚었다. 신뢰도 %d/%d".formatted(credibility, MAX_CREDIBILITY), List.of());
         if (credibility <= 0) {
-            return Optional.of(end(Verdict.Ending.CREDIBILITY_LOST, culpritNpcId));
+            return Optional.of(end(Verdict.Ending.CREDIBILITY_LOST, culprit.npcId()));
         }
         return Optional.empty();
     }
 
+    private Rebuttal currentRebuttal() {
+        return caseFile.truth().rebuttals().get(rebuttalIndex);
+    }
+
     private Verdict end(Verdict.Ending ending, String accusedNpcId) {
         transition(GamePhase.REVEAL);
-        verdict = new Verdict(ending, accusedNpcId, accusationAttempts);
+        verdict = new Verdict(ending, accusedNpcId, presentations);
         return verdict;
     }
 
@@ -572,8 +588,19 @@ public final class Game {
         return Set.copyOf(missed.getOrDefault(statementId, Set.of()));
     }
 
-    public synchronized List<ProofSlot> lastWrongSlots() {
-        return lastWrongSlots;
+    /** 대결 중 지금 반론 번호(0부터). 대결 전이면 -1, 다 깼으면 반론 수. */
+    public synchronized int rebuttalIndex() {
+        return rebuttalIndex;
+    }
+
+    /** 대결 중 주고받은 말(복사본). */
+    public synchronized List<Line> confrontLines() {
+        return List.copyOf(confrontLines);
+    }
+
+    /** 지금 반론에 내밀었다가 헛짚은 증거 id. */
+    public synchronized Set<String> missedRebuttalEvidence() {
+        return Set.copyOf(rebuttalMissed.getOrDefault(rebuttalIndex, Set.of()));
     }
 
     public synchronized Verdict verdict() {

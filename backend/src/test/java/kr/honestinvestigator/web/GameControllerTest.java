@@ -109,11 +109,16 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.phase").value("ACCUSE"))
                 .andExpect(jsonPath("$.accusation.suspects.length()").value(4))
                 .andExpect(jsonPath("$.plan").doesNotExist());
-        act(id, "accuse", "{\"culpritNpcId\":\"jeong_taeo\",\"opportunity\":\"c1_card_owner\"}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INCOMPLETE_ACCUSATION"));
         mvc.perform(post("/api/games/" + id + "/accusation/cancel"))
                 .andExpect(jsonPath("$.phase").value("INVESTIGATE"));
+        mvc.perform(post("/api/games/" + id + "/accusation/begin"));
+        act(id, "accuse", "{\"culpritNpcId\":\"jeong_taeo\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phase").value("CONFRONT"))
+                .andExpect(jsonPath("$.accusation.confront.number").value(1))
+                .andExpect(jsonPath("$.accusation.confront.total").value(4));
+        act(id, "rebut", "{\"evidenceId\":\"c1_body\"}")
+                .andExpect(jsonPath("$.code").value("CLUE_NOT_IN_NOTEBOOK"));
     }
 
     @Test

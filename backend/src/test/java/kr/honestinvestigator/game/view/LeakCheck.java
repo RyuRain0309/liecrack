@@ -58,6 +58,16 @@ public final class LeakCheck {
                 assertThat(json).doesNotContain(x.contradictionId());
             }
         }
+        // 최후의 반론: 아직 나오지 않은 반론과 자백, 정답 증거 목록은 나가지 않는다
+        assertThat(json).doesNotContain("\"rebuttals\"", c.truth().confession());
+        var rebuttals = c.truth().rebuttals();
+        int shown = g.phase() == GamePhase.CONFRONT ? g.rebuttalIndex() : -1;
+        for (int i = shown + 1; i < rebuttals.size(); i++) {
+            assertThat(json).as("아직 안 나온 반론").doesNotContain(rebuttals.get(i).claim());
+        }
+        for (int i = Math.max(shown, 0); i < rebuttals.size(); i++) {
+            assertThat(json).as("아직 안 깬 반론의 대답").doesNotContain(rebuttals.get(i).reply());
+        }
         for (Person p : g.people().values()) {
             assertThat(json).doesNotContain(p.persona());
             boolean missed = g.conversation(p.npcId()).stream()

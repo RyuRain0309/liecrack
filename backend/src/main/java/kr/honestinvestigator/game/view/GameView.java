@@ -6,7 +6,6 @@ import kr.honestinvestigator.game.GamePhase;
 import kr.honestinvestigator.game.Line;
 import kr.honestinvestigator.game.Verdict;
 import kr.honestinvestigator.scenario.model.ClueKind;
-import kr.honestinvestigator.scenario.model.ProofSlot;
 import kr.honestinvestigator.scenario.model.Topic;
 
 /**
@@ -111,15 +110,25 @@ public record GameView(
     public record LogView(String text, List<String> clueIds) {
     }
 
-    /** @param lastWrongSlots 바로 전 제출에서 틀린 칸 */
-    public record AccusationView(List<Option> suspects, List<SlotView> slots, List<ProofSlot> lastWrongSlots) {
+    /**
+     * 범인 지목 화면. 범인을 고르기 전에는 {@code confront}가 null.
+     */
+    public record AccusationView(List<Option> suspects, ConfrontView confront) {
     }
 
     /** @param cleared 혐의가 풀린 용의자 */
     public record Option(String id, String name, boolean cleared) {
     }
 
-    public record SlotView(ProofSlot slot, String label) {
+    /**
+     * 최후의 반론 대결. 지금 반론까지만 담는다(다음 반론과 정답 증거는 보내지 않는다).
+     *
+     * @param number 지금 반론 번호(1부터)
+     * @param lines  대결에서 주고받은 말
+     * @param missed 지금 반론에 내밀었다가 헛짚은 증거 id
+     */
+    public record ConfrontView(String accusedName, String label, int number, int total, List<LineView> lines,
+                               List<String> missed) {
     }
 
     /**
@@ -132,7 +141,7 @@ public record GameView(
             String accusedName,
             String explanation,
             List<TimelineView> timeline,
-            List<ProofView> proof,
+            List<RebuttalView> rebuttals,
             int brokenCount,
             int contradictionCount,
             List<MissedLie> missedLies) {
@@ -141,7 +150,8 @@ public record GameView(
     public record TimelineView(String time, String roomName, String event) {
     }
 
-    public record ProofView(String label, List<String> titles) {
+    /** 결과 화면: 최후의 반론과 그것을 깰 수 있었던 단서 제목 */
+    public record RebuttalView(String label, String claim, List<String> titles) {
     }
 
     public record MissedLie(String speakerName, String statementTitle, List<String> evidenceTitles) {

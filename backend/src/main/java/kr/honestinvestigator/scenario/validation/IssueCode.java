@@ -28,7 +28,7 @@ public enum IssueCode {
     CASE_UNKNOWN_POINT(ERROR, "맵에 없는 조사 지점 참조"),
     CASE_UNKNOWN_NPC(ERROR, "용의자/수사관 목록에 없는 인물 참조(범인은 용의자여야 함)"),
     CASE_UNKNOWN_ROOM(ERROR, "맵에 없는 방 참조"),
-    CASE_UNKNOWN_CLUE(ERROR, "없는 단서 참조(requires/about/input/모순/입증)"),
+    CASE_UNKNOWN_CLUE(ERROR, "없는 단서 참조(requires/about/input/모순/반론)"),
     CASE_UNKNOWN_CONTRADICTION(ERROR, "BREAK 출처가 없는 모순을 가리킴"),
     CASE_ANALYST_NOT_INVESTIGATOR(ERROR, "감정(ANALYSIS) 담당이 수사관이 아님"),
     CASE_TOPIC_NOT_FOR_NPC(ERROR, "그 인물에게 물을 수 없는 주제(용의자: ALIBI/VICTIM/NIGHT, 승무원: DUTY/PASSENGERS)"),
@@ -42,7 +42,7 @@ public enum IssueCode {
     CASE_UNLOCK_CYCLE(ERROR, "requires/about/input/증언 의존이 순환함"),
     CASE_CLUE_UNREACHABLE(ERROR, "어떤 순서로도 얻을 수 없는 단서"),
     CASE_CONTRADICTION_UNREACHABLE(ERROR, "증언이나 증거를 얻을 수 없어 깰 수 없는 모순"),
-    CASE_PROOF_UNREACHABLE(ERROR, "입증 칸(기회/수단/동기)에 낼 수 있는 단서를 하나도 얻을 수 없음"),
+    CASE_REBUTTAL_UNREACHABLE(ERROR, "최후의 반론을 깰 단서를 하나도 얻을 수 없음"),
     CASE_CULPRIT_UNBREAKABLE(WARNING, "범인의 증언 중 깰 수 있는 모순이 하나도 없음"),
     CASE_NPC_SILENT(WARNING, "인물에게서 얻을 수 있는 단서(대화/감정)가 하나도 없음");
 

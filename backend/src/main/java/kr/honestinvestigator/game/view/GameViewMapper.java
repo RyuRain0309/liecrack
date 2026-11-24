@@ -22,9 +22,9 @@ import kr.honestinvestigator.game.view.GameView.PersonView;
 import kr.honestinvestigator.game.view.GameView.PlanPoint;
 import kr.honestinvestigator.game.view.GameView.PlanRoom;
 import kr.honestinvestigator.game.view.GameView.PlanView;
-import kr.honestinvestigator.game.view.GameView.ProofView;
+import kr.honestinvestigator.game.view.GameView.RebuttalView;
+import kr.honestinvestigator.game.view.GameView.ConfrontView;
 import kr.honestinvestigator.game.view.GameView.RevealView;
-import kr.honestinvestigator.game.view.GameView.SlotView;
 import kr.honestinvestigator.game.view.GameView.TimelineView;
 import kr.honestinvestigator.game.view.GameView.TopicView;
 import kr.honestinvestigator.scenario.model.CaseFile;
@@ -33,7 +33,7 @@ import kr.honestinvestigator.scenario.model.Clue;
 import kr.honestinvestigator.scenario.model.ClueSource;
 import kr.honestinvestigator.scenario.model.Contradiction;
 import kr.honestinvestigator.scenario.model.InvestigationPoint;
-import kr.honestinvestigator.scenario.model.ProofSlot;
+import kr.honestinvestigator.scenario.model.Rebuttal;
 import kr.honestinvestigator.scenario.model.Room;
 import kr.honestinvestigator.scenario.model.Topic;
 
@@ -53,7 +53,7 @@ public final class GameViewMapper {
                 notebook(g),
                 people(g),
                 g.log().stream().map(GameViewMapper::log).toList(),
-                phase == GamePhase.ACCUSE ? accusation(g) : null,
+                phase == GamePhase.ACCUSE || phase == GamePhase.CONFRONT ? accusation(g) : null,
                 phase == GamePhase.REVEAL ? reveal(g) : null);
     }
 
@@ -129,10 +129,16 @@ public final class GameViewMapper {
                 .filter(Person::suspect)
                 .map(p -> new Option(p.npcId(), p.name(), g.isCleared(p.npcId())))
                 .toList();
-        List<SlotView> slots = List.of(ProofSlot.values()).stream()
-                .map(s -> new SlotView(s, s.label()))
-                .toList();
-        return new AccusationView(suspects, slots, g.lastWrongSlots());
+        ConfrontView confront = null;
+        if (g.phase() == GamePhase.CONFRONT) {
+            List<Rebuttal> rebuttals = g.caseFile().truth().rebuttals();
+            int i = g.rebuttalIndex();
+            confront = new ConfrontView(g.people().get(g.caseFile().truth().culpritNpcId()).name(),
+                    rebuttals.get(i).label(), i + 1, rebuttals.size(),
+                    g.confrontLines().stream().map(GameViewMapper::line).toList(),
+                    List.copyOf(g.missedRebuttalEvidence()));
+        }
+        return new AccusationView(suspects, confront);
     }
 
     private RevealView reveal(Game g) {
@@ -142,11 +148,10 @@ public final class GameViewMapper {
         List<TimelineView> timeline = c.truth().timeline().stream()
                 .map(e -> new TimelineView(e.time(), e.roomId() == null ? null : roomName(g, e.roomId()), e.event()))
                 .toList();
-        List<ProofView> proof = new ArrayList<>();
-        for (ProofSlot slot : ProofSlot.values()) {
-            proof.add(new ProofView(slot.label(), c.truth().proof().accepted(slot).stream()
-                    .map(id -> index.clue(id).orElseThrow().title()).toList()));
-        }
+        List<RebuttalView> rebuttals = c.truth().rebuttals().stream()
+                .map(r -> new RebuttalView(r.label(), r.claim(),
+                        r.evidence().stream().map(id -> index.clue(id).orElseThrow().title()).toList()))
+                .toList();
         List<MissedLie> missed = new ArrayList<>();
         for (Contradiction x : c.contradictions()) {
             if (!g.brokenContradictions().contains(x.contradictionId())) {
@@ -158,7 +163,7 @@ public final class GameViewMapper {
         Map<String, Person> people = g.people();
         String accused = v.accusedNpcId() == null ? null : people.get(v.accusedNpcId()).name();
         return new RevealView(v.ending(), v.solved(), people.get(c.truth().culpritNpcId()).name(), accused,
-                c.truth().explanation(), timeline, proof, g.brokenContradictions().size(),
+                c.truth().explanation(), timeline, rebuttals, g.brokenContradictions().size(),
                 c.contradictions().size(), missed);
     }
 

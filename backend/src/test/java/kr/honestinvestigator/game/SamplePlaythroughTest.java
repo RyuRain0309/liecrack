@@ -2,16 +2,14 @@ package kr.honestinvestigator.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 import kr.honestinvestigator.scenario.ScenarioCatalog;
 import kr.honestinvestigator.scenario.ScenarioRegistry;
 import kr.honestinvestigator.scenario.model.CaseFile;
 import kr.honestinvestigator.scenario.model.Contradiction;
 import kr.honestinvestigator.scenario.model.InvestigationPoint;
-import kr.honestinvestigator.scenario.model.ProofSlot;
+import kr.honestinvestigator.scenario.model.Rebuttal;
 import kr.honestinvestigator.scenario.model.Room;
 import kr.honestinvestigator.scenario.model.Topic;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -69,13 +67,12 @@ public class SamplePlaythroughTest {
 
         g.beginAccusation();
         afterEachAction.accept(g);
-        Map<ProofSlot, String> proof = new EnumMap<>(ProofSlot.class);
-        for (ProofSlot slot : ProofSlot.values()) {
-            List<String> accepted = c.truth().proof().accepted(slot);
-            proof.put(slot, accepted.stream().filter(g::knows).findFirst().orElseThrow());
-        }
-        g.accuse(c.truth().culpritNpcId(), proof);
+        g.accuse(c.truth().culpritNpcId());
         afterEachAction.accept(g);
+        for (Rebuttal r : c.truth().rebuttals()) {
+            g.rebut(r.evidence().stream().filter(g::knows).findFirst().orElseThrow());
+            afterEachAction.accept(g);
+        }
         return g;
     }
 

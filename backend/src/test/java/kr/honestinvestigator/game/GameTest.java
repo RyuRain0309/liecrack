@@ -5,11 +5,8 @@ import static kr.honestinvestigator.scenario.Fixtures.strings;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import kr.honestinvestigator.scenario.Fixtures;
-import kr.honestinvestigator.scenario.model.ProofSlot;
 import kr.honestinvestigator.scenario.model.Topic;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
@@ -53,14 +50,6 @@ class GameTest {
     private static void assertRule(ThrowingCallable call, RuleViolation violation) {
         assertThatThrownBy(call).isInstanceOfSatisfying(GameRuleException.class,
                 e -> assertThat(e.violation()).isEqualTo(violation));
-    }
-
-    private static Map<ProofSlot, String> proof(String opportunity, String means, String motive) {
-        Map<ProofSlot, String> m = new EnumMap<>(ProofSlot.class);
-        m.put(ProofSlot.OPPORTUNITY, opportunity);
-        m.put(ProofSlot.MEANS, means);
-        m.put(ProofSlot.MOTIVE, motive);
-        return m;
     }
 
     private static Line lastLine(Game g, String npcId) {
@@ -318,16 +307,27 @@ class GameTest {
         assertThat(g.log().getLast().text()).isEqualTo("다른 사람의 혐의가 풀렸다.");
     }
 
-    // --- 최종 추궁 ---
+    // --- 최종 추궁(최후의 반론) ---
 
     @Test
-    void 범인과_세_칸을_모두_맞히면_해결() {
+    void 범인을_지목하면_반론이_차례로_나오고_다_깨면_해결() {
         Game g = collected();
         g.beginAccusation();
-        assertThat(g.phase()).isEqualTo(GamePhase.ACCUSE);
-        Verdict v = g.accuse("n_culprit", proof("k_trace", "k_cause", "k_motive")).orElseThrow();
+        assertThat(g.accuse("n_culprit")).isEmpty();
+        assertThat(g.phase()).isEqualTo(GamePhase.CONFRONT);
+        assertThat(g.confrontLines().getLast().text()).isEqualTo("범인의 기회 반론");
+
+        assertThat(g.rebut("k_trace")).isEmpty();
+        assertThat(g.rebuttalIndex()).isEqualTo(1);
+        List<Line> lines = g.confrontLines();
+        assertThat(lines.get(lines.size() - 2).mark()).isEqualTo(Line.Mark.BROKEN);
+        assertThat(lines.getLast().text()).isEqualTo("범인의 수단 반론");
+
+        g.rebut("k_cause");
+        Verdict v = g.rebut("k_motive").orElseThrow();
         assertThat(v.solved()).isTrue();
-        assertThat(v.accusationAttempts()).isEqualTo(1);
+        assertThat(v.presentations()).isEqualTo(3);
+        assertThat(g.confrontLines().getLast().text()).isEqualTo("범인의 최종 자백");
         assertThat(g.phase()).isEqualTo(GamePhase.REVEAL);
     }
 
@@ -335,39 +335,45 @@ class GameTest {
     void 범인을_잘못_지목하면_실패로_끝난다() {
         Game g = collected();
         g.beginAccusation();
-        Verdict v = g.accuse("n_other", proof("k_trace", "k_cause", "k_motive")).orElseThrow();
+        Verdict v = g.accuse("n_other").orElseThrow();
         assertThat(v.ending()).isEqualTo(Verdict.Ending.WRONG_CULPRIT);
         assertThat(v.accusedNpcId()).isEqualTo("n_other");
     }
 
     @Test
-    void 칸이_틀리면_어느_칸인지_알려_주고_다시_낼_수_있다() {
+    void 반론에_엉뚱한_증거를_내밀면_신뢰도가_깎이고_같은_증거는_다시_받지_않는다() {
         Game g = collected();
         g.beginAccusation();
-        assertThat(g.accuse("n_culprit", proof("k_trace", "k_body", "k_motive"))).isEmpty();
-        assertThat(g.lastWrongSlots()).containsExactly(ProofSlot.MEANS);
+        g.accuse("n_culprit");
+        assertThat(g.rebut("k_motive")).isEmpty();
         assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
-        assertThat(g.phase()).isEqualTo(GamePhase.ACCUSE);
-
-        g.cancelAccusation();
-        g.contradict("k_alibi", "k_trace");
-        g.beginAccusation();
-        assertThat(g.lastWrongSlots()).isEmpty();
-        Verdict v = g.accuse("n_culprit", proof("k_confess", "k_cause", "k_motive")).orElseThrow();
-        assertThat(v.solved()).isTrue();
-        assertThat(v.accusationAttempts()).isEqualTo(2);
+        assertThat(g.rebuttalIndex()).isZero();
+        assertThat(g.confrontLines().getLast().mark()).isEqualTo(Line.Mark.MISS);
+        assertThat(g.missedRebuttalEvidence()).containsExactly("k_motive");
+        assertRule(() -> g.rebut("k_motive"), RuleViolation.ALREADY_TRIED);
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
     }
 
     @Test
-    void 추궁은_용의자와_수첩의_단서로만_한다() {
+    void 대결_중_신뢰도를_모두_잃으면_실패() {
         Game g = collected();
         g.beginAccusation();
-        assertRule(() -> g.accuse("i_doc", proof("k_trace", "k_cause", "k_motive")), RuleViolation.NOT_A_SUSPECT);
-        Map<ProofSlot, String> missing = proof("k_trace", "k_cause", null);
-        assertRule(() -> g.accuse("n_culprit", missing), RuleViolation.INCOMPLETE_ACCUSATION);
-        assertRule(() -> g.accuse("n_culprit", proof("k_confess", "k_cause", "k_motive")),
-                RuleViolation.CLUE_NOT_IN_NOTEBOOK);
-        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY);
+        g.accuse("n_culprit");
+        for (String wrong : List.of("k_motive", "k_body", "k_cause", "k_alibi", "k_other")) {
+            g.rebut(wrong);
+        }
+        assertThat(g.verdict().ending()).isEqualTo(Verdict.Ending.CREDIBILITY_LOST);
+    }
+
+    @Test
+    void 추궁은_용의자와_수첩의_단서로만_하고_대결은_되돌릴_수_없다() {
+        Game g = collected();
+        g.beginAccusation();
+        assertRule(() -> g.accuse("i_doc"), RuleViolation.NOT_A_SUSPECT);
+        g.accuse("n_culprit");
+        assertRule(() -> g.rebut("k_confess"), RuleViolation.CLUE_NOT_IN_NOTEBOOK);
+        assertRule(g::cancelAccusation, RuleViolation.WRONG_PHASE);
         assertRule(() -> g.investigate("p_start"), RuleViolation.WRONG_PHASE);
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY);
     }
 }

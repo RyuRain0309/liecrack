@@ -57,7 +57,8 @@ class ScenarioReaderTest {
             assertThat(c.clues()).anyMatch(clue -> clue.source().about() != null);
             assertThat(c.clues()).anyMatch(clue -> !clue.requires().isEmpty());
             assertThat(c.contradictions()).isNotEmpty();
-            assertThat(c.truth().proof().motive()).isNotEmpty();
+            assertThat(c.truth().rebuttals()).isNotEmpty();
+            assertThat(c.truth().confession()).isNotBlank();
         }
     }
 
@@ -127,9 +128,9 @@ class ScenarioReaderTest {
     }
 
     @Test
-    void 입증_칸이_비어_있으면_스키마_위반() {
+    void 반론의_증거가_비어_있으면_스키마_위반() {
         ObjectNode tree = Fixtures.tinyCaseTree();
-        ((ObjectNode) tree.get("truth").get("proof")).set("means", Fixtures.strings());
+        ((ObjectNode) tree.get("truth").get("rebuttals").get(0)).set("evidence", Fixtures.strings());
         assertThat(codes(reader.readCase("t.json", json(tree)).issues())).contains(IssueCode.SCHEMA_VIOLATION);
     }
 

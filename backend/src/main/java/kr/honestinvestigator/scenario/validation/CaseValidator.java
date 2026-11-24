@@ -14,7 +14,7 @@ import kr.honestinvestigator.scenario.model.ClueSource;
 import kr.honestinvestigator.scenario.model.Contradiction;
 import kr.honestinvestigator.scenario.model.GameMap;
 import kr.honestinvestigator.scenario.model.InvestigationPoint;
-import kr.honestinvestigator.scenario.model.ProofSlot;
+import kr.honestinvestigator.scenario.model.Rebuttal;
 import kr.honestinvestigator.scenario.model.Room;
 import kr.honestinvestigator.scenario.model.SourceType;
 import kr.honestinvestigator.scenario.model.Suspect;
@@ -38,7 +38,7 @@ public final class CaseValidator {
         ctx.checkContradictions();
         CaseSolver solver = CaseSolver.solve(ctx.index, ctx.brokenRefs);
         ctx.checkReachability(solver);
-        ctx.checkProof(solver);
+        ctx.checkRebuttals(solver);
         ctx.checkPeople(solver);
         return out.issues();
     }
@@ -241,21 +241,21 @@ public final class CaseValidator {
         }
 
         /** 기회/수단/동기 칸마다 실제로 얻을 수 있는 단서가 하나 이상 있어야 한다. */
-        void checkProof(CaseSolver solver) {
-            for (ProofSlot slot : ProofSlot.values()) {
-                String path = "truth.proof." + slot.name().toLowerCase();
-                List<String> accepted = c.truth().proof().accepted(slot);
+        void checkRebuttals(CaseSolver solver) {
+            List<Rebuttal> rebuttals = c.truth().rebuttals();
+            for (int i = 0; i < rebuttals.size(); i++) {
+                String path = "truth.rebuttals[%d]".formatted(i);
                 boolean any = false;
-                for (String id : accepted) {
+                for (String id : rebuttals.get(i).evidence()) {
                     if (index.clue(id).isEmpty()) {
-                        out.add(IssueCode.CASE_UNKNOWN_CLUE, path, "없는 단서 '%s'".formatted(id));
+                        out.add(IssueCode.CASE_UNKNOWN_CLUE, path + ".evidence", "없는 단서 '%s'".formatted(id));
                     } else {
                         any |= solver.reachable(id);
                     }
                 }
                 if (!any) {
-                    out.add(IssueCode.CASE_PROOF_UNREACHABLE, path,
-                            "%s 칸에 낼 수 있는 단서를 얻을 방법이 없음".formatted(slot.label()));
+                    out.add(IssueCode.CASE_REBUTTAL_UNREACHABLE, path,
+                            "'%s' 반론을 깰 단서를 얻을 방법이 없음".formatted(rebuttals.get(i).label()));
                 }
             }
         }

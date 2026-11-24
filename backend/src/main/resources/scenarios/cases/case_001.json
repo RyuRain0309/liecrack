@@ -223,11 +223,22 @@
       { "time": "23:00", "roomId": "vip_suite", "event": "회장이 잠든 채 깨어나지 못한다." },
       { "time": "23:30", "npcId": "yoon_seojin", "roomId": "vip_suite", "event": "비서가 회장을 발견한다." }
     ],
-    "proof": {
-      "opportunity": ["c1_card_owner", "c1_wifi_trace", "c1_jeong_visit", "c1_jeong_drink", "c1_jaemin_heard"],
-      "means": ["c1_infirmary_visit", "c1_jeong_alone"],
-      "motive": ["c1_sat_call"]
-    },
+    "rebuttals": [
+      { "label": "기회", "claim": "서류만 전해 드리고 바로 나왔다고 하지 않았소. 회장님이 쓰러진 건 그 뒤의 일이오.",
+        "evidence": ["c1_card_owner", "c1_wifi_trace", "c1_jaemin_heard", "c1_jeong_drink"],
+        "reply": "...그래, 잠시 더 머물렀소. 하지만 그게 회장님을 해쳤다는 뜻은 아니지." },
+      { "label": "수단", "claim": "약이라고? 회장님이 잠이 안 와서 직접 드신 건지도 모르지 않소.",
+        "evidence": ["c1_empty_ampoules"],
+        "reply": "...약이 의무실에서 나왔다 칩시다. 그게 나와 무슨 상관이오." },
+      { "label": "수단", "claim": "내가 앰플을 가져갔다는 증거는 없지 않소. 의무실엔 사람이 드나들었소.",
+        "evidence": ["c1_infirmary_visit", "c1_jeong_alone", "c1_doctor_no_medicine"],
+        "reply": "...처치실에 혼자 있었던 건, 맞소." },
+      { "label": "동기", "claim": "30년을 함께한 동업자를, 내가 왜 해치겠소?",
+        "evidence": ["c1_sat_call"],
+        "reply": "...그 통화를, 나도 들었소." }
+    ],
+    "confession": "회장님이 내일 아침 나를 고발하려 했소. 3년 동안 메워 온 구멍이 하루아침에 드러날 판이었지. 술 한 잔이면 조용히 끝날 줄 알았소.",
+    
     "explanation": "정태오 이사는 3년 동안 회사 자금을 빼돌려 왔고, 회장은 21시 15분 위성 통화로 법무팀에 그를 고발할 준비를 지시했다. 정태오는 21시 50분 뱃멀미를 핑계로 의무실을 찾아, 선의가 자리를 비운 사이 진정제 앰플 2개를 챙겼다. 22시 41분 출항일에 받은 예비 카드로 스위트에 들어가 서류를 핑계로 회장과 술을 나눴고, 객실 잔을 하나 더 꺼내 마시는 척하며 회장의 잔에 진정제를 섞었다. 22시 58분 빈손으로 로비를 지나 갑판으로 나가 밤새 벤치에 있었다는 알리바이를 꾸몄다."
   }
 }

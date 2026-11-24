@@ -244,11 +244,22 @@
       { "time": "23:20", "npcId": "ryu_jihwan", "roomId": "infirmary", "event": "체인을 뜯다 다친 손바닥을 의무실에서 치료받는다." },
       { "time": "23:25", "roomId": "engine_room", "event": "순찰 승무원이 계단 아래의 감정사를 발견한다." }
     ],
-    "proof": {
-      "opportunity": ["c2_shift_roster", "c2_ryu_panel_admit", "c2_ryu_lure_admit", "c2_ryu_confess"],
-      "means": ["c2_glove_match", "c2_ryu_confess"],
-      "motive": ["c2_debt_messages"]
-    },
+    "rebuttals": [
+      { "label": "기회", "claim": "감정사가 기관실에 온 건 보안팀 경보 때문 아닙니까? 제가 불러낸 게 아니에요.",
+        "evidence": ["c2_ryu_lure_admit", "c2_chief_night", "c2_ma_voice"],
+        "reply": "...제가 부른 건 맞습니다. 다이아를 한번 보고 싶었을 뿐이에요." },
+      { "label": "수단", "claim": "어두운 계단에서 발을 헛디딘 거겠죠. 누가 밀었다는 증거라도 있습니까?",
+        "evidence": ["c2_cause_of_death"],
+        "reply": "...누가 밀었다 칩시다. 그게 저라는 증거는요?" },
+      { "label": "수단", "claim": "그 손자국이 제 거라는 증거가 있습니까?",
+        "evidence": ["c2_glove_match"],
+        "reply": "...그 장갑은, 제 겁니다." },
+      { "label": "동기", "claim": "다이아요? 제가 그걸 왜 노립니까.",
+        "evidence": ["c2_debt_messages"],
+        "reply": "...빚이요. 그것 말고는 방법이 없었어요." }
+    ],
+    "confession": "정전 2분이면 충분할 줄 알았습니다. 케이스만 뺏으려고 했는데... 그분이 그렇게 떨어질 줄은 몰랐어요.",
+    
     "explanation": "2등 기관사 류지환은 육지 사채업자에게 큰 도박 빚을 지고 있었다. 혼자 기관실 당직을 서던 22시 52분, 기관실 내선으로 보안팀을 사칭해 '화물 금고 경보'를 알리며 감정사를 불러냈다. 22시 58분 3번 주 차단기를 손으로 내려 정전을 일으키고, 어둠 속에서 계단을 내려오던 감정사를 뒤에서 밀친 뒤 케이스 체인을 뜯어 갔다. 2분 뒤 차단기를 올리고 케이스를 구명정 보관함에 숨겼으며, 체인을 뜯다 다친 손은 23시 20분 의무실에서 '배전반에 긁힌 상처'라며 치료받았다."
   }
 }

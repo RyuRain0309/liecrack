@@ -73,7 +73,7 @@ class CaseValidatorTest {
         source(tree, "k_motive").put("pointId", "p_nowhere");
         // 동기 칸에 낼 단서가 사라지므로 입증 불가도 함께 나온다
         assertThat(codes(validate(tree)))
-                .containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_POINT, IssueCode.CASE_PROOF_UNREACHABLE);
+                .containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_POINT, IssueCode.CASE_REBUTTAL_UNREACHABLE);
     }
 
     @Test
@@ -251,11 +251,11 @@ class CaseValidatorTest {
     }
 
     @Test
-    void 입증_칸에_낼_단서를_얻을_수_없으면_오류() {
+    void 반론을_깰_단서를_얻을_수_없으면_오류() {
         ObjectNode tree = tinyCaseTree();
-        ((ObjectNode) tree.get("truth").get("proof")).set("motive", strings("k_ghost"));
+        ((ObjectNode) tree.get("truth").get("rebuttals").get(2)).set("evidence", strings("k_ghost"));
         assertThat(codes(validate(tree)))
-                .containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_CLUE, IssueCode.CASE_PROOF_UNREACHABLE);
+                .containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_CLUE, IssueCode.CASE_REBUTTAL_UNREACHABLE);
     }
 
     @Test

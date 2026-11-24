@@ -20,8 +20,6 @@ public enum RuleViolation {
     /** 그 인물에게 물을 수 없는 주제(용의자와 승무원의 기본 질문이 다르다) */
     WRONG_TOPIC,
     NOT_AN_INVESTIGATOR,
-    /** 최종 추궁에서 칸을 다 채우지 않았다 */
-    INCOMPLETE_ACCUSATION,
     /** 자유 질문을 쓸 수 없다(AI 미연결) */
     AI_UNAVAILABLE,
     /** 게임당 자유 질문 상한을 넘었다 */

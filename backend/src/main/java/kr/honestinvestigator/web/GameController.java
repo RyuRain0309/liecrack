@@ -1,10 +1,7 @@
 package kr.honestinvestigator.web;
 
-import java.util.EnumMap;
-import java.util.Map;
 import kr.honestinvestigator.game.GameService;
 import kr.honestinvestigator.game.view.GameView;
-import kr.honestinvestigator.scenario.model.ProofSlot;
 import kr.honestinvestigator.scenario.model.Topic;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -50,7 +47,10 @@ public class GameController {
     public record NpcRequest(String npcId) {
     }
 
-    public record AccuseRequest(String culpritNpcId, String opportunity, String means, String motive) {
+    public record AccuseRequest(String culpritNpcId) {
+    }
+
+    public record RebutRequest(String evidenceId) {
     }
 
     @PostMapping
@@ -121,12 +121,15 @@ public class GameController {
         return games.act(id, g -> g.cancelAccusation());
     }
 
+    /** 범인 지목. 맞으면 최후의 반론 대결이 시작되고, 틀리면 실패로 끝난다. */
     @PostMapping("/{id}/accuse")
     public GameView accuse(@PathVariable String id, @RequestBody AccuseRequest req) {
-        Map<ProofSlot, String> proof = new EnumMap<>(ProofSlot.class);
-        proof.put(ProofSlot.OPPORTUNITY, req.opportunity());
-        proof.put(ProofSlot.MEANS, req.means());
-        proof.put(ProofSlot.MOTIVE, req.motive());
-        return games.act(id, g -> g.accuse(req.culpritNpcId(), proof));
+        return games.act(id, g -> g.accuse(req.culpritNpcId()));
+    }
+
+    /** 최후의 반론에 증거 내밀기. */
+    @PostMapping("/{id}/rebut")
+    public GameView rebut(@PathVariable String id, @RequestBody RebutRequest req) {
+        return games.act(id, g -> g.rebut(req.evidenceId()));
     }
 }
