@@ -1,14 +1,12 @@
 // 백엔드 GameView / CaseSummary 와 같은 모양 (backend/.../game/view/GameView.java)
 
-export type Phase = 'CASE_INTRO' | 'INVESTIGATE' | 'REPORT' | 'MEETING' | 'FINAL_VOTE' | 'REVEAL'
-export type PointStatus = 'NOT_VISITED' | 'VISITED' | 'NEW_LEAD'
-export type ChallengeState = 'NONE' | 'CONFIRMED' | 'EXPOSED'
-
-export interface JobOption {
-  jobId: string
-  name: string
-  description: string
-}
+export type Phase = 'CASE_INTRO' | 'INVESTIGATE' | 'ACCUSE' | 'REVEAL'
+export type Progress = 'NOT_YET' | 'DONE' | 'NEW_LEAD'
+export type Topic = 'ALIBI' | 'VICTIM' | 'NIGHT'
+export type ClueKind = 'EVIDENCE' | 'TESTIMONY'
+export type Mark = 'NONE' | 'BROKEN' | 'MISS'
+export type ProofSlot = 'OPPORTUNITY' | 'MEANS' | 'MOTIVE'
+export type Ending = 'SOLVED' | 'WRONG_CULPRIT' | 'CREDIBILITY_LOST'
 
 export interface CaseSummary {
   caseId: string
@@ -16,49 +14,34 @@ export interface CaseSummary {
   summary: string
   difficulty: number
   estMinutes: number
-  rounds: number
   mapName: string
-  playerCount: number
-  jobs: JobOption[]
 }
 
 export interface GameView {
   gameId: string
   phase: Phase
-  round: number
-  rounds: number
-  apPerRound: number
   caseInfo: CaseInfo
-  player: PlayerView
+  credibility: number
+  maxCredibility: number
+  aiEnabled: boolean
   plan: PlanView | null
   notebook: Note[]
-  reports: ReportView[]
-  reportCandidates: Note[]
-  challengesLeft: number
+  people: Person[]
   log: LogLine[]
-  voteOptions: VoteOptions | null
+  accusation: AccusationView | null
   reveal: RevealView | null
 }
 
 export interface CaseInfo {
-  caseId: string
   title: string
   intro: string
-  victim: { name: string; description: string; foundAt: string }
-  suspects: { npcId: string; name: string; description: string; roomName: string }[]
-  jobs: { jobId: string; name: string; description: string; bot: boolean }[]
+  mapName: string
+  detectiveName: string
+  detectiveDescription: string
+  victimName: string
+  victimDescription: string
+  victimFoundAt: string
   startRoomName: string
-}
-
-export interface PlayerView {
-  jobId: string
-  jobName: string
-  jobDescription: string
-  ap: number
-  /** 이 직업의 대화 버튼 문구 */
-  interviewLabel: string
-  /** 이 직업이 인물에게 묻는 말 */
-  interviewQuestion: string | null
 }
 
 export interface PlanView {
@@ -77,84 +60,76 @@ export interface PlanRoom {
   w: number
   h: number
   points: PlanPoint[]
-  npcs: PlanNpc[]
+  people: string[]
 }
 
 export interface PlanPoint {
   pointId: string
   name: string
   description: string
-  status: PointStatus
+  progress: Progress
 }
 
-export interface PlanNpc {
-  npcId: string
-  name: string
-  status: PointStatus
-}
-
-/** 플레이어가 직접 찾은 단서 */
 export interface Note {
   clueId: string
+  kind: ClueKind
+  title: string
   text: string
   source: string
-  round: number
-  isPublic: boolean
+  speakerNpcId: string | null
+  /** 모순을 지적할 수 있는 용의자 증언 */
+  statement: boolean
+  broken: boolean
+  /** 이 증언에 내밀었다가 헛짚은 증거 id */
+  missed: string[]
 }
 
-export interface ReportView {
-  round: number
-  jobId: string
-  jobName: string
-  mine: boolean
-  clues: ReportedClue[]
+export interface Person {
+  npcId: string
+  name: string
+  title: string
+  description: string
+  roomId: string
+  roomName: string
+  suspect: boolean
+  specialty: string | null
+  topics: TopicView[]
+  lines: Line[]
 }
 
-export interface ReportedClue {
-  entryId: number
-  clueId: string
-  /** 공유된 내용. 거짓으로 밝혀졌으면 진실 */
+export interface TopicView {
+  topic: Topic
+  label: string
+  progress: Progress
+}
+
+export interface Line {
+  detective: boolean
   text: string
-  source: string
-  state: ChallengeState
-  /** 거짓으로 밝혀진 경우 원래 보고됐던 내용 */
-  retractedText: string | null
-  challengeable: boolean
+  revealed: string[]
+  mark: Mark
 }
 
 export interface LogLine {
-  round: number
   text: string
-  mine: boolean
+  clueIds: string[]
 }
 
-export interface Option {
-  id: string
-  text: string
-}
-
-export interface VoteOptions {
-  suspects: Option[]
-  motives: Option[]
-  methods: Option[]
-  insiderCandidates: Option[]
-}
-
-export interface Verdict {
-  chosen: string
-  answer: string
-  correct: boolean
+export interface AccusationView {
+  suspects: { id: string; name: string }[]
+  slots: { slot: ProofSlot; label: string }[]
+  lastWrongSlots: ProofSlot[]
 }
 
 export interface RevealView {
-  investigatorsWin: boolean
-  bonusCount: number
-  maxBonus: number
-  culprit: Verdict
-  motive: Verdict
-  method: Verdict
-  insider: Verdict
-  lies: { round: number; source: string; claimed: string; truth: string; exposed: boolean }[]
-  timeline: { time: string; place: string | null; event: string }[]
-  solution: { text: string; source: string; knownRound: number | null }[]
+  ending: Ending
+  solved: boolean
+  culpritName: string
+  accusedName: string | null
+  explanation: string
+  timeline: { time: string; roomName: string | null; event: string }[]
+  proof: { label: string; titles: string[] }[]
+  brokenCount: number
+  contradictionCount: number
+  missedLies: { speakerName: string; statementTitle: string; evidenceTitles: string[] }[]
 }

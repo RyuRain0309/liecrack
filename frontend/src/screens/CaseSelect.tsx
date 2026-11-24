@@ -1,21 +1,18 @@
-import { useState } from 'react'
 import type { CaseSummary } from '../types'
 
 interface Props {
   cases: CaseSummary[] | null
   busy: boolean
-  onStart: (caseId: string, jobId: string) => void
+  onStart: (caseId: string) => void
 }
 
 export function CaseSelect({ cases, busy, onStart }: Props) {
-  const [picked, setPicked] = useState<string | null>(null)
-
   return (
     <main className="page narrow">
       <h1>사건 선택</h1>
       <p className="lead">
-        직업 하나를 맡아 조사한다. 나머지 수사관은 봇이 맡고, 그중 한 명은 범인에게 매수된 내부자다. 내부자는 리포트에
-        거짓을 섞는다.
+        배 위에서 일어난 사건을 혼자 맡는다. 승무원들의 도움으로 증거를 모으고, 용의자의 거짓말을 증거로 무너뜨려 범인을
+        입증한다.
       </p>
       {cases === null && <p className="muted">불러오는 중…</p>}
       {cases?.length === 0 && <p className="muted">등록된 사건이 없다.</p>}
@@ -25,27 +22,11 @@ export function CaseSelect({ cases, busy, onStart }: Props) {
             <h2>{c.title}</h2>
             <p>{c.summary}</p>
             <p className="muted small">
-              {c.mapName} · 수사관 {c.playerCount}명 · {c.rounds}라운드 · 약 {c.estMinutes}분 · 난이도 {c.difficulty}/5
+              {c.mapName} · 약 {c.estMinutes}분 · 난이도 {c.difficulty}/5
             </p>
-            {picked === c.caseId ? (
-              <fieldset>
-                <legend>맡을 직업</legend>
-                <ul className="job-pick">
-                  {c.jobs.map((j) => (
-                    <li key={j.jobId}>
-                      <button className="btn" disabled={busy} onClick={() => onStart(c.caseId, j.jobId)}>
-                        {j.name}
-                      </button>
-                      <span className="muted small">{j.description}</span>
-                    </li>
-                  ))}
-                </ul>
-              </fieldset>
-            ) : (
-              <button className="btn primary" onClick={() => setPicked(c.caseId)}>
-                이 사건 고르기
-              </button>
-            )}
+            <button className="btn primary" disabled={busy} onClick={() => onStart(c.caseId)}>
+              이 사건 맡기
+            </button>
           </li>
         ))}
       </ul>

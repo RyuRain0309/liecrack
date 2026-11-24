@@ -1,4 +1,4 @@
-import type { CaseSummary, GameView } from './types'
+import type { CaseSummary, GameView, Topic } from './types'
 
 export class ApiError extends Error {
   readonly code: string
@@ -28,16 +28,19 @@ const game = (id: string, action: string, body?: unknown) =>
 
 export const api = {
   listCases: () => request<CaseSummary[]>('GET', '/cases'),
-  createGame: (caseId: string, jobId: string) => request<GameView>('POST', '/games', { caseId, jobId }),
+  createGame: (caseId: string) => request<GameView>('POST', '/games', { caseId }),
   getGame: (id: string) => request<GameView>('GET', `/games/${id}`),
   start: (id: string) => game(id, 'start'),
   move: (id: string, roomId: string) => game(id, 'move', { roomId }),
   investigate: (id: string, pointId: string) => game(id, 'investigate', { pointId }),
-  talk: (id: string, npcId: string) => game(id, 'talk', { npcId }),
-  endTurn: (id: string) => game(id, 'end-turn'),
-  report: (id: string, clueIds: string[]) => game(id, 'report', { clueIds }),
-  challenge: (id: string, entryId: number) => game(id, 'challenge', { entryId }),
-  proceed: (id: string) => game(id, 'proceed'),
-  accuse: (id: string, culpritNpcId: string, motiveId: string, methodId: string, insiderJobId: string) =>
-    game(id, 'accuse', { culpritNpcId, motiveId, methodId, insiderJobId }),
+  ask: (id: string, npcId: string, topic: Topic) => game(id, 'ask', { npcId, topic }),
+  askAbout: (id: string, npcId: string, clueId: string) => game(id, 'ask-about', { npcId, clueId }),
+  analyze: (id: string, npcId: string, clueId: string) => game(id, 'analyze', { npcId, clueId }),
+  chat: (id: string, npcId: string, message: string) => game(id, 'chat', { npcId, message }),
+  contradict: (id: string, statementId: string, evidenceId: string) =>
+    game(id, 'contradict', { statementId, evidenceId }),
+  beginAccusation: (id: string) => game(id, 'accusation/begin'),
+  cancelAccusation: (id: string) => game(id, 'accusation/cancel'),
+  accuse: (id: string, culpritNpcId: string, opportunity: string, means: string, motive: string) =>
+    game(id, 'accuse', { culpritNpcId, opportunity, means, motive }),
 }

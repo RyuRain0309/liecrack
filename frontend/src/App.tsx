@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from './api'
+import { Credibility } from './components/Credibility'
+import { Accuse } from './screens/Accuse'
 import { CaseSelect } from './screens/CaseSelect'
-import { FinalVote } from './screens/FinalVote'
 import { Intro } from './screens/Intro'
 import { Investigate } from './screens/Investigate'
-import { Meeting } from './screens/Meeting'
-import { ReportScreen } from './screens/ReportScreen'
 import { Reveal } from './screens/Reveal'
 import type { CaseSummary, GameView } from './types'
 
@@ -69,18 +68,20 @@ function App() {
 
   // 단계가 바뀌면 새 화면을 맨 위부터 보여 준다
   const phase = view?.phase
-  const round = view?.round
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [phase, round])
+  }, [phase])
 
-  async function run(action: () => Promise<GameView>) {
+  /** @returns 성공했는지(실패하면 오류 줄을 띄운다) */
+  async function run(action: () => Promise<GameView>): Promise<boolean> {
     setBusy(true)
     setError(null)
     try {
       setView(await action())
+      return true
     } catch (e) {
       setError(errorText(e))
+      return false
     } finally {
       setBusy(false)
     }
@@ -103,7 +104,7 @@ function App() {
     return (
       <>
         {errorLine}
-        <CaseSelect cases={cases} busy={busy} onStart={(caseId, jobId) => run(() => api.createGame(caseId, jobId))} />
+        <CaseSelect cases={cases} busy={busy} onStart={(caseId) => run(() => api.createGame(caseId))} />
       </>
     )
   }
@@ -117,42 +118,26 @@ function App() {
     case 'INVESTIGATE':
       screen = (
         <Investigate
-          key={view.round}
           view={view}
           busy={busy}
           onMove={(roomId) => run(() => api.move(id, roomId))}
           onInvestigate={(pointId) => run(() => api.investigate(id, pointId))}
-          onTalk={(npcId) => run(() => api.talk(id, npcId))}
-          onEndTurn={() => run(() => api.endTurn(id))}
+          onAsk={(npcId, topic) => run(() => api.ask(id, npcId, topic))}
+          onAskAbout={(npcId, clueId) => run(() => api.askAbout(id, npcId, clueId))}
+          onChat={(npcId, message) => run(() => api.chat(id, npcId, message))}
+          onContradict={(statementId, evidenceId) => run(() => api.contradict(id, statementId, evidenceId))}
+          onAnalyze={(npcId, clueId) => run(() => api.analyze(id, npcId, clueId))}
+          onAccuse={() => run(() => api.beginAccusation(id))}
         />
       )
       break
-    case 'REPORT':
+    case 'ACCUSE':
       screen = (
-        <ReportScreen
-          key={view.round}
+        <Accuse
           view={view}
           busy={busy}
-          onSubmit={(clueIds) => run(() => api.report(id, clueIds))}
-        />
-      )
-      break
-    case 'MEETING':
-      screen = (
-        <Meeting
-          view={view}
-          busy={busy}
-          onChallenge={(entryId) => run(() => api.challenge(id, entryId))}
-          onProceed={() => run(() => api.proceed(id))}
-        />
-      )
-      break
-    case 'FINAL_VOTE':
-      screen = (
-        <FinalVote
-          view={view}
-          busy={busy}
-          onAccuse={(c, m, x, ins) => run(() => api.accuse(id, c, m, x, ins))}
+          onAccuse={(c, o, m, x) => run(() => api.accuse(id, c, o, m, x))}
+          onCancel={() => run(() => api.cancelAccusation(id))}
         />
       )
       break
@@ -164,9 +149,8 @@ function App() {
   return (
     <>
       <div className="topbar">
-        <span>
-          {view.caseInfo.title} · {view.player.jobName}
-        </span>
+        <span>{view.caseInfo.title}</span>
+        {view.phase !== 'REVEAL' && <Credibility value={view.credibility} max={view.maxCredibility} />}
         <button className="link" onClick={newGame}>
           다른 사건
         </button>

@@ -12,5 +12,7 @@ function pick(word: string, withBatchim: string, without: string): string {
 }
 
 export const iGa = (w: string) => pick(w, '이', '가')
-export const eunNeun = (w: string) => pick(w, '은', '는')
+export const eulReul = (w: string) => pick(w, '을', '를')
+export const gwaWa = (w: string) => pick(w, '과', '와')
+export const ida = (w: string) => pick(w, '이다', '다')
 export const ieotda = (w: string) => pick(w, '이었다', '였다')
