@@ -139,6 +139,7 @@ public record GameView(
             boolean solved,
             String culpritName,
             String accusedName,
+            String confession,
             String explanation,
             List<TimelineView> timeline,
             List<RebuttalView> rebuttals,

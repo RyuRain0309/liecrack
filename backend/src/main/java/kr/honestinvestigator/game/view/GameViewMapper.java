@@ -163,7 +163,7 @@ public final class GameViewMapper {
         Map<String, Person> people = g.people();
         String accused = v.accusedNpcId() == null ? null : people.get(v.accusedNpcId()).name();
         return new RevealView(v.ending(), v.solved(), people.get(c.truth().culpritNpcId()).name(), accused,
-                c.truth().explanation(), timeline, rebuttals, g.brokenContradictions().size(),
+                v.solved() ? c.truth().confession() : null, c.truth().explanation(), timeline, rebuttals, g.brokenContradictions().size(),
                 c.contradictions().size(), missed);
     }
 

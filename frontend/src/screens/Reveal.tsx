@@ -24,6 +24,13 @@ export function Reveal({ view, onNewGame }: Props) {
         짚어 낸 모순 {r.brokenCount}/{r.contradictionCount}.
       </p>
 
+      {r.confession && (
+        <section>
+          <h2>{r.culpritName}의 자백</h2>
+          <p className="log-text">{r.confession}</p>
+        </section>
+      )}
+
       <section>
         <h2>진상</h2>
         <p>{r.explanation}</p>

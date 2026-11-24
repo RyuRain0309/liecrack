@@ -139,6 +139,8 @@ export interface RevealView {
   solved: boolean
   culpritName: string
   accusedName: string | null
+  /** 해결했을 때 범인의 자백 */
+  confession: string | null
   explanation: string
   timeline: { time: string; roomName: string | null; event: string }[]
   rebuttals: { label: string; claim: string; titles: string[] }[]

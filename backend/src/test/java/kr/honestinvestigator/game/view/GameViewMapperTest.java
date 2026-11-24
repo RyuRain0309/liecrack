@@ -159,6 +159,7 @@ class GameViewMapperTest {
         assertThat(r.ending()).isEqualTo(Verdict.Ending.SOLVED);
         assertThat(r.culpritName()).isEqualTo("범인");
         assertThat(r.explanation()).isEqualTo("진상 설명 본문");
+        assertThat(r.confession()).isEqualTo("범인의 최종 자백");
         assertThat(r.timeline()).hasSize(1);
         assertThat(r.timeline().getFirst().roomName()).isEqualTo("중간");
         assertThat(r.rebuttals().get(0).claim()).isEqualTo("범인의 기회 반론");
