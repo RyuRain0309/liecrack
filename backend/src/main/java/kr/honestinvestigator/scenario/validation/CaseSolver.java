@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import kr.honestinvestigator.scenario.model.CaseIndex;
 import kr.honestinvestigator.scenario.model.Clue;
@@ -27,6 +28,8 @@ public final class CaseSolver {
 
     private final CaseIndex index;
     private final Set<String> known = new LinkedHashSet<>();
+    /** 단서를 얻을 수 있는 가장 이른 단계(처음부터 얻을 수 있으면 1). */
+    private final Map<String, Integer> depth = new HashMap<>();
     private final Set<String> broken = new LinkedHashSet<>();
     private final Set<String> cyclic = new LinkedHashSet<>();
     private final Set<String> blocked;
@@ -66,26 +69,39 @@ public final class CaseSolver {
         return Collections.unmodifiableSet(cyclic);
     }
 
+    /** 단계별로 넓혀 간다: 한 단계에서는 이전 단계까지 얻은 것만으로 얻을 수 있는 것을 모두 얻는다. */
     private void solve() {
-        boolean changed = true;
-        while (changed) {
-            changed = false;
+        for (int step = 1; ; step++) {
+            List<String> clues = new ArrayList<>();
             for (Clue c : index.clues().values()) {
                 if (!known.contains(c.clueId()) && !blocked.contains(c.clueId())
                         && known.containsAll(c.requires()) && available(c.source())) {
-                    known.add(c.clueId());
-                    changed = true;
+                    clues.add(c.clueId());
                 }
             }
+            List<String> contradictions = new ArrayList<>();
             for (Contradiction x : index.caseFile().contradictions()) {
                 if (!broken.contains(x.contradictionId()) && !blocked.contains(x.contradictionId())
                         && known.contains(x.statementId())
                         && x.evidence().stream().anyMatch(known::contains)) {
-                    broken.add(x.contradictionId());
-                    changed = true;
+                    contradictions.add(x.contradictionId());
                 }
             }
+            if (clues.isEmpty() && contradictions.isEmpty()) {
+                return;
+            }
+            for (String id : clues) {
+                known.add(id);
+                depth.put(id, step);
+            }
+            broken.addAll(contradictions);
         }
+    }
+
+    /** 이 단서를 얻을 수 있는 가장 이른 단계. 얻을 수 없으면 empty. 결정적 증거가 늦게 나오는지 재는 데 쓴다. */
+    public OptionalInt depth(String clueId) {
+        Integer d = depth.get(clueId);
+        return d == null ? OptionalInt.empty() : OptionalInt.of(d);
     }
 
     private boolean available(ClueSource s) {
