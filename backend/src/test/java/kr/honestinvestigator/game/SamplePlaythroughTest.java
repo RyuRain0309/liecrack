@@ -22,12 +22,12 @@ import org.junit.jupiter.params.provider.ValueSource;
  * 플레이어는 모든 곳을 조사하고, 모두에게 모든 것을 묻고, 수사관에게 모든 단서를 감정 의뢰한다.
  * 모순은 정답 조합만 내민다(사건 데이터를 아는 풀이기). 신뢰도를 잃지 않고 해결해야 한다.
  */
-class SamplePlaythroughTest {
+public class SamplePlaythroughTest {
 
     private static final ScenarioCatalog CATALOG = ScenarioRegistry.load("classpath*:scenarios");
 
     /** 각 행동 뒤에 호출된다(화면 데이터 유출 검사 등을 끼워 넣는 자리). */
-    static Game solve(String caseId, Consumer<Game> afterEachAction) {
+    public static Game solve(String caseId, Consumer<Game> afterEachAction) {
         CaseFile c = CATALOG.cases().get(caseId);
         Game g = new Game("play-" + caseId, c, CATALOG.maps().get(c.mapId()));
         g.start();

@@ -283,7 +283,9 @@ public final class Game {
             if (id == null || id.isBlank()) {
                 throw new GameRuleException(RuleViolation.INCOMPLETE_ACCUSATION, slot.label() + " 칸이 비었다");
             }
-            inNotebook(id);
+        }
+        for (ProofSlot slot : ProofSlot.values()) {
+            inNotebook(evidence.get(slot));
         }
         accusationAttempts++;
         if (!culpritNpcId.equals(caseFile.truth().culpritNpcId())) {

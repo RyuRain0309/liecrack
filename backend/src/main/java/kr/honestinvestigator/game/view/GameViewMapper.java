@@ -1,0 +1,188 @@
+package kr.honestinvestigator.game.view;
+
+import static kr.honestinvestigator.game.Josa.iGa;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import kr.honestinvestigator.game.Game;
+import kr.honestinvestigator.game.GamePhase;
+import kr.honestinvestigator.game.Line;
+import kr.honestinvestigator.game.LogEntry;
+import kr.honestinvestigator.game.Person;
+import kr.honestinvestigator.game.Verdict;
+import kr.honestinvestigator.game.view.GameView.AccusationView;
+import kr.honestinvestigator.game.view.GameView.CaseInfo;
+import kr.honestinvestigator.game.view.GameView.LineView;
+import kr.honestinvestigator.game.view.GameView.LogView;
+import kr.honestinvestigator.game.view.GameView.MissedLie;
+import kr.honestinvestigator.game.view.GameView.NoteView;
+import kr.honestinvestigator.game.view.GameView.Option;
+import kr.honestinvestigator.game.view.GameView.PersonView;
+import kr.honestinvestigator.game.view.GameView.PlanPoint;
+import kr.honestinvestigator.game.view.GameView.PlanRoom;
+import kr.honestinvestigator.game.view.GameView.PlanView;
+import kr.honestinvestigator.game.view.GameView.ProofView;
+import kr.honestinvestigator.game.view.GameView.RevealView;
+import kr.honestinvestigator.game.view.GameView.SlotView;
+import kr.honestinvestigator.game.view.GameView.TimelineView;
+import kr.honestinvestigator.game.view.GameView.TopicView;
+import kr.honestinvestigator.scenario.model.CaseFile;
+import kr.honestinvestigator.scenario.model.CaseIndex;
+import kr.honestinvestigator.scenario.model.Clue;
+import kr.honestinvestigator.scenario.model.ClueSource;
+import kr.honestinvestigator.scenario.model.Contradiction;
+import kr.honestinvestigator.scenario.model.InvestigationPoint;
+import kr.honestinvestigator.scenario.model.ProofSlot;
+import kr.honestinvestigator.scenario.model.Room;
+import kr.honestinvestigator.scenario.model.Topic;
+
+/** {@link Game} → {@link GameView}. 호출하는 쪽이 게임 잠금을 잡고 부른다. Spring 의존 없음. */
+public final class GameViewMapper {
+
+    public GameView toView(Game g, boolean aiEnabled) {
+        GamePhase phase = g.phase();
+        return new GameView(
+                g.gameId(),
+                phase,
+                caseInfo(g),
+                g.credibility(),
+                Game.MAX_CREDIBILITY,
+                aiEnabled,
+                phase == GamePhase.INVESTIGATE ? plan(g) : null,
+                notebook(g),
+                people(g),
+                g.log().stream().map(GameViewMapper::log).toList(),
+                phase == GamePhase.ACCUSE ? accusation(g) : null,
+                phase == GamePhase.REVEAL ? reveal(g) : null);
+    }
+
+    private CaseInfo caseInfo(Game g) {
+        CaseFile c = g.caseFile();
+        String foundAt = pointLabel(g, c.victim().foundAtPointId());
+        return new CaseInfo(c.meta().title(), c.intro(), g.map().name(), g.map().detective().name(),
+                g.map().detective().description(), c.victim().name(), c.victim().description(), foundAt,
+                roomName(g, g.map().startRoomId()));
+    }
+
+    private PlanView plan(Game g) {
+        List<PlanRoom> rooms = new ArrayList<>();
+        for (Room r : g.map().rooms()) {
+            List<PlanPoint> points = r.investigationPoints().stream()
+                    .map(p -> new PlanPoint(p.pointId(), p.name(), p.description(), g.pointProgress(p.pointId())))
+                    .toList();
+            List<String> people = g.people().values().stream()
+                    .filter(p -> p.roomId().equals(r.roomId()))
+                    .map(Person::npcId)
+                    .toList();
+            var l = r.layout();
+            rooms.add(new PlanRoom(r.roomId(), r.name(), r.description(), l.x(), l.y(), l.w(), l.h(), points, people));
+        }
+        return new PlanView(g.map().cols(), g.map().rows(), g.roomId(), rooms);
+    }
+
+    private List<NoteView> notebook(Game g) {
+        CaseIndex index = g.index();
+        List<NoteView> notes = new ArrayList<>();
+        for (String id : g.notebook()) {
+            Clue c = index.clue(id).orElseThrow();
+            String speaker = index.speaker(id).orElse(null);
+            boolean statement = c.isTestimony() && speaker != null && g.people().get(speaker).suspect();
+            notes.add(new NoteView(id, c.kind(), c.title(), c.text(), source(g, c), speaker, statement,
+                    statement && g.isBroken(id), List.copyOf(g.missedEvidence(id))));
+        }
+        return notes;
+    }
+
+    private String source(Game g, Clue c) {
+        ClueSource s = c.source();
+        return switch (s.type()) {
+            case POINT -> pointLabel(g, s.pointId());
+            case TALK -> who(g, s.npcId()) + "의 말";
+            case ANALYSIS -> who(g, s.npcId()) + "의 감정";
+            case BREAK -> g.index().speaker(c.clueId()).map(id -> iGa(who(g, id)) + " 털어놓음").orElse("자백");
+        };
+    }
+
+    /** 수사관은 이름 뒤에 직책을 붙인다. 예: 문소영(선의) */
+    private static String who(Game g, String npcId) {
+        Person p = g.people().get(npcId);
+        return p.suspect() ? p.name() : "%s(%s)".formatted(p.name(), p.title());
+    }
+
+    private List<PersonView> people(Game g) {
+        List<PersonView> out = new ArrayList<>();
+        for (Person p : g.people().values()) {
+            List<TopicView> topics = new ArrayList<>();
+            for (Topic t : Topic.values()) {
+                topics.add(new TopicView(t, t.label(), g.topicProgress(p.npcId(), t)));
+            }
+            List<LineView> lines = g.conversation(p.npcId()).stream().map(GameViewMapper::line).toList();
+            out.add(new PersonView(p.npcId(), p.name(), p.title(), p.description(), p.roomId(),
+                    roomName(g, p.roomId()), p.suspect(), p.specialty(), topics, lines));
+        }
+        return out;
+    }
+
+    private AccusationView accusation(Game g) {
+        List<Option> suspects = g.people().values().stream()
+                .filter(Person::suspect)
+                .map(p -> new Option(p.npcId(), p.name()))
+                .toList();
+        List<SlotView> slots = List.of(ProofSlot.values()).stream()
+                .map(s -> new SlotView(s, s.label()))
+                .toList();
+        return new AccusationView(suspects, slots, g.lastWrongSlots());
+    }
+
+    private RevealView reveal(Game g) {
+        CaseFile c = g.caseFile();
+        CaseIndex index = g.index();
+        Verdict v = g.verdict();
+        List<TimelineView> timeline = c.truth().timeline().stream()
+                .map(e -> new TimelineView(e.time(), e.roomId() == null ? null : roomName(g, e.roomId()), e.event()))
+                .toList();
+        List<ProofView> proof = new ArrayList<>();
+        for (ProofSlot slot : ProofSlot.values()) {
+            proof.add(new ProofView(slot.label(), c.truth().proof().accepted(slot).stream()
+                    .map(id -> index.clue(id).orElseThrow().title()).toList()));
+        }
+        List<MissedLie> missed = new ArrayList<>();
+        for (Contradiction x : c.contradictions()) {
+            if (!g.brokenContradictions().contains(x.contradictionId())) {
+                String speaker = index.speaker(x.statementId()).map(id -> g.people().get(id).name()).orElse("");
+                missed.add(new MissedLie(speaker, index.clue(x.statementId()).orElseThrow().title(),
+                        x.evidence().stream().map(id -> index.clue(id).orElseThrow().title()).toList()));
+            }
+        }
+        Map<String, Person> people = g.people();
+        String accused = v.accusedNpcId() == null ? null : people.get(v.accusedNpcId()).name();
+        return new RevealView(v.ending(), v.solved(), people.get(c.truth().culpritNpcId()).name(), accused,
+                c.truth().explanation(), timeline, proof, g.brokenContradictions().size(),
+                c.contradictions().size(), missed);
+    }
+
+    private static String pointLabel(Game g, String pointId) {
+        for (Room r : g.map().rooms()) {
+            for (InvestigationPoint p : r.investigationPoints()) {
+                if (p.pointId().equals(pointId)) {
+                    return r.name() + " · " + p.name();
+                }
+            }
+        }
+        return pointId;
+    }
+
+    private static String roomName(Game g, String roomId) {
+        return g.map().rooms().stream().filter(r -> r.roomId().equals(roomId)).findFirst()
+                .map(Room::name).orElse(roomId);
+    }
+
+    private static LineView line(Line l) {
+        return new LineView(l.detective(), l.text(), l.revealed(), l.mark());
+    }
+
+    private static LogView log(LogEntry e) {
+        return new LogView(e.text(), e.clueIds());
+    }
+}

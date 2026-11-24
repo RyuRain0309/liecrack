@@ -3,7 +3,6 @@ package kr.honestinvestigator.game;
 /** 규칙 위반 코드. API 오류 응답의 code로 나간다. */
 public enum RuleViolation {
     WRONG_PHASE,
-    UNKNOWN_CASE,
     UNKNOWN_ROOM,
     UNKNOWN_POINT,
     UNKNOWN_NPC,
