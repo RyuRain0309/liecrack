@@ -179,7 +179,7 @@ id는 모두 영문 소문자 snake_case (`^[a-z][a-z0-9_]*$`), 텍스트는 한
 | `victim` | `name`, `description`, `foundAtPointId`(맵의 조사 지점) |
 | `suspects[]` | `{npcId, name, description, roomId, persona, deflect, retort}`. `persona`에 범인 여부나 숨기는 사실을 쓰지 않는다. `retort`는 엉뚱한 증거로 몰아붙였을 때 받아치는 대사 |
 | `clues[]` | 아래 참고 |
-| `contradictions[]` | `{contradictionId, statementId, evidence[], reaction}`: 용의자 증언과 그것을 깨는 증거(하나라도 내밀면 깨짐), 깨졌을 때 반응 대사 |
+| `contradictions[]` | `{contradictionId, statementId, evidence[], reaction, clears?}`: 용의자 증언과 그것을 깨는 증거(하나라도 내밀면 깨짐), 깨졌을 때 반응 대사. `clears: true`면 깨는 순간 그 용의자의 혐의가 풀린다(함정 용의자용) |
 | `truth` | `culpritNpcId`, `timeline[]`(`time` HH:MM, `npcId`/`roomId` 선택, `event`), `proof`(`opportunity`/`means`/`motive` 칸마다 받아 주는 단서 id), `explanation` |
 
 **단서 (`clues[]`)**
@@ -205,7 +205,8 @@ id는 모두 영문 소문자 snake_case (`^[a-z][a-z0-9_]*$`), 텍스트는 한
 (case_001: 열린 금고를 보여 주면 윤서진이 "손댄 적 없다" → 객실 매니저가 본 봉투로 반박).
 거짓 증언마다 모순을 하나 두고, 그 증언을 깨는 증거를 둘 이상 준비하면 막힐 일이 줄어든다.
 자백도 증언이므로 다시 모순을 걸어 "겹겹이 자백"을 만들 수 있다(case_001의 정태오: 벤치 → 로비 → 서류만 전했다 → 함께 술잔을 들었다).
-레드헤링 인물에게도 거짓말과 모순을 주고, 깨면 무고가 드러나게 한다(case_001의 비서 현금, 조카의 전화).
+레드헤링 인물에게도 거짓말과 모순을 주고, 깨면 무고가 드러나게 한다(`clears: true`, case_001의 비서 현금, 조카의 전화).
+자백이 막다른 길이 되지 않게, 자백마다 다음으로 이어지는 것을 둔다: 자백을 `requires`로 여는 조사 지점, 다른 거짓말을 깨는 증거가 되는 새 증언 등.
 
 ```
 case_002 예시
@@ -244,6 +245,7 @@ ERROR가 있으면 기동 실패, WARNING은 로그만 남긴다. 코드는 `Iss
 | `CASE_CONTRADICTION_NOT_SUSPECT_TESTIMONY` | ERROR | 모순 대상이 용의자의 증언이 아님 |
 | `CASE_CONTRADICTION_SELF_EVIDENCE` | ERROR | 모순의 증거에 대상 증언 자신이 있음 |
 | `CASE_CONTRADICTION_DUPLICATE_TARGET` | ERROR | 같은 증언에 모순이 둘 이상 |
+| `CASE_CULPRIT_CLEARED` | ERROR | 범인의 모순에 `clears`가 붙어 있음 |
 | `CASE_UNLOCK_CYCLE` | ERROR | requires/about/input/증언 의존이 순환 |
 | `CASE_CLUE_UNREACHABLE` | ERROR | 어떤 순서로도 얻을 수 없는 단서 |
 | `CASE_CONTRADICTION_UNREACHABLE` | ERROR | 증언이나 증거를 얻을 수 없어 깰 수 없는 모순 |

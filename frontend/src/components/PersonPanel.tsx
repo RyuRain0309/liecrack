@@ -54,7 +54,7 @@ export function PersonPanel(props: Props) {
     <>
       <h2>{person.name}</h2>
       <p className="muted small">
-        {person.title} · {person.roomName}
+        {person.cleared ? '혐의 풀림' : person.title} · {person.roomName}
       </p>
       <p>{person.description}</p>
       {person.specialty && <p className="small">감정 분야: {person.specialty}</p>}

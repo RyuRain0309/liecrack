@@ -49,7 +49,10 @@ export function Accuse({ view, busy, onAccuse, onCancel }: Props) {
               disabled={busy}
               onChange={() => setCulprit(s.id)}
             />
-            <span>{s.name}</span>
+            <span className={s.cleared ? 'muted' : undefined}>
+              {s.name}
+              {s.cleared && ' · 혐의 풀림'}
+            </span>
           </label>
         ))}
       </fieldset>

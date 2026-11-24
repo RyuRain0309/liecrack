@@ -98,7 +98,8 @@ export function Investigate(props: Props) {
                               aria-pressed={selected?.kind === 'person' && selected.id === id}
                               onClick={() => setSelected({ kind: 'person', id })}
                             >
-                              <span className="muted">{p.suspect ? '용의자' : p.title}</span> {p.name}
+                              <span className="muted">{p.suspect ? (p.cleared ? '혐의 풀림' : '용의자') : p.title}</span>{' '}
+                              {p.name}
                             </button>
                           </li>
                         )

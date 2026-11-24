@@ -94,6 +94,8 @@ export interface Person {
   roomName: string
   suspect: boolean
   specialty: string | null
+  /** 함정 용의자의 거짓말을 깨서 혐의가 풀렸는지 */
+  cleared: boolean
   topics: TopicView[]
   lines: Line[]
 }
@@ -117,7 +119,7 @@ export interface LogLine {
 }
 
 export interface AccusationView {
-  suspects: { id: string; name: string }[]
+  suspects: { id: string; name: string; cleared: boolean }[]
   slots: { slot: ProofSlot; label: string }[]
   lastWrongSlots: ProofSlot[]
 }
