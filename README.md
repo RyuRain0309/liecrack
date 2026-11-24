@@ -72,7 +72,8 @@ cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
 1. 사건을 고르고 소개(피해자, 용의자, 함께 조사하는 승무원과 각자의 감정 분야)를 읽는다.
 2. **조사 화면**은 배 평면도다. 지점이나 사람을 누르면 오른쪽(좁은 화면에서는 아래)에 자세한 내용과 할 수 있는 일이 나온다.
    이동·조사·질문에는 제한이 없고, 행동하면 그곳까지 걸어간다.
-3. **묻기:** 누구에게나 알리바이 / 피해자와의 관계 / 오늘 밤 본 것을 물을 수 있고, 수첩의 단서를 보여 주며 물을 수도 있다.
+3. **묻기:** 용의자에게는 알리바이 / 피해자와의 관계 / 오늘 밤 본 것, 승무원에게는 근무 중 본 것 / 승객들 이야기를 묻는다.
+   누구에게나 수첩의 단서를 보여 주며 물을 수 있다. 막히면 승무원에게 **조언**을 구한다(무료, 다음에 볼 사람·장소만 짚어 준다).
    AI가 연결돼 있으면 문장으로 직접 묻는다. 대화 중 털어놓은 내용은 수첩에 기록되고, 수첩에 있는 것만 증거가 된다.
 4. **감정 의뢰:** 승무원에게 단서를 건네면 분야에 맞을 때 분석 결과가 새 단서가 된다(시신 → 선의, 통신 기록 → 통신사 등). 분야가 아니면 거절할 뿐 벌점은 없다.
 5. **모순 지적:** 용의자의 증언 하나와 맞지 않는 증거 하나를 고른다. 맞으면 숨기던 것을 털어놓고(그 말도 다시 깰 수 있다),
@@ -95,7 +96,8 @@ cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
 | POST | `/api/games/{id}/start` | |
 | POST | `/api/games/{id}/move` | `{roomId}` |
 | POST | `/api/games/{id}/investigate` | `{pointId}` |
-| POST | `/api/games/{id}/ask` | `{npcId, topic}` — `ALIBI` / `VICTIM` / `NIGHT` |
+| POST | `/api/games/{id}/ask` | `{npcId, topic}` — 용의자 `ALIBI`/`VICTIM`/`NIGHT`, 승무원 `DUTY`/`PASSENGERS`. 맞지 않으면 `WRONG_TOPIC` |
+| POST | `/api/games/{id}/advise` | `{npcId}` — 승무원에게 조언 구하기(무료) |
 | POST | `/api/games/{id}/ask-about` | `{npcId, clueId}` — 수첩의 단서를 보여 주며 묻기 |
 | POST | `/api/games/{id}/analyze` | `{npcId, clueId}` — 승무원에게 감정 의뢰 |
 | POST | `/api/games/{id}/chat` | `{npcId, message}` — 자유 질문(AI). 키가 없으면 `AI_UNAVAILABLE`, AI 오류는 `AI_ERROR` |
@@ -114,7 +116,7 @@ cd backend && ./gradlew test
 |---|---|
 | `SamplePlaythroughTest` | 샘플 두 사건을 엔진의 공개 행동만으로 끝까지 푼다(모든 곳 조사, 모두에게 모든 질문, 모든 감정, 정답 모순만 지적). 신뢰도를 잃지 않고 해결, 모든 단서·모순에 닿음 |
 | `PlaythroughLeakTest` | 위 풀이 중 **매 행동 뒤** 화면 데이터 유출 검사(`LeakCheck`: 진상·입증 정답, 얻지 않은 단서의 id·본문, 깨지 않은 모순의 반응, 인물 말투 설정, 하지 않은 반박 대사) |
-| `GameTest` | 이동 경로, 조사·연계 단서, 주제/단서 질문, 감정(분야 밖 거절), 모순 정답/헛짚음/중복 거절, 신뢰도 0 실패, 추궁(오지목 실패, 틀린 칸 재도전, 해결) |
+| `GameTest` | 이동 경로, 조사·연계 단서, 주제/단서 질문(용의자·승무원 주제 구분), 조언(단계별 힌트, 정답 미노출), 감정(분야 밖 거절), 모순 정답/헛짚음/중복 거절, 신뢰도 0 실패, 추궁(오지목 실패, 틀린 칸 재도전, 해결) |
 | `GameChatTest`, `GameServiceChatTest` | 자유 질문: 후보 밖 id 무시, 길이·횟수 제한, AI 실패 시 횟수 차감 없음, 키 없을 때 거절(가짜 AI 사용) |
 | `PromptBuilderTest` | **프롬프트 유출 검사**: 범인의 프롬프트에 진상·타임라인·잠긴 자백·다른 인물 단서가 없음, 털어놓을 후보 = 버튼 질문으로 얻을 수 있는 것, 메시지 교대 규칙 |
 | `ClaudeVoiceTest`, `AiConfigTest` | 응답 형식(말할 항목 → 대사 → 실제로 말한 항목 순서), 두 목록을 합친 기록, 응답 해석(코드 펜스·앞뒤 글 허용), 키에 따른 연결처 선택(BAZE 우선). 실제 API는 부르지 않음 |
@@ -179,7 +181,7 @@ id는 모두 영문 소문자 snake_case (`^[a-z][a-z0-9_]*$`), 텍스트는 한
 | `source.type` | 필드 | 얻는 때 |
 |---|---|---|
 | `POINT` | `pointId` | 그 지점을 조사할 때 |
-| `TALK` | `npcId` + `topic`(`ALIBI`/`VICTIM`/`NIGHT`) | 그 인물에게 그 주제를 물을 때 |
+| `TALK` | `npcId` + `topic` | 그 인물에게 그 주제를 물을 때. 용의자 `ALIBI`/`VICTIM`/`NIGHT`, 승무원 `DUTY`(근무 중 본 것)/`PASSENGERS`(승객들 이야기) |
 | `TALK` | `npcId` + `about`(단서 id) | 그 단서를 보여 주며 물을 때 |
 | `ANALYSIS` | `npcId`(승무원) + `input`(단서 id) | 그 단서를 감정 의뢰할 때 |
 | `BREAK` | `contradictionId` | 그 모순을 깰 때 바로(`requires`를 둘 수 없음). 화자는 깨진 증언의 주인 |
@@ -223,6 +225,7 @@ ERROR가 있으면 기동 실패, WARNING은 로그만 남긴다. 코드는 `Iss
 | `CASE_DUPLICATE_ID` | ERROR | clue/npc/contradiction id 중복, 용의자 id가 승무원 id와 겹침 |
 | `CASE_UNKNOWN_POINT` / `_NPC` / `_ROOM` / `_CLUE` / `_CONTRADICTION` | ERROR | 없는 지점/인물/방/단서/모순 참조(범인은 용의자여야 함) |
 | `CASE_ANALYST_NOT_INVESTIGATOR` | ERROR | 감정 담당이 승무원이 아님 |
+| `CASE_TOPIC_NOT_FOR_NPC` | ERROR | 그 인물에게 물을 수 없는 주제(용의자에게 `DUTY`, 승무원에게 `ALIBI` 등) |
 | `CASE_BREAK_CLUE_REQUIRES` | ERROR | BREAK 단서에 `requires`가 있음 |
 | `CASE_CONTRADICTION_NOT_SUSPECT_TESTIMONY` | ERROR | 모순 대상이 용의자의 증언이 아님 |
 | `CASE_CONTRADICTION_SELF_EVIDENCE` | ERROR | 모순의 증거에 대상 증언 자신이 있음 |

@@ -2,7 +2,8 @@
 
 export type Phase = 'CASE_INTRO' | 'INVESTIGATE' | 'ACCUSE' | 'REVEAL'
 export type Progress = 'NOT_YET' | 'DONE' | 'NEW_LEAD'
-export type Topic = 'ALIBI' | 'VICTIM' | 'NIGHT'
+// 용의자: ALIBI/VICTIM/NIGHT, 승무원: DUTY/PASSENGERS
+export type Topic = 'ALIBI' | 'VICTIM' | 'NIGHT' | 'DUTY' | 'PASSENGERS'
 export type ClueKind = 'EVIDENCE' | 'TESTIMONY'
 export type Mark = 'NONE' | 'BROKEN' | 'MISS'
 export type ProofSlot = 'OPPORTUNITY' | 'MEANS' | 'MOTIVE'

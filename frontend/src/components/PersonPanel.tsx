@@ -13,12 +13,14 @@ interface Props {
   onChat: (message: string) => Promise<boolean>
   onContradict: (statementId: string, evidenceId: string) => void
   onAnalyze: (clueId: string) => void
+  onAdvise: () => void
 }
 
 const MAX_MESSAGE = 300
 
 /** 인물 한 명과의 대화: 주제 질문, 단서로 묻기, 자유 질문, 모순 지적(용의자) 또는 감정 의뢰(수사관). */
-export function PersonPanel({ person, notes, aiEnabled, busy, onAsk, onAskAbout, onChat, onContradict, onAnalyze }: Props) {
+export function PersonPanel(props: Props) {
+  const { person, notes, aiEnabled, busy, onAsk, onAskAbout, onChat, onContradict, onAnalyze, onAdvise } = props
   const [aboutId, setAboutId] = useState('')
   const [message, setMessage] = useState('')
   const [waiting, setWaiting] = useState(false)
@@ -82,7 +84,15 @@ export function PersonPanel({ person, notes, aiEnabled, busy, onAsk, onAskAbout,
               {t.progress === 'NEW_LEAD' && <span className="status-new"> · 새로 물을 것</span>}
             </button>
           ))}
+          {!person.suspect && (
+            <button className="btn" disabled={busy} onClick={onAdvise}>
+              조언 구하기
+            </button>
+          )}
         </div>
+        {!person.suspect && (
+          <p className="muted small">조언은 공짜다. 정답 대신 다음에 볼 사람이나 장소를 짚어 준다.</p>
+        )}
         <div className="inline-form">
           <CluePicker
             id={`about-${person.npcId}`}

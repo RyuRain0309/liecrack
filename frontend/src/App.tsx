@@ -127,6 +127,7 @@ function App() {
           onChat={(npcId, message) => run(() => api.chat(id, npcId, message))}
           onContradict={(statementId, evidenceId) => run(() => api.contradict(id, statementId, evidenceId))}
           onAnalyze={(npcId, clueId) => run(() => api.analyze(id, npcId, clueId))}
+          onAdvise={(npcId) => run(() => api.advise(id, npcId))}
           onAccuse={() => run(() => api.beginAccusation(id))}
         />
       )

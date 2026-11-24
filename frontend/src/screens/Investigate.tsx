@@ -13,6 +13,7 @@ interface Props {
   onChat: (npcId: string, message: string) => Promise<boolean>
   onContradict: (statementId: string, evidenceId: string) => void
   onAnalyze: (npcId: string, clueId: string) => void
+  onAdvise: (npcId: string) => void
   onAccuse: () => void
 }
 
@@ -128,6 +129,7 @@ export function Investigate(props: Props) {
               onChat={(message) => props.onChat(person.npcId, message)}
               onContradict={props.onContradict}
               onAnalyze={(clueId) => props.onAnalyze(person.npcId, clueId)}
+              onAdvise={() => props.onAdvise(person.npcId)}
             />
           ) : (
             <>

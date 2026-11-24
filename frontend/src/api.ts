@@ -36,6 +36,7 @@ export const api = {
   ask: (id: string, npcId: string, topic: Topic) => game(id, 'ask', { npcId, topic }),
   askAbout: (id: string, npcId: string, clueId: string) => game(id, 'ask-about', { npcId, clueId }),
   analyze: (id: string, npcId: string, clueId: string) => game(id, 'analyze', { npcId, clueId }),
+  advise: (id: string, npcId: string) => game(id, 'advise', { npcId }),
   chat: (id: string, npcId: string, message: string) => game(id, 'chat', { npcId, message }),
   contradict: (id: string, statementId: string, evidenceId: string) =>
     game(id, 'contradict', { statementId, evidenceId }),
