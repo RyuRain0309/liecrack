@@ -186,13 +186,14 @@ class GameTest {
     @Test
     void 조언은_현장부터_시작해_다음에_볼_방향을_짚는다() {
         Game g = newGame();
-        assertThat(g.advise("i_doc")).contains("현장", "시작 지점");
+        assertThat(g.advise("i_doc")).contains("현장", "시작의 시작 지점이요");
 
         g.investigate("p_start");
-        assertThat(g.advise("i_doc")).contains("의사 씨(선의)", "감정");
+        assertThat(g.advise("i_doc")).contains("저한테 보여 주실", "제 분야는 시신 감정이에요");
 
         g.analyze("i_doc", "k_body");
-        assertThat(g.advise("i_doc")).contains("중간 쪽");
+        // 사인을 알게 되어 열린 중간 방(흔적)을, 아직 안 본 끝 방보다 먼저 짚는다
+        assertThat(g.advise("i_doc")).contains("방금 알게 된 것과 이어지는", "중간 쪽");
         assertThat(lastLine(g, "i_doc").detective()).isFalse();
         assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY);
     }

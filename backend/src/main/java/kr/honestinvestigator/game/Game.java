@@ -217,16 +217,20 @@ public final class Game {
         }
         walkTo(who.roomId());
         talk(npcId).add(Line.detective("지금 무엇부터 보는 게 좋을까요?"));
-        String hint = hint();
+        String hint = hint(who);
         talk(npcId).add(Line.npc(hint));
         return hint;
     }
 
-    /** 조언 순서: 현장 → 깰 수 있는 모순 → 감정 → 다시 볼 곳 → 안 본 곳 → 물을 거리 → 단서로 묻기 → 입증 준비. */
-    private String hint() {
+    /**
+     * 조언 순서: 현장 → 깰 수 있는 모순 → 감정 → 다시 볼 곳 → 방금 알게 된 것과 이어지는 곳 → 안 본 곳
+     * → 물을 거리 → 단서로 묻기 → 입증 준비. 조언하는 승무원 자신을 가리킬 때는 "저"라고 한다.
+     */
+    private String hint(Person advisor) {
         String scene = caseFile.victim().foundAtPointId();
         if (!investigated.contains(scene)) {
-            return "먼저 현장부터 보시죠. %s의 %s요.".formatted(roomName(pointRoom.get(scene)), points.get(scene).name());
+            return "먼저 현장부터 보시죠. %s의 %s.".formatted(roomName(pointRoom.get(scene)),
+                    Josa.josa(points.get(scene).name(), "이요", "요"));
         }
         for (var x : caseFile.contradictions()) {
             if (notebook.contains(x.statementId()) && !broken.contains(x.contradictionId())
@@ -238,6 +242,10 @@ public final class Game {
         }
         for (Clue c : obtainable(c -> c.source().type() == SourceType.ANALYSIS)) {
             Person expert = people.get(c.source().npcId());
+            if (expert.npcId().equals(advisor.npcId())) {
+                return "수첩에 저한테 보여 주실 만한 게 있는 것 같아요. 제 분야는 %s."
+                        .formatted(Josa.josa(expert.specialty(), "이에요", "예요"));
+            }
             return "%s 씨(%s)에게 보여 줄 만한 게 수첩에 있는 것 같아요. 감정 분야를 한번 확인해 보세요."
                     .formatted(expert.name(), expert.title());
         }
@@ -245,6 +253,12 @@ public final class Game {
             if (pointProgress(pointId) == Progress.NEW_LEAD) {
                 return "%s 쪽을 다시 둘러보세요. 새로 알게 된 것과 이어지는 게 있을 거예요."
                         .formatted(roomName(pointRoom.get(pointId)));
+            }
+        }
+        for (String pointId : points.keySet()) {
+            boolean chained = pointClues(pointId).stream().anyMatch(c -> !c.requires().isEmpty());
+            if (!investigated.contains(pointId) && chained) {
+                return "방금 알게 된 것과 이어지는 곳이 있어요. %s 쪽을 보시죠.".formatted(roomName(pointRoom.get(pointId)));
             }
         }
         for (String pointId : points.keySet()) {
@@ -257,12 +271,16 @@ public final class Game {
                     c.source().type() == SourceType.TALK && p.npcId().equals(c.source().npcId())
                             && c.source().topic() == t).isEmpty());
             if (more) {
-                return "%s 씨에게 아직 들을 이야기가 남은 것 같아요.".formatted(p.name());
+                return p.npcId().equals(advisor.npcId())
+                        ? "저한테도 아직 여쭤보실 게 남았을 거예요."
+                        : "%s 씨에게 아직 들을 이야기가 남은 것 같아요.".formatted(p.name());
             }
         }
         for (Clue c : obtainable(c -> c.source().type() == SourceType.TALK && c.source().about() != null)) {
-            return "%s 씨에게 수첩에 있는 걸 보여 주며 물어보세요. 반응이 달라질지도 몰라요."
-                    .formatted(people.get(c.source().npcId()).name());
+            Person p = people.get(c.source().npcId());
+            return p.npcId().equals(advisor.npcId())
+                    ? "수첩에 있는 걸 저한테 보여 주시면 떠오르는 게 있을지도 몰라요."
+                    : "%s 씨에게 수첩에 있는 걸 보여 주며 물어보세요. 반응이 달라질지도 몰라요.".formatted(p.name());
         }
         boolean ready = Arrays.stream(ProofSlot.values()).allMatch(slot ->
                 caseFile.truth().proof().accepted(slot).stream().anyMatch(notebook::contains));
