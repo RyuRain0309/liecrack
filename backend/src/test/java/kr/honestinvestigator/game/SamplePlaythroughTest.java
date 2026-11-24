@@ -19,7 +19,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * 샘플 사건을 엔진의 공개 행동만으로 끝까지 푼다.
- * 플레이어는 모든 곳을 조사하고, 모두에게 모든 것을 묻고, 수사관에게 모든 단서를 감정 의뢰한다.
+ * 플레이어는 모든 곳을 조사하고, 모두에게 모든 것을 묻고, 승무원에게 조언을 구하고, 모든 단서를 감정 의뢰한다.
  * 모순은 정답 조합만 내민다(사건 데이터를 아는 풀이기). 신뢰도를 잃지 않고 해결해야 한다.
  */
 public class SamplePlaythroughTest {
@@ -43,7 +43,11 @@ public class SamplePlaythroughTest {
                 }
             }
             for (String npcId : g.people().keySet()) {
-                for (Topic topic : Topic.values()) {
+                if (!g.person(npcId).suspect()) {
+                    g.advise(npcId);
+                    afterEachAction.accept(g);
+                }
+                for (Topic topic : Topic.forPerson(g.person(npcId).suspect())) {
                     g.ask(npcId, topic);
                     afterEachAction.accept(g);
                 }

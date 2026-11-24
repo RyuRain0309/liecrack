@@ -4,6 +4,7 @@ import static kr.honestinvestigator.game.Josa.euro;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -157,6 +158,10 @@ public final class Game {
     public synchronized List<String> ask(String npcId, Topic topic) {
         requirePhase(GamePhase.INVESTIGATE);
         Person who = person(npcId);
+        if (topic == null || topic.forSuspects() != who.suspect()) {
+            throw new GameRuleException(RuleViolation.WRONG_TOPIC,
+                    "%s에게 물을 수 있는 주제가 아니다: %s".formatted(who.name(), topic));
+        }
         walkTo(who.roomId());
         talk(npcId).add(Line.detective(topic.question()));
         asked.computeIfAbsent(npcId, k -> EnumSet.noneOf(Topic.class)).add(topic);
@@ -196,6 +201,83 @@ public final class Game {
             record("%s의 감정 결과를 받았다.".formatted(who.name()), found);
         }
         return found;
+    }
+
+    /**
+     * 승무원에게 조언을 구한다(무료, 횟수 제한 없음). 지금까지 모은 것을 보고 다음에 볼 방향만 짚는다.
+     * 단서 내용이나 정답 조합은 말하지 않고, 사람·장소·승무원 이름까지만 말한다.
+     *
+     * @return 조언 대사
+     */
+    public synchronized String advise(String npcId) {
+        requirePhase(GamePhase.INVESTIGATE);
+        Person who = person(npcId);
+        if (who.suspect()) {
+            throw new GameRuleException(RuleViolation.NOT_AN_INVESTIGATOR, who.name() + "에게는 조언을 구할 수 없다");
+        }
+        walkTo(who.roomId());
+        talk(npcId).add(Line.detective("지금 무엇부터 보는 게 좋을까요?"));
+        String hint = hint();
+        talk(npcId).add(Line.npc(hint));
+        return hint;
+    }
+
+    /** 조언 순서: 현장 → 깰 수 있는 모순 → 감정 → 다시 볼 곳 → 안 본 곳 → 물을 거리 → 단서로 묻기 → 입증 준비. */
+    private String hint() {
+        String scene = caseFile.victim().foundAtPointId();
+        if (!investigated.contains(scene)) {
+            return "먼저 현장부터 보시죠. %s의 %s요.".formatted(roomName(pointRoom.get(scene)), points.get(scene).name());
+        }
+        for (var x : caseFile.contradictions()) {
+            if (notebook.contains(x.statementId()) && !broken.contains(x.contradictionId())
+                    && x.evidence().stream().anyMatch(notebook::contains)) {
+                String name = index.speaker(x.statementId()).map(id -> people.get(id).name()).orElse("누군가");
+                return "%s 씨가 한 말 중에, 지금 수첩에 있는 것과 어긋나는 게 있는 것 같아요. 증언을 하나씩 다시 맞춰 보세요."
+                        .formatted(name);
+            }
+        }
+        for (Clue c : obtainable(c -> c.source().type() == SourceType.ANALYSIS)) {
+            Person expert = people.get(c.source().npcId());
+            return "%s 씨(%s)에게 보여 줄 만한 게 수첩에 있는 것 같아요. 감정 분야를 한번 확인해 보세요."
+                    .formatted(expert.name(), expert.title());
+        }
+        for (String pointId : points.keySet()) {
+            if (pointProgress(pointId) == Progress.NEW_LEAD) {
+                return "%s 쪽을 다시 둘러보세요. 새로 알게 된 것과 이어지는 게 있을 거예요."
+                        .formatted(roomName(pointRoom.get(pointId)));
+            }
+        }
+        for (String pointId : points.keySet()) {
+            if (!investigated.contains(pointId) && !pointClues(pointId).isEmpty()) {
+                return "아직 %s 쪽은 제대로 안 보셨죠? 거기부터 둘러보시죠.".formatted(roomName(pointRoom.get(pointId)));
+            }
+        }
+        for (Person p : people.values()) {
+            boolean more = Topic.forPerson(p.suspect()).stream().anyMatch(t -> !obtainable(c ->
+                    c.source().type() == SourceType.TALK && p.npcId().equals(c.source().npcId())
+                            && c.source().topic() == t).isEmpty());
+            if (more) {
+                return "%s 씨에게 아직 들을 이야기가 남은 것 같아요.".formatted(p.name());
+            }
+        }
+        for (Clue c : obtainable(c -> c.source().type() == SourceType.TALK && c.source().about() != null)) {
+            return "%s 씨에게 수첩에 있는 걸 보여 주며 물어보세요. 반응이 달라질지도 몰라요."
+                    .formatted(people.get(c.source().npcId()).name());
+        }
+        boolean ready = Arrays.stream(ProofSlot.values()).allMatch(slot ->
+                caseFile.truth().proof().accepted(slot).stream().anyMatch(notebook::contains));
+        if (ready) {
+            return "이 정도면 범인을 지목해 볼 만해요. 기회, 수단, 동기를 차근차근 맞춰 보세요.";
+        }
+        return "지금으로선 저도 더 짚을 게 없네요. 모은 증언을 하나씩 다시 맞춰 보세요.";
+    }
+
+    private List<Clue> pointClues(String pointId) {
+        return obtainable(c -> c.source().type() == SourceType.POINT && pointId.equals(c.source().pointId()));
+    }
+
+    private String roomName(String roomId) {
+        return rooms.get(roomId).name();
     }
 
     /** 새로 나올 단서가 있으면 말하고, 없으면 했던 말을 되풀이하거나 회피한다. */

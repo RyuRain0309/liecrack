@@ -130,6 +130,12 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
         act(id, "analyze", "{\"npcId\":\"jeong_taeo\",\"clueId\":\"c1_body\"}")
                 .andExpect(jsonPath("$.code").value("NOT_AN_INVESTIGATOR"));
+        act(id, "ask", "{\"npcId\":\"ship_doctor\",\"topic\":\"ALIBI\"}")
+                .andExpect(jsonPath("$.code").value("WRONG_TOPIC"));
+        act(id, "advise", "{\"npcId\":\"ship_doctor\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.people[?(@.npcId=='ship_doctor')].lines[1].text")
+                        .value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.containsString("현장"))));
         act(id, "chat", "{\"npcId\":\"jeong_taeo\",\"message\":\"어디 계셨습니까?\"}")
                 .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
         mvc.perform(get("/api/games/nope")).andExpect(status().isNotFound());

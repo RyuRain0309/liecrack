@@ -31,6 +31,7 @@ public enum IssueCode {
     CASE_UNKNOWN_CLUE(ERROR, "없는 단서 참조(requires/about/input/모순/입증)"),
     CASE_UNKNOWN_CONTRADICTION(ERROR, "BREAK 출처가 없는 모순을 가리킴"),
     CASE_ANALYST_NOT_INVESTIGATOR(ERROR, "감정(ANALYSIS) 담당이 수사관이 아님"),
+    CASE_TOPIC_NOT_FOR_NPC(ERROR, "그 인물에게 물을 수 없는 주제(용의자: ALIBI/VICTIM/NIGHT, 승무원: DUTY/PASSENGERS)"),
     CASE_BREAK_CLUE_REQUIRES(ERROR, "BREAK 출처 단서에 requires가 있음(모순을 깨는 순간 바로 털어놓아야 함)"),
     CASE_CONTRADICTION_NOT_SUSPECT_TESTIMONY(ERROR, "모순 대상이 용의자의 증언(TESTIMONY)이 아님"),
     CASE_CONTRADICTION_SELF_EVIDENCE(ERROR, "모순의 증거에 대상 증언 자신이 들어 있음"),

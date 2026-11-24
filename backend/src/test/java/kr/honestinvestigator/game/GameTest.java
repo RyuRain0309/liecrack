@@ -172,6 +172,47 @@ class GameTest {
         assertThat(lastLine(g, "n_culprit").text()).isEqualTo("범인의 회피 대사");
     }
 
+    @Test
+    void 용의자와_승무원에게_묻는_주제가_다르다() {
+        Game g = newGame();
+        assertRule(() -> g.ask("i_doc", Topic.ALIBI), RuleViolation.WRONG_TOPIC);
+        assertRule(() -> g.ask("n_culprit", Topic.DUTY), RuleViolation.WRONG_TOPIC);
+        g.ask("i_doc", Topic.DUTY);
+        assertThat(lastLine(g, "i_doc").text()).isEqualTo("의사의 회피 대사");
+    }
+
+    // --- 조언 ---
+
+    @Test
+    void 조언은_현장부터_시작해_다음에_볼_방향을_짚는다() {
+        Game g = newGame();
+        assertThat(g.advise("i_doc")).contains("현장", "시작 지점");
+
+        g.investigate("p_start");
+        assertThat(g.advise("i_doc")).contains("의사 씨(선의)", "감정");
+
+        g.analyze("i_doc", "k_body");
+        assertThat(g.advise("i_doc")).contains("중간 쪽");
+        assertThat(lastLine(g, "i_doc").detective()).isFalse();
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY);
+    }
+
+    @Test
+    void 깰_수_있는_모순이_있으면_그_용의자를_짚고_다_모으면_지목을_권한다() {
+        Game g = collected();
+        assertThat(g.advise("i_doc")).contains("범인 씨가 한 말 중에");
+        g.contradict("k_alibi", "k_trace");
+        assertThat(g.advise("i_doc")).contains("범인을 지목해 볼 만해요");
+    }
+
+    @Test
+    void 조언은_정답을_말하지_않는다() {
+        Game g = collected();
+        String hint = g.advise("i_doc");
+        assertThat(hint).doesNotContain("단서 k_", "흔적", "의사 소견", "범인 알리바이");
+        assertRule(() -> g.advise("n_culprit"), RuleViolation.NOT_AN_INVESTIGATOR);
+    }
+
     // --- 감정 ---
 
     @Test

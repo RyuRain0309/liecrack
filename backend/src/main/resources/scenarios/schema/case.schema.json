@@ -102,7 +102,10 @@
               "properties": {
                 "type": { "const": "TALK" },
                 "npcId": { "$ref": "#/$defs/id" },
-                "topic": { "enum": ["ALIBI", "VICTIM", "NIGHT"] }
+                "topic": {
+                  "enum": ["ALIBI", "VICTIM", "NIGHT", "DUTY", "PASSENGERS"],
+                  "description": "용의자: ALIBI/VICTIM/NIGHT, 승무원: DUTY(근무 중 본 것)/PASSENGERS(승객들 이야기)"
+                }
               }
             },
             {

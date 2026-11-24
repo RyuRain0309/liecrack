@@ -96,6 +96,9 @@ class GameViewMapperTest {
 
         PersonView doc = person(mapper.toView(g, false), "i_doc");
         assertThat(doc.title()).isEqualTo("선의");
+        assertThat(doc.topics()).extracting(GameView.TopicView::topic).containsExactly(Topic.DUTY, Topic.PASSENGERS);
+        assertThat(culprit.topics()).extracting(GameView.TopicView::topic)
+                .containsExactly(Topic.ALIBI, Topic.VICTIM, Topic.NIGHT);
         assertThat(doc.specialty()).isEqualTo("시신 감정");
     }
 

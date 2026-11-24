@@ -114,7 +114,7 @@ public final class GameViewMapper {
         List<PersonView> out = new ArrayList<>();
         for (Person p : g.people().values()) {
             List<TopicView> topics = new ArrayList<>();
-            for (Topic t : Topic.values()) {
+            for (Topic t : Topic.forPerson(p.suspect())) {
                 topics.add(new TopicView(t, t.label(), g.topicProgress(p.npcId(), t)));
             }
             List<LineView> lines = g.conversation(p.npcId()).stream().map(GameViewMapper::line).toList();

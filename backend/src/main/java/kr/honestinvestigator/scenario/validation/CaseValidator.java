@@ -138,6 +138,12 @@ public final class CaseValidator {
                     if (s.about() != null) {
                         requireClue(clue, s.about(), path + ".about");
                     }
+                    if (s.topic() != null && isPerson(s.npcId())
+                            && s.topic().forSuspects() != suspectIds.contains(s.npcId())) {
+                        out.add(IssueCode.CASE_TOPIC_NOT_FOR_NPC, path + ".topic",
+                                "'%s'에게는 %s 주제를 물을 수 없음".formatted(s.npcId(), s.topic()));
+                        brokenRefs.add(clue.clueId());
+                    }
                 }
                 case ANALYSIS -> {
                     if (suspectIds.contains(s.npcId())) {

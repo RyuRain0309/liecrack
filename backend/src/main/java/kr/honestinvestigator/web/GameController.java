@@ -47,6 +47,9 @@ public class GameController {
     public record ChatRequest(String npcId, String message) {
     }
 
+    public record NpcRequest(String npcId) {
+    }
+
     public record AccuseRequest(String culpritNpcId, String opportunity, String means, String motive) {
     }
 
@@ -94,6 +97,12 @@ public class GameController {
     @PostMapping("/{id}/contradict")
     public GameView contradict(@PathVariable String id, @RequestBody ContradictRequest req) {
         return games.act(id, g -> g.contradict(req.statementId(), req.evidenceId()));
+    }
+
+    /** 승무원에게 조언 구하기(무료). 다음에 볼 방향만 짚는다. */
+    @PostMapping("/{id}/advise")
+    public GameView advise(@PathVariable String id, @RequestBody NpcRequest req) {
+        return games.act(id, g -> g.advise(req.npcId()));
     }
 
     /** 자유 질문(AI). 키가 없으면 AI_UNAVAILABLE. */

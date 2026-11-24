@@ -86,6 +86,7 @@ public record GameView(
     /**
      * @param title     용의자는 "용의자", 수사관은 직책
      * @param specialty 감정 분야(수사관만)
+     * @param topics    물을 수 있는 기본 주제(용의자와 승무원이 다르다). 승무원에게는 이 밖에 조언 구하기가 있다
      */
     public record PersonView(
             String npcId,

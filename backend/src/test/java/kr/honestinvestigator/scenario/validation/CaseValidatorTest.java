@@ -88,9 +88,23 @@ class CaseValidatorTest {
     @Test
     void 수사관에게도_물을_수_있다() {
         ObjectNode tree = tinyCaseTree();
-        source(tree, "k_other").put("npcId", "i_doc");
+        source(tree, "k_other").put("npcId", "i_doc").put("topic", "DUTY");
         // n_other에게 물을 것이 없어졌다는 경고만 남는다
         assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_NPC_SILENT);
+    }
+
+    @Test
+    void 용의자에게_승무원용_주제를_쓰면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        source(tree, "k_other").put("topic", "DUTY");
+        assertThat(codes(validate(tree))).contains(IssueCode.CASE_TOPIC_NOT_FOR_NPC);
+    }
+
+    @Test
+    void 승무원에게_알리바이를_물으면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        source(tree, "k_other").put("npcId", "i_doc");
+        assertThat(codes(validate(tree))).contains(IssueCode.CASE_TOPIC_NOT_FOR_NPC);
     }
 
     @Test
