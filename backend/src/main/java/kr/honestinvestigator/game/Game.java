@@ -1,0 +1,528 @@
+package kr.honestinvestigator.game;
+
+import static kr.honestinvestigator.game.Josa.euro;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
+import kr.honestinvestigator.scenario.model.CaseFile;
+import kr.honestinvestigator.scenario.model.CaseIndex;
+import kr.honestinvestigator.scenario.model.Clue;
+import kr.honestinvestigator.scenario.model.ClueSource;
+import kr.honestinvestigator.scenario.model.Contradiction;
+import kr.honestinvestigator.scenario.model.GameMap;
+import kr.honestinvestigator.scenario.model.InvestigationPoint;
+import kr.honestinvestigator.scenario.model.Investigator;
+import kr.honestinvestigator.scenario.model.ProofSlot;
+import kr.honestinvestigator.scenario.model.Room;
+import kr.honestinvestigator.scenario.model.SourceType;
+import kr.honestinvestigator.scenario.model.Suspect;
+import kr.honestinvestigator.scenario.model.Topic;
+
+/**
+ * 탐정 혼자 하는 게임 한 판. Spring 의존 없음.
+ *
+ * <p>이동·조사·질문·감정은 무제한이고 대가가 없다. 헛짚은 모순 지적과 틀린 입증만 신뢰도를 깎고,
+ * 신뢰도가 0이 되면 수사에서 빠진다(실패). 수첩에 있는 단서만 질문·증거·감정에 쓸 수 있다.
+ */
+public final class Game {
+
+    public static final int MAX_CREDIBILITY = 5;
+
+    /** 진척 표시: 아직 안 함 / 했음 / 했는데 지금 다시 하면 새로 나올 것이 있음. */
+    public enum Progress {
+        NOT_YET,
+        DONE,
+        NEW_LEAD
+    }
+
+    private final String gameId;
+    private final CaseFile caseFile;
+    private final GameMap map;
+    private final CaseIndex index;
+    private final Map<String, Room> rooms = new LinkedHashMap<>();
+    private final Map<String, InvestigationPoint> points = new LinkedHashMap<>();
+    private final Map<String, String> pointRoom = new HashMap<>();
+    private final Map<String, Person> people = new LinkedHashMap<>();
+
+    private GamePhase phase = GamePhase.CASE_INTRO;
+    private int credibility = MAX_CREDIBILITY;
+    private String roomId;
+    private final Set<String> notebook = new LinkedHashSet<>();
+    private final Set<String> investigated = new HashSet<>();
+    private final Map<String, Set<Topic>> asked = new HashMap<>();
+    private final Set<String> broken = new LinkedHashSet<>();
+    /** 헛짚은 (증언, 증거) 조합. 같은 조합은 다시 받지 않는다. */
+    private final Map<String, Set<String>> missed = new HashMap<>();
+    private final Map<String, List<Line>> conversations = new LinkedHashMap<>();
+    private final List<LogEntry> log = new ArrayList<>();
+    private List<ProofSlot> lastWrongSlots = List.of();
+    private int accusationAttempts;
+    private Verdict verdict;
+
+    public Game(String gameId, CaseFile caseFile, GameMap map) {
+        this.gameId = gameId;
+        this.caseFile = caseFile;
+        this.map = map;
+        this.index = new CaseIndex(caseFile);
+        for (Room room : map.rooms()) {
+            rooms.put(room.roomId(), room);
+            for (InvestigationPoint p : room.investigationPoints()) {
+                points.put(p.pointId(), p);
+                pointRoom.put(p.pointId(), room.roomId());
+            }
+        }
+        for (Suspect s : caseFile.suspects()) {
+            people.put(s.npcId(), new Person(s.npcId(), s.name(), "용의자", s.description(), s.roomId(), true,
+                    s.persona(), s.deflect(), s.retort(), null));
+        }
+        for (Investigator i : map.investigators()) {
+            people.put(i.npcId(), new Person(i.npcId(), i.name(), i.role(), i.description(), i.roomId(), false,
+                    i.persona(), i.deflect(), null, i.specialty()));
+        }
+        this.roomId = map.startRoomId();
+    }
+
+    // ------------------------------------------------------------------ 단계
+
+    public synchronized void start() {
+        requirePhase(GamePhase.CASE_INTRO);
+        transition(GamePhase.INVESTIGATE);
+        record("조사를 시작한다. %s에 있다.".formatted(rooms.get(roomId).name()), List.of());
+    }
+
+    public synchronized void beginAccusation() {
+        requirePhase(GamePhase.INVESTIGATE);
+        transition(GamePhase.ACCUSE);
+        lastWrongSlots = List.of();
+    }
+
+    public synchronized void cancelAccusation() {
+        requirePhase(GamePhase.ACCUSE);
+        transition(GamePhase.INVESTIGATE);
+        lastWrongSlots = List.of();
+    }
+
+    // ------------------------------------------------------------------ 탐색
+
+    /** 아무 방으로나 걸어간다(무료). */
+    public synchronized void move(String target) {
+        requirePhase(GamePhase.INVESTIGATE);
+        if (!rooms.containsKey(target)) {
+            throw new GameRuleException(RuleViolation.UNKNOWN_ROOM, "없는 방: " + target);
+        }
+        walkTo(target);
+    }
+
+    /** 조사 지점을 살핀다. 그 방에 없으면 먼저 걸어간다. @return 새로 얻은 단서 id */
+    public synchronized List<String> investigate(String pointId) {
+        requirePhase(GamePhase.INVESTIGATE);
+        InvestigationPoint p = points.get(pointId);
+        if (p == null) {
+            throw new GameRuleException(RuleViolation.UNKNOWN_POINT, "없는 조사 지점: " + pointId);
+        }
+        walkTo(pointRoom.get(pointId));
+        boolean first = investigated.add(pointId);
+        List<Clue> found = obtainable(c -> c.source().type() == SourceType.POINT
+                && pointId.equals(c.source().pointId()));
+        reveal(found);
+        String text;
+        if (!found.isEmpty()) {
+            text = p.name() + " 조사:" + bullets(found);
+        } else if (first) {
+            text = p.name() + ": " + p.description() + " 눈에 띄는 것은 없다.";
+        } else {
+            text = p.name() + ": 더 찾을 것이 없다.";
+        }
+        record(text, ids(found));
+        return ids(found);
+    }
+
+    // ------------------------------------------------------------------ 대화
+
+    /** 기본 주제로 묻는다. @return 새로 얻은 단서 id */
+    public synchronized List<String> ask(String npcId, Topic topic) {
+        requirePhase(GamePhase.INVESTIGATE);
+        Person who = person(npcId);
+        walkTo(who.roomId());
+        talk(npcId).add(Line.detective(topic.question()));
+        asked.computeIfAbsent(npcId, k -> EnumSet.noneOf(Topic.class)).add(topic);
+        return answer(who, c -> c.source().type() == SourceType.TALK && npcId.equals(c.source().npcId())
+                && c.source().topic() == topic);
+    }
+
+    /** 수첩의 단서를 보여 주며 묻는다. @return 새로 얻은 단서 id */
+    public synchronized List<String> askAbout(String npcId, String clueId) {
+        requirePhase(GamePhase.INVESTIGATE);
+        Person who = person(npcId);
+        Clue about = inNotebook(clueId);
+        walkTo(who.roomId());
+        talk(npcId).add(Line.detective("이것에 대해 아시는 게 있습니까? (%s)".formatted(about.title())));
+        return answer(who, c -> c.source().type() == SourceType.TALK && npcId.equals(c.source().npcId())
+                && clueId.equals(c.source().about()));
+    }
+
+    /** 수사관에게 단서를 감정 의뢰한다. 분야가 아니면 거절할 뿐 벌점은 없다. @return 새로 얻은 단서 id */
+    public synchronized List<String> analyze(String npcId, String clueId) {
+        requirePhase(GamePhase.INVESTIGATE);
+        Person who = person(npcId);
+        if (who.suspect()) {
+            throw new GameRuleException(RuleViolation.NOT_AN_INVESTIGATOR, who.name() + "에게는 감정을 맡길 수 없다");
+        }
+        Clue input = inNotebook(clueId);
+        walkTo(who.roomId());
+        talk(npcId).add(Line.detective("이것 좀 봐 주시겠습니까? (%s)".formatted(input.title())));
+        Predicate<Clue> match = c -> c.source().type() == SourceType.ANALYSIS && npcId.equals(c.source().npcId())
+                && clueId.equals(c.source().input());
+        if (index.clues().values().stream().noneMatch(match)) {
+            talk(npcId).add(Line.npc("그건 제가 볼 수 있는 게 아니네요. 제 분야는 %s입니다.".formatted(who.specialty())));
+            return List.of();
+        }
+        List<String> found = answer(who, match);
+        if (!found.isEmpty()) {
+            record("%s의 감정 결과를 받았다.".formatted(who.name()), found);
+        }
+        return found;
+    }
+
+    /** 새로 나올 단서가 있으면 말하고, 없으면 했던 말을 되풀이하거나 회피한다. */
+    private List<String> answer(Person who, Predicate<Clue> match) {
+        List<Line> talk = talk(who.npcId());
+        List<Clue> found = obtainable(match);
+        if (!found.isEmpty()) {
+            reveal(found);
+            found.forEach(c -> talk.add(Line.npc(c.text(), List.of(c.clueId()), Line.Mark.NONE)));
+            return ids(found);
+        }
+        List<Clue> said = index.clues().values().stream().filter(match)
+                .filter(c -> notebook.contains(c.clueId())).toList();
+        if (said.isEmpty()) {
+            talk.add(Line.npc(who.deflect()));
+        } else {
+            said.forEach(c -> talk.add(Line.npc(c.text())));
+        }
+        return List.of();
+    }
+
+    // ------------------------------------------------------------------ 모순 지적
+
+    /**
+     * 용의자의 증언에 증거를 내민다. 맞으면 증언이 깨지고 자백이 나온다. 틀리면 신뢰도 -1.
+     *
+     * @return 깨졌으면 true
+     */
+    public synchronized boolean contradict(String statementId, String evidenceId) {
+        requirePhase(GamePhase.INVESTIGATE);
+        Clue statement = inNotebook(statementId);
+        Clue evidence = inNotebook(evidenceId);
+        Person who = index.speaker(statementId).map(people::get).orElse(null);
+        if (!statement.isTestimony() || who == null || !who.suspect()) {
+            throw new GameRuleException(RuleViolation.NOT_A_STATEMENT, "용의자의 증언이 아니다: " + statement.title());
+        }
+        if (statementId.equals(evidenceId)) {
+            throw new GameRuleException(RuleViolation.SAME_CLUE, "증언 자신을 증거로 낼 수 없다");
+        }
+        Optional<Contradiction> x = index.contradictionOn(statementId);
+        if (isBroken(statementId)) {
+            throw new GameRuleException(RuleViolation.ALREADY_BROKEN, "이미 깨진 증언이다: " + statement.title());
+        }
+        if (missed.getOrDefault(statementId, Set.of()).contains(evidenceId)) {
+            throw new GameRuleException(RuleViolation.ALREADY_TRIED, "이미 내밀었다가 헛짚은 증거다: " + evidence.title());
+        }
+        walkTo(who.roomId());
+        List<Line> talk = talk(who.npcId());
+        talk.add(Line.detective("그 말과 맞지 않는 증거가 있습니다.\n증언: %s\n증거: %s"
+                .formatted(statement.title(), evidence.title())));
+
+        if (x.isPresent() && x.get().evidence().contains(evidenceId)) {
+            broken.add(x.get().contradictionId());
+            talk.add(Line.npc(x.get().reaction(), List.of(), Line.Mark.BROKEN));
+            List<Clue> confessions = index.confessions(x.get().contradictionId()).stream()
+                    .filter(c -> !notebook.contains(c.clueId())).toList();
+            reveal(confessions);
+            confessions.forEach(c -> talk.add(Line.npc(c.text(), List.of(c.clueId()), Line.Mark.NONE)));
+            record("모순을 짚었다. %s의 '%s'".formatted(who.name(), statement.title()), ids(confessions));
+            return true;
+        }
+        missed.computeIfAbsent(statementId, k -> new HashSet<>()).add(evidenceId);
+        credibility--;
+        talk.add(Line.npc(who.retort(), List.of(), Line.Mark.MISS));
+        record("헛짚었다. 신뢰도 %d/%d".formatted(credibility, MAX_CREDIBILITY), List.of());
+        if (credibility <= 0) {
+            end(Verdict.Ending.CREDIBILITY_LOST, null);
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ 최종 추궁
+
+    /**
+     * 범인을 지목하고 칸마다 증거를 낸다.
+     * 범인이 틀리면 실패로 끝난다. 범인은 맞고 칸이 틀리면 신뢰도 -1 후 다시 낼 수 있다.
+     *
+     * @return 게임이 끝났으면 결과
+     */
+    public synchronized Optional<Verdict> accuse(String culpritNpcId, Map<ProofSlot, String> evidence) {
+        requirePhase(GamePhase.ACCUSE);
+        Person accused = people.get(culpritNpcId);
+        if (accused == null || !accused.suspect()) {
+            throw new GameRuleException(RuleViolation.NOT_A_SUSPECT, "용의자가 아님: " + culpritNpcId);
+        }
+        for (ProofSlot slot : ProofSlot.values()) {
+            String id = evidence.get(slot);
+            if (id == null || id.isBlank()) {
+                throw new GameRuleException(RuleViolation.INCOMPLETE_ACCUSATION, slot.label() + " 칸이 비었다");
+            }
+            inNotebook(id);
+        }
+        accusationAttempts++;
+        if (!culpritNpcId.equals(caseFile.truth().culpritNpcId())) {
+            record("%s 범인으로 지목했다.".formatted(Josa.eulReul(accused.name())), List.of());
+            return Optional.of(end(Verdict.Ending.WRONG_CULPRIT, culpritNpcId));
+        }
+        List<ProofSlot> wrong = new ArrayList<>();
+        for (ProofSlot slot : ProofSlot.values()) {
+            if (!caseFile.truth().proof().accepted(slot).contains(evidence.get(slot))) {
+                wrong.add(slot);
+            }
+        }
+        if (wrong.isEmpty()) {
+            record("%s의 범행을 입증했다.".formatted(accused.name()), List.of());
+            return Optional.of(end(Verdict.Ending.SOLVED, culpritNpcId));
+        }
+        credibility--;
+        lastWrongSlots = List.copyOf(wrong);
+        record("입증에 실패했다(%s). 신뢰도 %d/%d".formatted(
+                String.join(", ", wrong.stream().map(ProofSlot::label).toList()), credibility, MAX_CREDIBILITY),
+                List.of());
+        if (credibility <= 0) {
+            return Optional.of(end(Verdict.Ending.CREDIBILITY_LOST, culpritNpcId));
+        }
+        return Optional.empty();
+    }
+
+    private Verdict end(Verdict.Ending ending, String accusedNpcId) {
+        transition(GamePhase.REVEAL);
+        verdict = new Verdict(ending, accusedNpcId, accusationAttempts);
+        return verdict;
+    }
+
+    // ------------------------------------------------------------------ 조회
+
+    public String gameId() {
+        return gameId;
+    }
+
+    public CaseFile caseFile() {
+        return caseFile;
+    }
+
+    public GameMap map() {
+        return map;
+    }
+
+    public CaseIndex index() {
+        return index;
+    }
+
+    public synchronized GamePhase phase() {
+        return phase;
+    }
+
+    public synchronized int credibility() {
+        return credibility;
+    }
+
+    public synchronized String roomId() {
+        return roomId;
+    }
+
+    /** 수첩의 단서 id(얻은 순서). */
+    public synchronized List<String> notebook() {
+        return List.copyOf(notebook);
+    }
+
+    public synchronized boolean knows(String clueId) {
+        return notebook.contains(clueId);
+    }
+
+    public Map<String, Person> people() {
+        return Collections.unmodifiableMap(people);
+    }
+
+    public Person person(String npcId) {
+        Person p = people.get(npcId);
+        if (p == null) {
+            throw new GameRuleException(RuleViolation.UNKNOWN_NPC, "없는 인물: " + npcId);
+        }
+        return p;
+    }
+
+    /** 이 인물과 나눈 대화(복사본). */
+    public synchronized List<Line> conversation(String npcId) {
+        return List.copyOf(conversations.getOrDefault(npcId, List.of()));
+    }
+
+    public synchronized List<LogEntry> log() {
+        return List.copyOf(log);
+    }
+
+    /** 이 증언이 깨졌는지. 깨지기 전에는 거짓인지 아닌지 알려 주지 않는다. */
+    public synchronized boolean isBroken(String statementId) {
+        return index.contradictionOn(statementId).map(x -> broken.contains(x.contradictionId())).orElse(false);
+    }
+
+    public synchronized Set<String> brokenContradictions() {
+        return Set.copyOf(broken);
+    }
+
+    /** 이 증언에 내밀었다가 헛짚은 증거 id. */
+    public synchronized Set<String> missedEvidence(String statementId) {
+        return Set.copyOf(missed.getOrDefault(statementId, Set.of()));
+    }
+
+    public synchronized List<ProofSlot> lastWrongSlots() {
+        return lastWrongSlots;
+    }
+
+    public synchronized Verdict verdict() {
+        return verdict;
+    }
+
+    public synchronized Progress pointProgress(String pointId) {
+        if (!investigated.contains(pointId)) {
+            return Progress.NOT_YET;
+        }
+        boolean more = !obtainable(c -> c.source().type() == SourceType.POINT
+                && pointId.equals(c.source().pointId())).isEmpty();
+        return more ? Progress.NEW_LEAD : Progress.DONE;
+    }
+
+    public synchronized Progress topicProgress(String npcId, Topic topic) {
+        if (!asked.getOrDefault(npcId, Set.of()).contains(topic)) {
+            return Progress.NOT_YET;
+        }
+        boolean more = !obtainable(c -> c.source().type() == SourceType.TALK && npcId.equals(c.source().npcId())
+                && c.source().topic() == topic).isEmpty();
+        return more ? Progress.NEW_LEAD : Progress.DONE;
+    }
+
+    // ------------------------------------------------------------------ 내부
+
+    private List<Line> talk(String npcId) {
+        return conversations.computeIfAbsent(npcId, k -> new ArrayList<>());
+    }
+
+    private Clue inNotebook(String clueId) {
+        if (clueId == null || !notebook.contains(clueId)) {
+            throw new GameRuleException(RuleViolation.CLUE_NOT_IN_NOTEBOOK, "수첩에 없는 단서: " + clueId);
+        }
+        return index.clue(clueId).orElseThrow();
+    }
+
+    /** 조건에 맞고, 아직 수첩에 없고, 선행 단서를 모두 가진 단서(데이터 순서). */
+    private List<Clue> obtainable(Predicate<Clue> match) {
+        List<Clue> out = new ArrayList<>();
+        for (Clue c : index.clues().values()) {
+            if (match.test(c) && !notebook.contains(c.clueId()) && notebook.containsAll(c.requires())
+                    && sourceReady(c.source())) {
+                out.add(c);
+            }
+        }
+        return out;
+    }
+
+    /** about/input은 수첩에 있어야 하고, BREAK는 직접 모순을 깨야 나온다. */
+    private boolean sourceReady(ClueSource s) {
+        return switch (s.type()) {
+            case POINT -> true;
+            case TALK -> s.about() == null || notebook.contains(s.about());
+            case ANALYSIS -> notebook.contains(s.input());
+            case BREAK -> false;
+        };
+    }
+
+    private void reveal(List<Clue> found) {
+        found.forEach(c -> notebook.add(c.clueId()));
+    }
+
+    private void walkTo(String target) {
+        if (target.equals(roomId)) {
+            return;
+        }
+        List<String> path = shortestPath(roomId, target);
+        StringBuilder route = new StringBuilder();
+        for (String id : path.subList(0, path.size() - 1)) {
+            route.append(rooms.get(id).name()).append(" → ");
+        }
+        route.append(euro(rooms.get(target).name())).append(" 이동했다.");
+        roomId = target;
+        record(route.toString(), List.of());
+    }
+
+    /** 인접 그래프에서 from → to 최단 경로(양 끝 포함). 맵 검증기가 모든 방이 이어져 있음을 보장한다. */
+    private List<String> shortestPath(String from, String to) {
+        Map<String, String> prev = new HashMap<>();
+        ArrayDeque<String> queue = new ArrayDeque<>(List.of(from));
+        prev.put(from, from);
+        while (!queue.isEmpty()) {
+            String cur = queue.poll();
+            if (cur.equals(to)) {
+                break;
+            }
+            for (String next : rooms.get(cur).adjacent()) {
+                if (rooms.containsKey(next) && prev.putIfAbsent(next, cur) == null) {
+                    queue.add(next);
+                }
+            }
+        }
+        if (!prev.containsKey(to)) {
+            throw new IllegalStateException("맵에서 %s → %s 경로가 없음".formatted(from, to));
+        }
+        List<String> path = new ArrayList<>();
+        for (String at = to; !at.equals(from); at = prev.get(at)) {
+            path.add(at);
+        }
+        path.add(from);
+        Collections.reverse(path);
+        return path;
+    }
+
+    private void record(String text, List<String> clueIds) {
+        log.add(new LogEntry(text, clueIds));
+    }
+
+    private void requirePhase(GamePhase expected) {
+        if (phase != expected) {
+            throw new GameRuleException(RuleViolation.WRONG_PHASE,
+                    "지금은 %s 단계가 아니다(현재 %s)".formatted(expected, phase));
+        }
+    }
+
+    private void transition(GamePhase next) {
+        if (!phase.canTransitionTo(next)) {
+            throw new IllegalStateException("허용되지 않은 전이: %s → %s".formatted(phase, next));
+        }
+        phase = next;
+    }
+
+    private static String bullets(List<Clue> found) {
+        StringBuilder sb = new StringBuilder();
+        found.forEach(c -> sb.append("\n· ").append(c.text()));
+        return sb.toString();
+    }
+
+    private static List<String> ids(List<Clue> found) {
+        return found.stream().map(Clue::clueId).toList();
+    }
+}
