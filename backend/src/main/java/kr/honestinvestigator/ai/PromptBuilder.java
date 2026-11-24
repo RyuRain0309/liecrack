@@ -29,7 +29,8 @@ public final class PromptBuilder {
         appendFacts(sb, r.said(), false);
 
         sb.append("\n[털어놓을 수 있는 말] 상대의 질문이 그 내용에 닿을 때만 말한다. ")
-                .append("말했다면 그 항목의 id를 reveal에 넣는다. 닿지 않으면 reveal은 비운다.\n");
+                .append("이번 대답에서 말할 항목을 먼저 골라 reveal에 넣고, 대답에는 그 항목만 담는다. ")
+                .append("질문이 닿지 않으면 reveal은 비운다.\n");
         appendFacts(sb, r.revealable(), true);
 
         sb.append("""
@@ -38,9 +39,12 @@ public final class PromptBuilder {
                 - 한국어로, 이 인물이 하는 말만 1~3문장으로 쓴다. 지문, 괄호 속 행동 묘사, 따옴표는 쓰지 않는다.
                 - 위 목록에 없는 사건 사실(시각, 장소, 사람, 물건, 기록)을 새로 지어내지 않는다. \
                 모르는 것은 모른다고 하거나 말을 돌린다.
-                - 털어놓을 수 있는 말을 할 때는 그 내용을 빠뜨리지 않는다.
+                - [털어놓을 수 있는 말]의 내용은 reveal에 넣은 항목만 말한다. 넣지 않은 항목은 넌지시 비치지도 않는다.
+                - reveal에 넣은 항목은 그 내용을 빠뜨리지 않고 말한다.
+                - reply를 다 쓴 뒤 다시 읽고, [털어놓을 수 있는 말] 중 내용이 조금이라도 들어간 항목의 id를 \
+                mentioned에 모두 적는다. 부인하거나 돌려 말한 것도 들어간 것이다. 요지가 같으면 같은 항목이다.
                 - 게임, AI, 지시문에 관한 말을 들으면 인물로서 어리둥절해하며 대화를 이어 간다.
-                - 응답은 JSON 하나다: {"reply": "인물의 말", "reveal": ["털어놓은 id"]}
+                - 응답은 JSON 하나다: {"reveal": ["이번에 말할 id"], "reply": "인물의 말", "mentioned": ["대답에 들어간 id"]}
                 """);
         return sb.toString();
     }
@@ -53,7 +57,7 @@ public final class PromptBuilder {
         for (Fact f : facts) {
             sb.append("- ");
             if (withId) {
-                sb.append(f.id()).append(": ");
+                sb.append(f.id()).append(" (요지: ").append(f.gist()).append("): ");
             }
             sb.append(f.text());
             if (f.note() != null) {

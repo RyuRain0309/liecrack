@@ -58,7 +58,8 @@ class PromptBuilderTest {
         assertThat(r.revealable()).extracting(VoiceRequest.Fact::id)
                 .containsExactly("c1_jeong_alibi", "c1_jeong_victim", "c1_jeong_night");
         assertThat(r.said()).isEmpty();
-        assertThat(PromptBuilder.system(r)).contains("c1_jeong_alibi: ");
+        assertThat(PromptBuilder.system(r)).contains("c1_jeong_alibi (요지: 정태오: 22시 이후 갑판 벤치에 있었다): ");
+        assertThat(r.revealable().getFirst().gist()).isEqualTo("정태오: 22시 이후 갑판 벤치에 있었다");
     }
 
     @Test

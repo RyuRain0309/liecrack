@@ -244,11 +244,11 @@ public final class Game {
                     || (c.source().type() == SourceType.ANALYSIS && npcId.equals(c.source().npcId()));
             if (mine) {
                 String note = isBroken(id) ? "증거로 반박당해 번복한 말" : null;
-                said.add(new VoiceRequest.Fact(id, c.text(), note));
+                said.add(new VoiceRequest.Fact(id, c.title(), c.text(), note));
             }
         }
         List<VoiceRequest.Fact> revealable = chatRevealable(npcId).stream()
-                .map(c -> new VoiceRequest.Fact(c.clueId(), c.text(), null))
+                .map(c -> new VoiceRequest.Fact(c.clueId(), c.title(), c.text(), null))
                 .toList();
         List<Line> lines = talk(npcId);
         List<VoiceRequest.Turn> history = lines.subList(Math.max(0, lines.size() - limits.historyLines()), lines.size())

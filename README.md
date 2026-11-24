@@ -117,7 +117,7 @@ cd backend && ./gradlew test
 | `GameTest` | 이동 경로, 조사·연계 단서, 주제/단서 질문, 감정(분야 밖 거절), 모순 정답/헛짚음/중복 거절, 신뢰도 0 실패, 추궁(오지목 실패, 틀린 칸 재도전, 해결) |
 | `GameChatTest`, `GameServiceChatTest` | 자유 질문: 후보 밖 id 무시, 길이·횟수 제한, AI 실패 시 횟수 차감 없음, 키 없을 때 거절(가짜 AI 사용) |
 | `PromptBuilderTest` | **프롬프트 유출 검사**: 범인의 프롬프트에 진상·타임라인·잠긴 자백·다른 인물 단서가 없음, 털어놓을 후보 = 버튼 질문으로 얻을 수 있는 것, 메시지 교대 규칙 |
-| `ClaudeVoiceTest`, `AiConfigTest` | 구조화 출력 스키마, 응답 해석(코드 펜스·앞뒤 글 허용), 키에 따른 연결처 선택(BAZE 우선). 실제 API는 부르지 않음 |
+| `ClaudeVoiceTest`, `AiConfigTest` | 응답 형식(말할 항목 → 대사 → 실제로 말한 항목 순서), 두 목록을 합친 기록, 응답 해석(코드 펜스·앞뒤 글 허용), 키에 따른 연결처 선택(BAZE 우선). 실제 API는 부르지 않음 |
 | `GameViewMapperTest` | 평면도, 수첩(출처·증언 여부·깨짐·헛짚은 증거), 인물 패널, 추궁·결과 화면 |
 | `GameControllerTest` | REST API, 오류 코드, 사건 목록에 비공개 정보가 없는지 |
 | `SampleScenariosTest` | 샘플 맵/사건이 오류·경고 없이 통과, 모든 단서와 모순에 닿을 수 있음 |

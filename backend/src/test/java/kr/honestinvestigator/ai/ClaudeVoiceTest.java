@@ -15,12 +15,23 @@ class ClaudeVoiceTest {
         JsonOutputFormat f = ClaudeVoice.format(Set.of("c1_a"));
         String schema = f.schema().toString();
         assertThat(schema).contains("reveal", "c1_a", "enum", "additionalProperties");
+        // 말할 항목을 고르고 → 대사를 쓰고 → 실제로 말한 항목을 다시 적는 순서
+        assertThat(schema.indexOf("reveal")).isLessThan(schema.indexOf("reply"));
+        assertThat(schema.indexOf("reply")).isLessThan(schema.indexOf("mentioned"));
+    }
+
+    @Test
+    void 미리_고른_것과_대사에_들어간_것을_합쳐서_기록한다() {
+        VoiceReply r = ClaudeVoice.parse(
+                "{\"reveal\":[\"c1_b\"],\"reply\":\"방엔 안 갔소. 의무실엔 들렀지.\",\"mentioned\":[\"c1_a\",\"c1_b\",\"c1_x\"]}",
+                Set.of("c1_a", "c1_b"));
+        assertThat(r.reveal()).containsExactly("c1_b", "c1_a");
     }
 
     @Test
     void 후보가_없으면_reveal을_뺀다() {
         String schema = ClaudeVoice.format(Set.of()).schema().toString();
-        assertThat(schema).contains("reply").doesNotContain("reveal");
+        assertThat(schema).contains("reply").doesNotContain("reveal", "mentioned");
     }
 
     @Test

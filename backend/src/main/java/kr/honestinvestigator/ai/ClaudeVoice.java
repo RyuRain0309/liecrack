@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Claude Messages API(Anthropic 또는 BAZE 게이트웨이의 Claude 호환 주소)로 인물을 연기한다.
- * 응답은 JSON {reply, reveal}로 받고, 털어놓은 id는 요청의 후보 안에서만 인정한다.
+ * 응답은 JSON {reveal, reply, mentioned}로 받고, 털어놓은 id는 요청의 후보 안에서만 인정한다.
  * 구조화 출력을 쓰지 못하는 경로를 대비해, 응답 앞뒤에 다른 글이나 코드 펜스가 붙어도 JSON 부분만 읽는다.
  * Spring 의존 없음(연결은 {@link AiConfig}).
  */
@@ -102,15 +102,25 @@ public final class ClaudeVoice implements NpcVoice, AutoCloseable {
         return b.build();
     }
 
-    /** {"reply": string, "reveal": [허용 id]} 형식. 털어놓을 것이 없으면 reveal을 빼서 아예 못 고르게 한다. */
+    /**
+     * {"reveal": [허용 id], "reply": string, "mentioned": [허용 id]} 형식.
+     * 털어놓을 것이 없으면 id 칸을 빼서 아예 못 고르게 한다.
+     */
     static JsonOutputFormat format(Set<String> allowed) {
+        // 순서가 중요하다: 말할 항목을 고르고(reveal) → 대사를 쓰고(reply) → 실제로 말한 항목을 다시 적는다(mentioned)
         Map<String, Object> properties = new LinkedHashMap<>();
-        properties.put("reply", Map.of("type", "string"));
-        List<String> required = new ArrayList<>(List.of("reply"));
+        List<String> required = new ArrayList<>();
+        Map<String, Object> ids = Map.of("type", "array",
+                "items", Map.of("type", "string", "enum", List.copyOf(allowed)));
         if (!allowed.isEmpty()) {
-            properties.put("reveal", Map.of("type", "array",
-                    "items", Map.of("type", "string", "enum", List.copyOf(allowed))));
+            properties.put("reveal", ids);
             required.add("reveal");
+        }
+        properties.put("reply", Map.of("type", "string"));
+        required.add("reply");
+        if (!allowed.isEmpty()) {
+            properties.put("mentioned", ids);
+            required.add("mentioned");
         }
         JsonOutputFormat.Schema schema = JsonOutputFormat.Schema.builder()
                 .putAdditionalProperty("type", JsonValue.from("object"))
@@ -138,11 +148,14 @@ public final class ClaudeVoice implements NpcVoice, AutoCloseable {
         if (reply.isEmpty()) {
             throw new VoiceException("AI 응답에 대사가 없다");
         }
+        // 미리 고른 것과 대사에 실제로 들어간 것을 합친다(빠뜨리면 플레이어가 들은 말을 증거로 못 쓴다)
         Set<String> reveal = new LinkedHashSet<>();
-        for (JsonNode id : root.path("reveal")) {
-            String s = id.asString("");
-            if (allowed.contains(s)) {
-                reveal.add(s);
+        for (String field : List.of("reveal", "mentioned")) {
+            for (JsonNode id : root.path(field)) {
+                String s = id.asString("");
+                if (allowed.contains(s)) {
+                    reveal.add(s);
+                }
             }
         }
         return new VoiceReply(reply, List.copyOf(reveal));

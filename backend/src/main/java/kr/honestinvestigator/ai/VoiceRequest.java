@@ -29,8 +29,11 @@ public record VoiceRequest(
         history = List.copyOf(history);
     }
 
-    /** @param note 덧붙일 설명. 예: 증거로 반박당해 번복한 말 */
-    public record Fact(String id, String text, String note) {
+    /**
+     * @param gist 한 줄 요지(단서 제목). 돌려 말해도 같은 내용인지 알아보게 돕는다
+     * @param note 덧붙일 설명. 예: 증거로 반박당해 번복한 말
+     */
+    public record Fact(String id, String gist, String text, String note) {
     }
 
     public record Turn(boolean detective, String text) {
