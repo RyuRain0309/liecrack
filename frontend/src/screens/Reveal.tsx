@@ -30,17 +30,18 @@ export function Reveal({ view, onNewGame }: Props) {
       </section>
 
       <section>
-        <h2>입증에 쓸 수 있었던 단서</h2>
-        <table className="verdicts">
-          <tbody>
-            {r.proof.map((p) => (
-              <tr key={p.label}>
-                <th scope="row">{p.label}</th>
-                <td>{p.titles.join(' / ')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <h2>최후의 반론</h2>
+        <ul className="notes">
+          {r.rebuttals.map((b, i) => (
+            <li key={i}>
+              <p>
+                <span className="muted">{b.label} · </span>
+                {b.claim}
+              </p>
+              <p className="note-meta">깰 수 있었던 증거: {b.titles.join(', ')}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {r.missedLies.length > 0 && (

@@ -42,6 +42,6 @@ export const api = {
     game(id, 'contradict', { statementId, evidenceId }),
   beginAccusation: (id: string) => game(id, 'accusation/begin'),
   cancelAccusation: (id: string) => game(id, 'accusation/cancel'),
-  accuse: (id: string, culpritNpcId: string, opportunity: string, means: string, motive: string) =>
-    game(id, 'accuse', { culpritNpcId, opportunity, means, motive }),
+  accuse: (id: string, culpritNpcId: string) => game(id, 'accuse', { culpritNpcId }),
+  rebut: (id: string, evidenceId: string) => game(id, 'rebut', { evidenceId }),
 }

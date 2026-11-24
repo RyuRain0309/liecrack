@@ -133,11 +133,13 @@ function App() {
       )
       break
     case 'ACCUSE':
+    case 'CONFRONT':
       screen = (
         <Accuse
           view={view}
           busy={busy}
-          onAccuse={(c, o, m, x) => run(() => api.accuse(id, c, o, m, x))}
+          onAccuse={(culprit) => run(() => api.accuse(id, culprit))}
+          onRebut={(evidenceId) => run(() => api.rebut(id, evidenceId))}
           onCancel={() => run(() => api.cancelAccusation(id))}
         />
       )

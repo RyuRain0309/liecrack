@@ -1,12 +1,11 @@
 // 백엔드 GameView / CaseSummary 와 같은 모양 (backend/.../game/view/GameView.java)
 
-export type Phase = 'CASE_INTRO' | 'INVESTIGATE' | 'ACCUSE' | 'REVEAL'
+export type Phase = 'CASE_INTRO' | 'INVESTIGATE' | 'ACCUSE' | 'CONFRONT' | 'REVEAL'
 export type Progress = 'NOT_YET' | 'DONE' | 'NEW_LEAD'
 // 용의자: ALIBI/VICTIM/NIGHT, 승무원: DUTY/PASSENGERS
 export type Topic = 'ALIBI' | 'VICTIM' | 'NIGHT' | 'DUTY' | 'PASSENGERS'
 export type ClueKind = 'EVIDENCE' | 'TESTIMONY'
 export type Mark = 'NONE' | 'BROKEN' | 'MISS'
-export type ProofSlot = 'OPPORTUNITY' | 'MEANS' | 'MOTIVE'
 export type Ending = 'SOLVED' | 'WRONG_CULPRIT' | 'CREDIBILITY_LOST'
 
 export interface CaseSummary {
@@ -120,8 +119,19 @@ export interface LogLine {
 
 export interface AccusationView {
   suspects: { id: string; name: string; cleared: boolean }[]
-  slots: { slot: ProofSlot; label: string }[]
-  lastWrongSlots: ProofSlot[]
+  /** 최후의 반론 대결. 범인을 고르기 전에는 null */
+  confront: ConfrontView | null
+}
+
+export interface ConfrontView {
+  accusedName: string
+  label: string
+  /** 지금 반론 번호(1부터) */
+  number: number
+  total: number
+  lines: Line[]
+  /** 지금 반론에 내밀었다가 헛짚은 증거 id */
+  missed: string[]
 }
 
 export interface RevealView {
@@ -131,7 +141,7 @@ export interface RevealView {
   accusedName: string | null
   explanation: string
   timeline: { time: string; roomName: string | null; event: string }[]
-  proof: { label: string; titles: string[] }[]
+  rebuttals: { label: string; claim: string; titles: string[] }[]
   brokenCount: number
   contradictionCount: number
   missedLies: { speakerName: string; statementTitle: string; evidenceTitles: string[] }[]

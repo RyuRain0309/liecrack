@@ -1,41 +1,35 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CluePicker } from '../components/CluePicker'
-import { eulReul } from '../josa'
-import type { GameView, ProofSlot } from '../types'
+import type { ConfrontView, GameView, Note } from '../types'
 
 interface Props {
   view: GameView
   busy: boolean
-  onAccuse: (culprit: string, opportunity: string, means: string, motive: string) => void
+  onAccuse: (culprit: string) => void
+  onRebut: (evidenceId: string) => void
   onCancel: () => void
 }
 
-const SLOT_HELP: Record<ProofSlot, string> = {
-  OPPORTUNITY: '범행 시각에 그 자리에 있었다는 것',
-  MEANS: '어떻게 저질렀는지',
-  MOTIVE: '왜 저질렀는지',
+/** 범인 지목: 범인을 고르고, 맞으면 최후의 반론을 증거로 하나씩 깬다. */
+export function Accuse({ view, busy, onAccuse, onRebut, onCancel }: Props) {
+  const a = view.accusation!
+  if (a.confront) {
+    return <Confront confront={a.confront} notes={view.notebook} busy={busy} onRebut={onRebut} />
+  }
+  return <PickCulprit view={view} busy={busy} onAccuse={onAccuse} onCancel={onCancel} />
 }
 
-/** 최종 추궁: 범인을 고르고 기회·수단·동기를 수첩의 단서로 입증한다. */
-export function Accuse({ view, busy, onAccuse, onCancel }: Props) {
+function PickCulprit({ view, busy, onAccuse, onCancel }: Omit<Props, 'onRebut'>) {
   const a = view.accusation!
   const [culprit, setCulprit] = useState('')
-  const [proof, setProof] = useState<Record<ProofSlot, string>>({ OPPORTUNITY: '', MEANS: '', MOTIVE: '' })
-  const ready = culprit && proof.OPPORTUNITY && proof.MEANS && proof.MOTIVE
-  const wrongLabels = a.slots.filter((s) => a.lastWrongSlots.includes(s.slot)).map((s) => s.label)
-
   return (
     <main className="page narrow">
       <h1>범인 지목</h1>
-      <p className="lead">범인을 고르고 기회, 수단, 동기를 수첩의 단서로 하나씩 입증한다.</p>
+      <p className="lead">범인을 고른다. 지목당한 사람은 마지막까지 반론을 늘어놓는다.</p>
       <p className="muted small">
-        범인을 잘못 고르면 그대로 끝난다. 범인은 맞았는데 증거가 틀리면 신뢰도가 1 깎이고 다시 낼 수 있다.
+        엉뚱한 사람을 고르면 그대로 끝난다. 범인을 고르면 되돌릴 수 없고, 반론마다 수첩의 증거로 받아쳐야 한다. 틀린 증거를
+        내밀면 신뢰도가 1 깎인다.
       </p>
-      {wrongLabels.length > 0 && (
-        <p className="wrong" role="status">
-          {wrongLabels.join(', ')} 칸의 증거로는 입증되지 않았다.
-        </p>
-      )}
 
       <fieldset>
         <legend>범인</legend>
@@ -57,33 +51,75 @@ export function Accuse({ view, busy, onAccuse, onCancel }: Props) {
         ))}
       </fieldset>
 
-      {a.slots.map((s) => (
-        <fieldset key={s.slot}>
-          <legend>{s.label}</legend>
-          <p className="muted small">{SLOT_HELP[s.slot]}</p>
-          <CluePicker
-            id={`slot-${s.slot}`}
-            label={`${eulReul(s.label)} 보여 주는 단서`}
-            notes={view.notebook}
-            value={proof[s.slot]}
-            onChange={(id) => setProof({ ...proof, [s.slot]: id })}
-            disabled={busy}
-          />
-        </fieldset>
-      ))}
-
       <div className="end-turn">
-        <button
-          className="btn primary"
-          disabled={busy || !ready}
-          onClick={() => onAccuse(culprit, proof.OPPORTUNITY, proof.MEANS, proof.MOTIVE)}
-        >
-          추궁하기
+        <button className="btn primary" disabled={busy || !culprit} onClick={() => onAccuse(culprit)}>
+          지목하기
         </button>
         <button className="btn" disabled={busy} onClick={onCancel}>
           조사로 돌아가기
         </button>
       </div>
+    </main>
+  )
+}
+
+interface ConfrontProps {
+  confront: ConfrontView
+  notes: Note[]
+  busy: boolean
+  onRebut: (evidenceId: string) => void
+}
+
+function Confront({ confront: c, notes, busy, onRebut }: ConfrontProps) {
+  const [evidenceId, setEvidenceId] = useState('')
+  const evidence = c.missed.includes(evidenceId) ? '' : evidenceId
+  const talkRef = useRef<HTMLOListElement>(null)
+
+  useEffect(() => {
+    const el = talkRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [c.lines.length])
+
+  return (
+    <main className="page narrow">
+      <h1>최후의 반론</h1>
+      <p className="lead">
+        {c.accusedName}의 반론 {c.number}/{c.total} · {c.label}
+      </p>
+
+      <ol className="talk confront" ref={talkRef} aria-label="대결에서 주고받은 말">
+        {c.lines.map((l, i) => (
+          <li key={i} className={l.detective ? 'line me' : 'line'}>
+            <span className="who">{l.detective ? '나' : c.accusedName}</span>
+            {l.mark === 'BROKEN' && <span className="mark-broken">반론을 깼다</span>}
+            {l.mark === 'MISS' && <span className="mark-miss">헛짚었다 · 신뢰도 -1</span>}
+            <p className="log-text">{l.text}</p>
+          </li>
+        ))}
+      </ol>
+
+      <div className="inline-form">
+        <CluePicker
+          id="rebut-evidence"
+          label="반론을 깨는 증거"
+          notes={notes}
+          value={evidence}
+          onChange={setEvidenceId}
+          exclude={c.missed}
+          disabled={busy}
+        />
+        <button
+          className="btn primary"
+          disabled={busy || !evidence}
+          onClick={() => {
+            onRebut(evidence)
+            setEvidenceId('')
+          }}
+        >
+          증거 제시
+        </button>
+      </div>
+      <p className="muted small">틀린 증거는 신뢰도를 1 깎는다. 한 번 헛짚은 증거는 같은 반론에 다시 낼 수 없다.</p>
     </main>
   )
 }

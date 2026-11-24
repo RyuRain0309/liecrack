@@ -67,7 +67,10 @@ export function Intro({ view, busy, onStart }: Props) {
           신뢰도 {view.maxCredibility}칸을 모두 잃으면 수사에서 빠진다.
         </p>
         {view.aiEnabled && <p>질문 버튼 말고도 문장으로 직접 물을 수 있다. AI가 인물을 연기한다.</p>}
-        <p>준비가 되면 범인을 지목하고 기회, 수단, 동기를 증거로 입증한다.</p>
+        <p>
+          준비가 되면 범인을 지목한다. 범인은 마지막까지 반론을 늘어놓는다. 반론마다 맞는 증거를 내밀어 하나씩 무너뜨리면
+          자백한다.
+        </p>
       </section>
 
       <button className="btn primary" disabled={busy} onClick={onStart}>
