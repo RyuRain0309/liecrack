@@ -1,29 +1,30 @@
 # HonestInvestigator (가칭)
 
-4~5명이 맵을 돌아다니며 직업별로 다른 단서를 모으고, 리포트와 회의를 반복해 범인을 지목하는 웹 멀티플레이 추리 게임.
-수사팀 중 한 명은 매수된 내부자다. 기획은 [docs/SPEC.md](docs/SPEC.md) (10장 "확정 사항"이 우선).
+탐정 혼자 배를 돌아다니며 조사하고, 동료 승무원에게 증거 감정을 맡기고, 용의자의 증언과 맞지 않는 증거를 내밀어
+거짓말을 무너뜨린 뒤 범인을 입증하는 웹 추리 게임. 인물에게 문장으로 물으면 AI(Claude)가 그 인물을 연기한다.
+기획은 [docs/SPEC.md](docs/SPEC.md) (10장 "확정 사항"이 우선).
 
-**현재 단계: 2단계 + 혼자 하기** — 직업 하나를 맡고 나머지 수사관은 봇. 봇 중 한 명은 매수된 내부자라 리포트에 거짓을 섞고,
-플레이어는 회의에서 이의 제기로 가려낸다. 사건 하나를 처음부터 최종 지목까지 플레이할 수 있다.
-(1단계: 시나리오 스키마, 검증기, 샘플 맵 1개 + 사건 2개)
+**현재 단계: 3단계 완료** — 싱글 탐정 전환. 샘플 사건 두 개를 처음부터 범인 입증까지 플레이할 수 있다.
+(1단계: 시나리오 스키마·검증기·샘플, 2단계: 멀티플레이형 텍스트 프로토타입 — 이후 싱글로 전환)
 
 ## 구조
 
 ```
 backend/    Spring Boot 4 (Java 21, Gradle)
   src/main/java/kr/honestinvestigator/
-    scenario/model/        맵/사건 레코드
-    scenario/validation/   MapValidator, CaseValidator, ClueReachability, IssueCode
+    scenario/model/        맵/사건 레코드, CaseIndex(id 색인, 증언의 화자 찾기)
+    scenario/validation/   MapValidator, CaseValidator, CaseSolver(풀이 가능성), IssueCode
     scenario/              ScenarioReader(JSON+스키마), ScenarioCatalog, ScenarioRegistry(기동 시 로드)
-    game/                  Game(규칙·상태), GamePhase(상태 머신), GameService(메모리 보관)
-    game/view/             GameView: 지금 차례인 직업이 알아도 되는 정보만 담은 화면 데이터
+    game/                  Game(규칙·상태), GamePhase(상태 머신), GameService(메모리 보관, 자유 질문 흐름)
+    game/view/             GameView: 플레이어가 알아도 되는 것만 담은 화면 데이터
+    ai/                    NpcVoice, PromptBuilder(인물 연기 프롬프트), ClaudeVoice(Claude API), AiConfig
     web/                   REST API (/api/cases, /api/games, /api/health)
   src/main/resources/scenarios/
     schema/                map.schema.json, case.schema.json (JSON Schema 2020-12)
     maps/                  cruise_01.json
     cases/                 case_001.json, case_002.json
 frontend/   React + TypeScript + Vite
-  src/screens/             사건·직업 선택, 소개, 조사(평면도), 리포트, 회의(이의 제기), 최종 지목, 결과
+  src/screens/             사건 선택, 소개, 조사(평면도 + 인물 패널), 범인 지목, 결과
 docker-compose.yml
 ```
 
@@ -36,16 +37,25 @@ docker compose up --build
 # http://localhost:8080/api/health
 ```
 
+**자유 질문(AI)을 쓰려면** 이 폴더(`HonestInvestigator/`)에 `.env` 파일을 만들고 키를 넣은 뒤 다시 띄운다.
+`.env`는 `.gitignore`에 들어 있다. 키가 없으면 자유 질문만 꺼지고 나머지는 그대로 동작한다.
+```bash
+echo 'ANTHROPIC_API_KEY=sk-ant-...' > .env
+docker compose up -d --build
+```
+모델과 제한은 `backend/src/main/resources/application.properties`의 `game.ai.*`에서 바꾼다
+(기본 `claude-opus-5-5`, effort `low`, 게임당 200회, 질문 300자).
+
 ### Docker (각각 단독)
 ```bash
-docker build -t hi-backend backend && docker run -p 8080:8080 hi-backend
+docker build -t hi-backend backend && docker run -p 8080:8080 -e ANTHROPIC_API_KEY hi-backend
 docker build -t hi-frontend frontend && docker run -p 3000:80 -e BACKEND_URL=http://host.docker.internal:8080 hi-frontend
 ```
 프론트만 띄우면 페이지는 뜨고 `/api` 요청만 502가 난다.
 
 ### 로컬 개발
 ```bash
-cd backend && ./gradlew bootRun          # :8080 (JDK 21 필요)
+cd backend && ./gradlew bootRun          # :8080 (JDK 21 필요). 셸에 ANTHROPIC_API_KEY가 있으면 자유 질문이 켜진다
 cd frontend && npm install && npm run dev # :5173, /api 는 :8080 으로 프록시
 ```
 8080이 이미 쓰이고 있으면(예: `docker compose`로 띄운 스택) 백엔드를 다른 포트로 띄우고 프록시 대상을 바꾼다:
@@ -54,46 +64,42 @@ java -jar backend/build/libs/app.jar --server.port=18080
 cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
 ```
 
-## 플레이 방법 (혼자 하기)
+## 플레이 방법
 
-직업 하나를 맡고, 나머지 4개 직업은 봇이 맡는다. 봇 중 한 명은 범인에게 매수된 **내부자**다(누구인지는 모른다).
-
-1. 사건을 고르고 **맡을 직업**을 고른 뒤 소개(피해자, 용의자, 수사팀)를 읽는다.
-2. **조사:** 라운드가 시작되면 봇들이 먼저 조사하고, 이어서 내가 조사한다. 화면은 **배 평면도**다.
-   - 방 안에 **내 직업이 조사할 수 있는 지점**과 인물이 보인다.
-   - 이동은 무료: 방 이름을 누르면 그 방으로, 지점·인물을 누르면 그곳으로 가서 고른다. 지나간 경로는 기록에 남는다.
-   - 행동은 라운드당 3번, 조사와 대화에만 쓴다. 고른 뒤 오른쪽 상세의 버튼으로 실행한다.
-   - 인물에게는 **직업마다 다른 질문**(형사 "알리바이 추궁", 선의 "몸 상태 문진" …)을 하고, 인물은 직업마다 다른 답을 한다.
-   - 라운드마다 모두 시작 방(중앙 로비)에서 다시 출발한다.
-3. **리포트:** 공유할 단서를 고른다. 봇들의 리포트와 함께 한꺼번에 공개된다.
-   정직한 봇은 찾은 단서를 모두 그대로, 내부자는 라운드당 최대 한 개를 **거짓 버전**으로 공유한다.
-   공유된 단서 덕분에 다시 볼 거리가 생긴 곳은 "새로 볼 것이 있다"로 표시된다(거짓 공유로는 열리지 않는다).
-4. **회의:** 공개된 리포트를 읽고 수상한 보고에 **이의 제기**를 한다(게임 전체에서 2번).
-   거짓이면 진실이 공개되고 거짓말한 직업이 드러나며 연계 조사도 열린다. 진짜면 "사실로 확인됨"이 되고 기회만 쓴다.
-   같은 곳을 본 수사관끼리 말이 어긋나거나, 내가 직접 본 것과 다르면 의심할 근거가 된다.
-5. 마지막 라운드 뒤 **최종 지목:** 범인·동기·수법·내부자를 고른다. 범인을 맞히면 승리, 나머지는 보너스(/3).
-6. **결과:** 정답, 내부자의 거짓 보고(밝혀냈는지), 실제 타임라인, 핵심 단서를 언제 알게 됐는지를 보여 준다.
+1. 사건을 고르고 소개(피해자, 용의자, 함께 조사하는 승무원과 각자의 감정 분야)를 읽는다.
+2. **조사 화면**은 배 평면도다. 지점이나 사람을 누르면 오른쪽(좁은 화면에서는 아래)에 자세한 내용과 할 수 있는 일이 나온다.
+   이동·조사·질문에는 제한이 없고, 행동하면 그곳까지 걸어간다.
+3. **묻기:** 누구에게나 알리바이 / 피해자와의 관계 / 오늘 밤 본 것을 물을 수 있고, 수첩의 단서를 보여 주며 물을 수도 있다.
+   AI가 연결돼 있으면 문장으로 직접 묻는다. 대화 중 털어놓은 내용은 수첩에 기록되고, 수첩에 있는 것만 증거가 된다.
+4. **감정 의뢰:** 승무원에게 단서를 건네면 분야에 맞을 때 분석 결과가 새 단서가 된다(시신 → 선의, 통신 기록 → 통신사 등). 분야가 아니면 거절할 뿐 벌점은 없다.
+5. **모순 지적:** 용의자의 증언 하나와 맞지 않는 증거 하나를 고른다. 맞으면 숨기던 것을 털어놓고(그 말도 다시 깰 수 있다),
+   틀리면 **신뢰도**가 1 깎인다. 신뢰도 5칸을 모두 잃으면 실패.
+6. **범인 지목:** 범인을 고르고 기회·수단·동기를 수첩의 단서로 하나씩 입증한다. 범인을 잘못 고르면 실패,
+   범인은 맞았는데 칸이 틀리면 틀린 칸을 알려 주고 신뢰도 -1 후 다시 낼 수 있다.
+7. **결과:** 진상, 입증에 쓸 수 있었던 단서, 짚지 못한 거짓말, 실제 타임라인.
 
 새로고침해도 진행 중인 게임으로 돌아온다. 게임은 서버 메모리에만 있으므로 서버를 재시작하면 사라진다.
 
 ## API
 
-모든 게임 행동은 **지금 차례인 직업**으로 처리되며 응답은 그 시점의 화면 데이터(`GameView`)다. 규칙 위반은 `400 {code, message}`.
+응답은 그 시점의 화면 데이터(`GameView`). 규칙 위반은 `400 {code, message}`(코드는 `RuleViolation`).
 
 | 메서드 | 경로 | 본문 |
 |---|---|---|
 | GET | `/api/cases` | 사건 목록(meta만) |
-| POST | `/api/games` | `{caseId, jobId}` → 새 게임(내 직업, 내부자는 봇 중 무작위) |
+| POST | `/api/games` | `{caseId}` → 새 게임 |
 | GET | `/api/games/{id}` | |
 | POST | `/api/games/{id}/start` | |
-| POST | `/api/games/{id}/move` | `{roomId}` — 어느 방이든, 행동 소모 없음 |
+| POST | `/api/games/{id}/move` | `{roomId}` |
 | POST | `/api/games/{id}/investigate` | `{pointId}` |
-| POST | `/api/games/{id}/talk` | `{npcId}` — 그 직업의 질문, 행동 1 |
-| POST | `/api/games/{id}/end-turn` | |
-| POST | `/api/games/{id}/report` | `{clueIds}` — 봇 리포트와 함께 공개, 회의 시작 |
-| POST | `/api/games/{id}/challenge` | `{entryId}` — 회의 중 이의 제기(게임당 2번) |
-| POST | `/api/games/{id}/proceed` | 회의를 마치고 다음 라운드 또는 최종 지목 |
-| POST | `/api/games/{id}/accuse` | `{culpritNpcId, motiveId, methodId, insiderJobId}` |
+| POST | `/api/games/{id}/ask` | `{npcId, topic}` — `ALIBI` / `VICTIM` / `NIGHT` |
+| POST | `/api/games/{id}/ask-about` | `{npcId, clueId}` — 수첩의 단서를 보여 주며 묻기 |
+| POST | `/api/games/{id}/analyze` | `{npcId, clueId}` — 승무원에게 감정 의뢰 |
+| POST | `/api/games/{id}/chat` | `{npcId, message}` — 자유 질문(AI). 키가 없으면 `AI_UNAVAILABLE` |
+| POST | `/api/games/{id}/contradict` | `{statementId, evidenceId}` — 틀리면 신뢰도 -1 |
+| POST | `/api/games/{id}/accusation/begin` | 범인 지목 화면으로 |
+| POST | `/api/games/{id}/accusation/cancel` | 조사로 돌아가기 |
+| POST | `/api/games/{id}/accuse` | `{culpritNpcId, opportunity, means, motive}` |
 
 ## 테스트
 
@@ -103,15 +109,18 @@ cd backend && ./gradlew test
 
 | 테스트 | 내용 |
 |---|---|
-| `SamplePlaythroughTest` | **밸런스 시뮬레이션.** 사건마다 모든 (내 직업, 내부자) 조합 × 5시드 = 100판을 3 AP로 돌려, 마지막에 핵심 단서를 모두 아는 판이 90% 이상인지(현재 99%, 100%). 매 행동 뒤 화면 유출 검사. 실행하면 판 수와 실패 목록을 출력한다 |
-| `GameTest`, `GamePhaseTest` | 봇 조사, 이동 경로·조사·직업별 질문/답변·AP, 리포트 공개, 내부자 거짓말(라운드당 1개), 이의 제기, 연계 해금, 지목, 페이즈 전이 규칙 |
-| `GameViewMapperTest` | 평면도·리포트·회의·결과 화면 데이터 + 유출 검사(`LeakCheck`: 모르는 단서의 진짜 내용, 공유 안 된 거짓 버전, 진실·비밀·내부자 정체·거짓 여부가 결과 전 화면에 없는지) |
+| `SamplePlaythroughTest` | 샘플 두 사건을 엔진의 공개 행동만으로 끝까지 푼다(모든 곳 조사, 모두에게 모든 질문, 모든 감정, 정답 모순만 지적). 신뢰도를 잃지 않고 해결, 모든 단서·모순에 닿음 |
+| `PlaythroughLeakTest` | 위 풀이 중 **매 행동 뒤** 화면 데이터 유출 검사(`LeakCheck`: 진상·입증 정답, 얻지 않은 단서의 id·본문, 깨지 않은 모순의 반응, 인물 말투 설정, 하지 않은 반박 대사) |
+| `GameTest` | 이동 경로, 조사·연계 단서, 주제/단서 질문, 감정(분야 밖 거절), 모순 정답/헛짚음/중복 거절, 신뢰도 0 실패, 추궁(오지목 실패, 틀린 칸 재도전, 해결) |
+| `GameChatTest`, `GameServiceChatTest` | 자유 질문: 후보 밖 id 무시, 길이·횟수 제한, AI 실패 시 횟수 차감 없음, 키 없을 때 거절(가짜 AI 사용) |
+| `PromptBuilderTest` | **프롬프트 유출 검사**: 범인의 프롬프트에 진상·타임라인·잠긴 자백·다른 인물 단서가 없음, 털어놓을 후보 = 버튼 질문으로 얻을 수 있는 것, 메시지 교대 규칙 |
+| `ClaudeVoiceTest` | 구조화 출력 스키마, 응답 해석(실제 API는 부르지 않음) |
+| `GameViewMapperTest` | 평면도, 수첩(출처·증언 여부·깨짐·헛짚은 증거), 인물 패널, 추궁·결과 화면 |
 | `GameControllerTest` | REST API, 오류 코드, 사건 목록에 비공개 정보가 없는지 |
-| `SampleScenariosTest` | **1단계 완료 기준.** 샘플 맵/사건 전체가 오류·경고 없이 통과, 연계 단서의 도달 라운드 확인 |
-| `ScenarioReaderTest` | JSON 문법/스키마 위반 검출, 샘플 파일의 스키마 준수, 생략 필드 기본값 |
-| `MapValidatorTest` | 맵 규칙마다 하나씩 깨뜨려 코드 확인 |
-| `CaseValidatorTest` | 사건 규칙마다 하나씩 깨뜨려 코드 확인 (`fixtures/tiny` 최소 사건 기반) |
-| `ClueReachabilityTest` | 연계 해금 라운드 계산(같은 직업/다른 직업/fromRound/순환) |
+| `SampleScenariosTest` | 샘플 맵/사건이 오류·경고 없이 통과, 모든 단서와 모순에 닿을 수 있음 |
+| `CaseSolverTest` | 풀이 가능성 계산(감정으로만 열리는 단서, 모순을 깨야 나오는 자백, 증거는 하나만 있어도 됨, 순환) |
+| `ScenarioReaderTest` | JSON 문법/스키마 위반 검출, 샘플 파일의 스키마 준수, 출처 종류별 필드 |
+| `MapValidatorTest`, `CaseValidatorTest` | 규칙마다 하나씩 깨뜨려 코드 확인 (`fixtures/tiny` 최소 맵·사건 기반) |
 | `ScenarioRegistryTest` | 폴더 로드, 오류 시 기동 실패, 파일 간 id 중복 |
 | `HealthControllerTest` | Spring 컨텍스트 기동 + health 응답 |
 
@@ -119,7 +128,7 @@ cd backend && ./gradlew test
 ```bash
 cd backend && ./gradlew bootJar
 java -jar build/libs/app.jar --scenarios.location=file:src/test/resources/fixtures/broken
-# → IllegalStateException: 시나리오 검증 실패 ... [ERROR] CASE_UNKNOWN_POINT @ clues[k2].source.pointId ...
+# → IllegalStateException: 시나리오 검증 실패 ... [ERROR] CASE_UNKNOWN_POINT @ clues[k_trace].source.pointId ...
 ```
 
 ---
@@ -135,49 +144,54 @@ id는 모두 영문 소문자 snake_case (`^[a-z][a-z0-9_]*$`), 텍스트는 한
 | 필드 | 설명 |
 |---|---|
 | `mapId`, `name`, `description` | |
-| `startRoomId` | 모두가 시작하는 방 |
-| `jobs[]` | 수사팀 직업 `{jobId, name, description, interview}`. **개수 = 플레이 인원(4~5)** |
-| `jobs[].interview` | `{label, question}`: 대화 버튼 문구(예: "알리바이 추궁")와 그 직업이 인물에게 묻는 말. 사건과 무관하게 쓴다 |
+| `startRoomId` | 탐정이 시작하는 방 |
+| `detective` | `{name, description}`: 플레이어가 맡는 탐정 |
+| `investigators[]` | 동료 승무원 `{npcId, name, role, description, roomId, persona, specialty, deflect}`. `persona`는 말투·성격(AI 연기용, 사건 정보 금지), `specialty`는 감정 분야(화면에 보임), `deflect`는 할 말이 없을 때 대사 |
 | `rooms[].adjacent` | 바로 이어진 방. **양방향으로 적는다.** 이동 경로 계산에 쓴다 |
 | `rooms[].layout` | `{x, y, w, h}`: 평면도 격자 위 위치와 크기(칸). 겹치면 안 되고, 인접한 방은 변이 맞닿게 둔다 |
-| `rooms[].investigationPoints[]` | `{pointId, name, description, jobs}`. `jobs`에 있는 직업에게만 보이고 조사할 수 있다. `pointId`는 맵 전체에서 유일 |
+| `rooms[].investigationPoints[]` | `{pointId, name, description}`. `description`은 단서가 없을 때 보여 줄 묘사. `pointId`는 맵 전체에서 유일 |
 
-### 사건 (`cases/*.json`) — 서버 전용. 클라이언트에는 `meta`, `intro`만 공개
+### 사건 (`cases/*.json`) — 서버 전용
 
 | 필드 | 설명 |
 |---|---|
-| `meta` | `title`, `summary`(선택 화면용, 스포일러 금지), `difficulty`(1~5), `estMinutes`, `rounds`(조사→리포트→회의 반복 수) |
-| `intro` | 게임 시작 때 전원에게 보여 줄 사건 개요 |
-| `victim` | `name`, `description`, `foundAtPointId`(맵의 조사 포인트) |
-| `suspects[]` | 용의자 NPC. `npcId`, `name`, `description`(공개 프로필), `roomId`(조사 중 머무는 방), `alibi`, `lies[]`, `secrets[]`, `answers` |
-| `suspects[].answers` | `{jobId: 대사}`: 그 직업의 질문에 새로 줄 단서가 없을 때 하는 말. 정보가 되는 답은 대사가 아니라 NPC 출처 단서로 쓴다 |
-| `truth` | `culpritNpcId`, `motiveId`, `methodId`, `timeline[]`(`time` HH:MM, `npcId`/`roomId` 선택, `event`) |
-| `motiveOptions[]`, `methodOptions[]` | 최종 투표 객관식 `{id, text}`. 각 2개 이상, 정답 id 포함 |
+| `meta` | `title`, `summary`(선택 화면용, 스포일러 금지), `difficulty`(1~5), `estMinutes` |
+| `intro` | 소개 화면의 사건 개요. AI 프롬프트의 상황 설명으로도 쓴다 |
+| `victim` | `name`, `description`, `foundAtPointId`(맵의 조사 지점) |
+| `suspects[]` | `{npcId, name, description, roomId, persona, deflect, retort}`. `persona`에 범인 여부나 숨기는 사실을 쓰지 않는다. `retort`는 엉뚱한 증거로 몰아붙였을 때 받아치는 대사 |
 | `clues[]` | 아래 참고 |
-| `solutionPath[]` | 범인에 도달하는 핵심 단서 id |
+| `contradictions[]` | `{contradictionId, statementId, evidence[], reaction}`: 용의자 증언과 그것을 깨는 증거(하나라도 내밀면 깨짐), 깨졌을 때 반응 대사 |
+| `truth` | `culpritNpcId`, `timeline[]`(`time` HH:MM, `npcId`/`roomId` 선택, `event`), `proof`(`opportunity`/`means`/`motive` 칸마다 받아 주는 단서 id), `explanation` |
 
 **단서 (`clues[]`)**
 
 | 필드 | 설명 |
 |---|---|
-| `source` | `{ "type": "POINT", "pointId": ... }` 또는 `{ "type": "NPC", "npcId": ... }` (그 NPC와 대화) |
-| `revealedTo` | 이 단서를 얻는 직업. POINT 단서는 그 포인트의 `jobs` 안에서만 고를 수 있다 |
-| `text` | 단서 내용 |
-| `unlock` | 선택. `requires`: 이 단서들을 모두 **알아야** 조사 가능. `fromRound`: 이 라운드부터 (기본 1) |
-| `pointsTo` | 의심을 향하게 하는 NPC id 또는 `null` |
-| `isRedHerring` | 함정 단서 여부 (생략 시 false) |
-| `falseText` | 내부자가 거짓으로 공유할 때 쓰는 거짓 버전(선택). 그럴듯하게, 다른 사람을 가리키게 쓴다. 모든 직업이 이런 단서를 하나 이상 볼 수 있어야 한다(누가 내부자가 될지 모르므로) |
+| `kind` | `EVIDENCE`(물증) 또는 `TESTIMONY`(증언). 모순을 지적할 수 있는 것은 용의자의 증언뿐 |
+| `title` | 증거 목록에 보일 짧은 이름. 증언은 `인물: 요지` 꼴로 쓴다. 예: `정태오: 22시 이후 갑판 벤치에 있었다` |
+| `text` | 본문. 증언은 따옴표 없이 인물의 말만 쓴다 |
+| `source` | 얻는 방법(아래) |
+| `requires` | 선택. 이 단서들을 모두 수첩에 가지고 있어야 얻을 수 있다 |
 
-**연계 해금 규칙.** 선행 단서를 "안다" = 본인이 직접 발견했거나, 다른 사람이 리포트로 공유했다.
-리포트는 라운드 끝에 공개되므로, 다른 직업이 찾은 단서에 이어지는 조사는 **다음 라운드**부터 가능하다.
-검증기는 이 규칙으로 각 단서의 **최소 도달 라운드**를 계산한다(AP 소모와 내부자의 은닉은 고려하지 않는 낙관적 하한).
+| `source.type` | 필드 | 얻는 때 |
+|---|---|---|
+| `POINT` | `pointId` | 그 지점을 조사할 때 |
+| `TALK` | `npcId` + `topic`(`ALIBI`/`VICTIM`/`NIGHT`) | 그 인물에게 그 주제를 물을 때 |
+| `TALK` | `npcId` + `about`(단서 id) | 그 단서를 보여 주며 물을 때 |
+| `ANALYSIS` | `npcId`(승무원) + `input`(단서 id) | 그 단서를 감정 의뢰할 때 |
+| `BREAK` | `contradictionId` | 그 모순을 깰 때 바로(`requires`를 둘 수 없음). 화자는 깨진 증언의 주인 |
+
+**작성 요령.** 거짓 증언마다 모순을 하나 두고, 그 증언을 깨는 증거를 둘 이상 준비하면 막힐 일이 줄어든다.
+자백도 증언이므로 다시 모순을 걸어 "겹겹이 자백"을 만들 수 있다(case_001의 정태오: 벤치 → 로비 → 서류만 전했다 → 함께 술잔을 들었다).
+레드헤링 인물에게도 거짓말과 모순을 주고, 깨면 무고가 드러나게 한다(case_001의 비서 현금, 조카의 전화).
 
 ```
 case_002 예시
-R1  선의/형사: 계단 아래 시신 조사 → c2_cause_of_death
-R2  통신사/객실 매니저: (공유받음) 기관실 내선 통화 기록 → c2_lure_call
-R3  형사/보안책임자: (공유받음) 공구함 장갑 → c2_grease_glove
-R4  선의/객실 매니저: (공유받음) 진료 일지의 손 상처 → c2_infirmary_hand
+조사  기관실 계단 → 감정사의 시신 ─(선의 감정)→ 사인: 뒤에서 밀려 추락
+조사  선내 전화 교환기(사인 필요) → 기관실 → 감정사 객실 통화 22:52
+모순  류지환 "통화한 적 없다" ← 통화 기록 → "보안팀 부탁으로 전화했다"
+모순  "보안팀 부탁" ← 보안책임자 "금고 경보 없었다" → "보안팀을 사칭해 불러냈다"
+입증  기회: 근무표 / 수단: 장갑 기름 감정 / 동기: 위성 메시지(통신사 감정)
 ```
 
 ### 검증 규칙
@@ -187,37 +201,30 @@ ERROR가 있으면 기동 실패, WARNING은 로그만 남긴다. 코드는 `Iss
 | 코드 | 수준 | 의미 |
 |---|---|---|
 | `PARSE_ERROR` | ERROR | JSON 문법 오류 |
-| `SCHEMA_VIOLATION` | ERROR | 스키마 위반(필수 필드, 타입, id 형식, 알 수 없는 필드, 빈 `revealedTo` 등) |
+| `SCHEMA_VIOLATION` | ERROR | 스키마 위반(필수 필드, 타입, id 형식, 알 수 없는 필드, 출처 필드 조합, 빈 입증 칸 등) |
 | `CATALOG_DUPLICATE_ID` | ERROR | 여러 파일에 같은 `mapId`/`caseId` |
-| `MAP_JOB_COUNT` | ERROR | 직업 수가 4~5가 아님 |
-| `MAP_DUPLICATE_ID` | ERROR | job/room/point id 중복 |
+| `MAP_DUPLICATE_ID` | ERROR | room/point/승무원 id 중복 |
 | `MAP_UNKNOWN_START_ROOM` | ERROR | 시작 방이 없음 |
 | `MAP_UNKNOWN_ADJACENT_ROOM` | ERROR | 없는 방과 인접 |
 | `MAP_SELF_ADJACENT` | ERROR | 자기 자신과 인접 |
 | `MAP_ADJACENCY_NOT_SYMMETRIC` | ERROR | A→B만 있고 B→A가 없음 |
 | `MAP_ROOM_UNREACHABLE` | ERROR | 시작 방에서 갈 수 없는 방 |
-| `MAP_UNKNOWN_JOB` | ERROR | 조사 포인트가 없는 직업을 참조 |
-| `MAP_JOB_WITHOUT_POINT` | WARNING | 조사할 포인트가 하나도 없는 직업 |
+| `MAP_UNKNOWN_ROOM` | ERROR | 승무원이 없는 방에 있음 |
 | `MAP_LAYOUT_OVERLAP` | ERROR | 평면도에서 방이 겹침 |
 | `MAP_ADJACENT_ROOMS_APART` | WARNING | 인접한 방인데 평면도에서 변이 맞닿지 않음 |
 | `CASE_UNKNOWN_MAP` | ERROR | 없는 맵 참조 |
-| `CASE_DUPLICATE_ID` | ERROR | clue/npc/선택지 id 중복 |
-| `CASE_UNKNOWN_POINT` / `_NPC` / `_ROOM` / `_JOB` / `_CLUE` | ERROR | 없는 포인트/NPC/방/직업/단서 참조 |
-| `CASE_JOB_CANNOT_INVESTIGATE_POINT` | ERROR | `revealedTo` 직업이 그 포인트를 조사할 수 없음 |
-| `CASE_UNLOCK_CYCLE` | ERROR | `requires` 순환 |
-| `CASE_FROM_ROUND_OUT_OF_RANGE` | ERROR | `fromRound` > `rounds` |
-| `CASE_UNKNOWN_OPTION` | ERROR | 정답 동기/수법이 선택지에 없음 |
-| `CASE_TOO_FEW_OPTIONS` | ERROR | 선택지 2개 미만 |
-| `CASE_NPC_NO_ANSWER` | WARNING | 용의자에게 어떤 직업의 질문에 대한 답변이 없음(알리바이로 대신함) |
-| `CASE_SOLUTION_DUPLICATE` | ERROR | `solutionPath` 중복 |
-| `CASE_SOLUTION_RED_HERRING` | ERROR | `solutionPath`에 레드헤링 |
-| `CASE_SOLUTION_TOO_FEW_JOBS` | ERROR | 핵심 단서를 보는 직업이 2개 미만 |
-| `CASE_SOLUTION_NOT_POINTING_CULPRIT` | ERROR | 범인을 가리키는 핵심 단서가 없음 |
-| `CASE_SOLUTION_POINTS_ELSEWHERE` | ERROR | 핵심 단서가 범인 아닌 사람을 가리킴 |
+| `CASE_DUPLICATE_ID` | ERROR | clue/npc/contradiction id 중복, 용의자 id가 승무원 id와 겹침 |
+| `CASE_UNKNOWN_POINT` / `_NPC` / `_ROOM` / `_CLUE` / `_CONTRADICTION` | ERROR | 없는 지점/인물/방/단서/모순 참조(범인은 용의자여야 함) |
+| `CASE_ANALYST_NOT_INVESTIGATOR` | ERROR | 감정 담당이 승무원이 아님 |
+| `CASE_BREAK_CLUE_REQUIRES` | ERROR | BREAK 단서에 `requires`가 있음 |
+| `CASE_CONTRADICTION_NOT_SUSPECT_TESTIMONY` | ERROR | 모순 대상이 용의자의 증언이 아님 |
+| `CASE_CONTRADICTION_SELF_EVIDENCE` | ERROR | 모순의 증거에 대상 증언 자신이 있음 |
+| `CASE_CONTRADICTION_DUPLICATE_TARGET` | ERROR | 같은 증언에 모순이 둘 이상 |
+| `CASE_UNLOCK_CYCLE` | ERROR | requires/about/input/증언 의존이 순환 |
 | `CASE_CLUE_UNREACHABLE` | ERROR | 어떤 순서로도 얻을 수 없는 단서 |
-| `CASE_SOLUTION_TOO_LATE` | ERROR | 핵심 단서의 최소 도달 라운드 > `rounds` |
-| `CASE_JOB_WITHOUT_CLUE` | ERROR | 받을 단서가 하나도 없는 직업 |
-| `CASE_JOB_WITHOUT_SOLUTION_CLUE` | WARNING | 핵심 단서를 하나도 못 보는 직업 |
-| `CASE_JOB_CANNOT_LIE` | WARNING | 거짓 버전이 있는 단서를 하나도 볼 수 없는 직업(이 직업이 내부자면 거짓말을 못 함) |
+| `CASE_CONTRADICTION_UNREACHABLE` | ERROR | 증언이나 증거를 얻을 수 없어 깰 수 없는 모순 |
+| `CASE_PROOF_UNREACHABLE` | ERROR | 입증 칸에 낼 단서를 하나도 얻을 수 없음 |
+| `CASE_CULPRIT_UNBREAKABLE` | WARNING | 범인의 증언 중 깰 수 있는 모순이 없음 |
+| `CASE_NPC_SILENT` | WARNING | 인물에게서 얻을 단서(대화/감정)가 하나도 없음 |
 
 구조 검사(필수 필드·타입·형식)는 JSON Schema가, 참조·게임 규칙 검사는 Java 검증기가 맡는다. 스키마를 통과하지 못한 파일은 Java 검증을 건너뛴다.
