@@ -44,6 +44,9 @@ public class GameController {
     public record ContradictRequest(String statementId, String evidenceId) {
     }
 
+    public record ChatRequest(String npcId, String message) {
+    }
+
     public record AccuseRequest(String culpritNpcId, String opportunity, String means, String motive) {
     }
 
@@ -91,6 +94,12 @@ public class GameController {
     @PostMapping("/{id}/contradict")
     public GameView contradict(@PathVariable String id, @RequestBody ContradictRequest req) {
         return games.act(id, g -> g.contradict(req.statementId(), req.evidenceId()));
+    }
+
+    /** 자유 질문(AI). 키가 없으면 AI_UNAVAILABLE. */
+    @PostMapping("/{id}/chat")
+    public GameView chat(@PathVariable String id, @RequestBody ChatRequest req) {
+        return games.chat(id, req.npcId(), req.message());
     }
 
     @PostMapping("/{id}/accusation/begin")

@@ -15,6 +15,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import kr.honestinvestigator.ai.VoiceReply;
+import kr.honestinvestigator.ai.VoiceRequest;
 import kr.honestinvestigator.scenario.model.CaseFile;
 import kr.honestinvestigator.scenario.model.CaseIndex;
 import kr.honestinvestigator.scenario.model.Clue;
@@ -68,6 +70,7 @@ public final class Game {
     private final List<LogEntry> log = new ArrayList<>();
     private List<ProofSlot> lastWrongSlots = List.of();
     private int accusationAttempts;
+    private int chatCalls;
     private Verdict verdict;
 
     public Game(String gameId, CaseFile caseFile, GameMap map) {
@@ -212,6 +215,72 @@ public final class Game {
             said.forEach(c -> talk.add(Line.npc(c.text())));
         }
         return List.of();
+    }
+
+    // ------------------------------------------------------------------ 자유 질문(AI)
+
+    /**
+     * 자유 질문 준비: 확인하고, 그 인물에게 걸어가고, AI에 넘길 재료를 만든다. 대화 기록은 아직 바꾸지 않는다.
+     * AI 호출은 잠금 밖에서 하고 {@link #applyChat}으로 결과를 반영한다.
+     */
+    public synchronized VoiceRequest prepareChat(String npcId, String message, ChatLimits limits) {
+        requirePhase(GamePhase.INVESTIGATE);
+        Person who = person(npcId);
+        String text = message == null ? "" : message.strip();
+        if (text.isEmpty() || text.length() > limits.maxMessageLength()) {
+            throw new GameRuleException(RuleViolation.BAD_MESSAGE,
+                    "질문은 1~%d자로 해야 한다".formatted(limits.maxMessageLength()));
+        }
+        if (chatCalls >= limits.maxCallsPerGame()) {
+            throw new GameRuleException(RuleViolation.AI_LIMIT,
+                    "이번 게임의 자유 질문 %d번을 모두 썼다".formatted(limits.maxCallsPerGame()));
+        }
+        walkTo(who.roomId());
+
+        List<VoiceRequest.Fact> said = new ArrayList<>();
+        for (String id : notebook) {
+            Clue c = index.clue(id).orElseThrow();
+            boolean mine = index.speaker(id).filter(npcId::equals).isPresent()
+                    || (c.source().type() == SourceType.ANALYSIS && npcId.equals(c.source().npcId()));
+            if (mine) {
+                String note = isBroken(id) ? "증거로 반박당해 번복한 말" : null;
+                said.add(new VoiceRequest.Fact(id, c.text(), note));
+            }
+        }
+        List<VoiceRequest.Fact> revealable = chatRevealable(npcId).stream()
+                .map(c -> new VoiceRequest.Fact(c.clueId(), c.text(), null))
+                .toList();
+        List<Line> lines = talk(npcId);
+        List<VoiceRequest.Turn> history = lines.subList(Math.max(0, lines.size() - limits.historyLines()), lines.size())
+                .stream().map(l -> new VoiceRequest.Turn(l.detective(), l.text())).toList();
+        return new VoiceRequest(who.name(), who.title(), who.description(), who.persona(), who.suspect(),
+                map.name() + ". " + caseFile.intro(), map.detective().name(), said, revealable, history, text);
+    }
+
+    /** AI의 대답을 대화에 남기고, 털어놓은 말 중 지금 털어놓을 수 있는 것만 수첩에 기록한다. @return 새로 얻은 단서 id */
+    public synchronized List<String> applyChat(String npcId, String message, VoiceReply reply) {
+        requirePhase(GamePhase.INVESTIGATE);
+        Person who = person(npcId);
+        chatCalls++;
+        List<Clue> accepted = chatRevealable(npcId).stream()
+                .filter(c -> reply.reveal().contains(c.clueId()))
+                .toList();
+        reveal(accepted);
+        talk(npcId).add(Line.detective(message.strip()));
+        talk(npcId).add(Line.npc(reply.text(), ids(accepted), Line.Mark.NONE));
+        if (!accepted.isEmpty()) {
+            record("%s에게서 새 증언을 들었다.".formatted(who.name()), ids(accepted));
+        }
+        return ids(accepted);
+    }
+
+    public synchronized int chatCalls() {
+        return chatCalls;
+    }
+
+    /** 자유 질문으로 털어놓을 수 있는 말: 그 인물의 주제·단서 질문으로 지금 얻을 수 있는 것과 같다. */
+    private List<Clue> chatRevealable(String npcId) {
+        return obtainable(c -> c.source().type() == SourceType.TALK && npcId.equals(c.source().npcId()));
     }
 
     // ------------------------------------------------------------------ 모순 지적

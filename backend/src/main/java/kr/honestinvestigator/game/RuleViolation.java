@@ -25,5 +25,7 @@ public enum RuleViolation {
     /** 게임당 자유 질문 상한을 넘었다 */
     AI_LIMIT,
     /** 자유 질문이 비었거나 너무 길다 */
-    BAD_MESSAGE
+    BAD_MESSAGE,
+    /** AI가 대답하지 못했다(네트워크, 인증, 거절 등). 횟수는 차감하지 않는다 */
+    AI_ERROR
 }

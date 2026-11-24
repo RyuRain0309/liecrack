@@ -1,0 +1,39 @@
+package kr.honestinvestigator.ai;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.anthropic.models.messages.JsonOutputFormat;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** 실제 API는 부르지 않는다. 요청 형식과 응답 해석만 확인한다. */
+class ClaudeVoiceTest {
+
+    @Test
+    void 털어놓을_후보가_있으면_reveal을_후보_목록으로_제한한다() {
+        JsonOutputFormat f = ClaudeVoice.format(Set.of("c1_a"));
+        String schema = f.schema().toString();
+        assertThat(schema).contains("reveal", "c1_a", "enum", "additionalProperties");
+    }
+
+    @Test
+    void 후보가_없으면_reveal을_뺀다() {
+        String schema = ClaudeVoice.format(Set.of()).schema().toString();
+        assertThat(schema).contains("reply").doesNotContain("reveal");
+    }
+
+    @Test
+    void 응답의_허용되지_않은_id는_버린다() {
+        VoiceReply r = ClaudeVoice.parse("{\"reply\":\" 갑판에 있었소. \",\"reveal\":[\"c1_a\",\"c1_secret\",\"c1_a\"]}",
+                Set.of("c1_a"));
+        assertThat(r.text()).isEqualTo("갑판에 있었소.");
+        assertThat(r.reveal()).containsExactly("c1_a");
+    }
+
+    @Test
+    void 대사가_없거나_JSON이_아니면_실패() {
+        assertThatThrownBy(() -> ClaudeVoice.parse("{\"reveal\":[]}", Set.of())).isInstanceOf(VoiceException.class);
+        assertThatThrownBy(() -> ClaudeVoice.parse("갑판에 있었소", Set.of())).isInstanceOf(VoiceException.class);
+    }
+}

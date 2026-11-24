@@ -4,10 +4,17 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import kr.honestinvestigator.ai.NpcVoice;
+import kr.honestinvestigator.ai.VoiceException;
+import kr.honestinvestigator.ai.VoiceReply;
+import kr.honestinvestigator.ai.VoiceRequest;
 import kr.honestinvestigator.game.view.GameView;
 import kr.honestinvestigator.game.view.GameViewMapper;
 import kr.honestinvestigator.scenario.ScenarioRegistry;
 import kr.honestinvestigator.scenario.model.CaseFile;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
@@ -16,12 +23,21 @@ import org.springframework.stereotype.Service;
 @Service
 public class GameService {
 
+    private static final Logger log = LoggerFactory.getLogger(GameService.class);
+
     private final ScenarioRegistry scenarios;
+    private final NpcVoice voice;
+    private final ChatLimits limits;
     private final Map<String, Game> games = new ConcurrentHashMap<>();
     private final GameViewMapper mapper = new GameViewMapper();
 
-    public GameService(ScenarioRegistry scenarios) {
+    public GameService(ScenarioRegistry scenarios, NpcVoice voice,
+                       @Value("${game.ai.max-calls-per-game}") int maxCalls,
+                       @Value("${game.ai.max-message-length}") int maxLength,
+                       @Value("${game.ai.history-lines}") int historyLines) {
         this.scenarios = scenarios;
+        this.voice = voice;
+        this.limits = new ChatLimits(maxCalls, maxLength, historyLines);
     }
 
     public GameView create(String caseId) {
@@ -48,8 +64,35 @@ public class GameService {
         }
     }
 
+    /**
+     * 자유 질문. AI 호출은 게임 잠금 밖에서 하므로 기다리는 동안에도 화면 조회는 막히지 않는다.
+     * AI가 실패하면 횟수를 차감하지 않고 AI_ERROR로 알린다.
+     */
+    public GameView chat(String gameId, String npcId, String message) {
+        if (!voice.available()) {
+            throw new GameRuleException(RuleViolation.AI_UNAVAILABLE, "AI가 연결되지 않아 자유 질문을 쓸 수 없다");
+        }
+        Game game = find(gameId);
+        VoiceRequest request;
+        synchronized (game) {
+            request = game.prepareChat(npcId, message, limits);
+        }
+        VoiceReply reply;
+        try {
+            reply = voice.reply(request);
+        } catch (VoiceException e) {
+            log.warn("자유 질문 실패 (game {}, npc {}): {}", gameId, npcId, e.getMessage());
+            throw new GameRuleException(RuleViolation.AI_ERROR,
+                    Josa.iGa(request.npcName()) + " 대답하지 못했다. 잠시 뒤 다시 물어보자.");
+        }
+        synchronized (game) {
+            game.applyChat(npcId, message, reply);
+            return mapper.toView(game, aiEnabled());
+        }
+    }
+
     private boolean aiEnabled() {
-        return false;
+        return voice.available();
     }
 
     private GameView view(Game game) {

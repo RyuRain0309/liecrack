@@ -21,6 +21,8 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	// 시나리오 JSON 구조 검증(JSON Schema draft 2020-12). 기동 시 로더가 사용한다.
 	implementation 'com.networknt:json-schema-validator:3.0.9'
+	// 인물 연기(자유 질문). ANTHROPIC_API_KEY가 없으면 쓰지 않는다.
+	implementation 'com.anthropic:anthropic-java:3.7.0'
 
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

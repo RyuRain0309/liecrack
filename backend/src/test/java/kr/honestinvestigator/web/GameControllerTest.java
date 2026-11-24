@@ -15,7 +15,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest
+/** 개발자 환경에 키가 있어도 AI를 끈 상태로 돌린다. */
+@SpringBootTest(properties = "game.ai.api-key=")
 @AutoConfigureMockMvc
 class GameControllerTest {
 
@@ -129,6 +130,8 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
         act(id, "analyze", "{\"npcId\":\"jeong_taeo\",\"clueId\":\"c1_body\"}")
                 .andExpect(jsonPath("$.code").value("NOT_AN_INVESTIGATOR"));
+        act(id, "chat", "{\"npcId\":\"jeong_taeo\",\"message\":\"어디 계셨습니까?\"}")
+                .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
         mvc.perform(get("/api/games/nope")).andExpect(status().isNotFound());
         mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON).content("{\"caseId\":\"nope\"}"))
                 .andExpect(status().isNotFound());
