@@ -17,7 +17,8 @@ backend/    Spring Boot 4 (Java 21, Gradle)
     scenario/              ScenarioReader(JSON+스키마), ScenarioCatalog, ScenarioRegistry(기동 시 로드)
     game/                  Game(규칙·상태), GamePhase(상태 머신), GameService(메모리 보관, 자유 질문 흐름)
     game/view/             GameView: 플레이어가 알아도 되는 것만 담은 화면 데이터
-    ai/                    NpcVoice, PromptBuilder(인물 연기 프롬프트), ClaudeVoice(Claude API), AiConfig
+    ai/                    NpcVoice, PromptBuilder(인물 연기 프롬프트), ReplyFormat(응답 형식), ClaudeVoice(Claude API),
+                           SpringAiVoice(Spring AI, OpenAI 호환), AiConfig
     web/                   REST API (/api/cases, /api/games, /api/health)
   src/main/resources/scenarios/
     schema/                map.schema.json, case.schema.json (JSON Schema 2020-12)
@@ -48,6 +49,19 @@ docker compose up -d --build
 - 모델과 제한은 `backend/src/main/resources/application.properties`의 `game.ai.*`에서 바꾼다
   (기본 `claude-haiku-5-5`, effort `low`, 게임당 200회, 질문 300자).
 - 게이트웨이가 구조화 출력(`output_config.format`)을 거부하면 `game.ai.structured-output=false`로 끈다. 응답 속 JSON은 그대로 읽는다.
+- **다른 회사 모델**을 쓰려면 `game.ai.provider=openai`로 바꾼다. BAZE의 OpenAI 호환 주소(`/v1/gateway`)를 Spring AI로 부르므로
+  `game.ai.model`에 BAZE 모델 목록의 이름(예: `gpt-6-luna`)을 넣으면 된다. 환경 변수 `GAME_AI_PROVIDER`, `GAME_AI_MODEL`로도 바꿀 수 있다.
+
+같은 질문 4개(알리바이, 추궁, 프롬프트 주입, 관계)로 비교한 결과(2026-11-24, BAZE 가격은 100만 토큰당 입력/출력):
+
+| 모델 (경로) | 가격 | 응답 | 결과 |
+|---|---|---|---|
+| **claude-haiku-5-5** (anthropic, 기본) | $0.10 / $0.50 | 약 3초 | 자연스러움, 말한 증언 모두 기록, 주입 방어 |
+| claude-haiku-5-5 (openai) | 〃 | 3~5초 | 위와 같음 |
+| gpt-6-luna (openai) | $0.10 / $0.50 | 약 3초 | 자연스러움, 기록·방어 모두 정상 |
+| gemini-3.5-flash-lite (openai) | $0.30 / $2.50 | 약 1.5초 | 빠르지만 추궁에 엉뚱한 증언을 그대로 읽음 |
+| solar-mini4 (openai) | $0.10 / $0.40 | 1~3초 | 말한 증언을 빠뜨리고, 주입 질문에 증언을 한꺼번에 쏟아냄 |
+| qwen3.8-flash (openai) | $0.15 / $0.47 | 10초 이상 | 너무 느림(시간 초과) |
 
 ### Docker (각각 단독)
 ```bash

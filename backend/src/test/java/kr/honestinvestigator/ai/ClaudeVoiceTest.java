@@ -51,6 +51,14 @@ class ClaudeVoiceTest {
     }
 
     @Test
+    void OpenAI_호환_경로도_같은_순서의_스키마를_쓴다() {
+        String json = ReplyFormat.schemaJson(Set.of("c1_a"));
+        assertThat(json.indexOf("reveal")).isLessThan(json.indexOf("reply"));
+        assertThat(json.indexOf("reply")).isLessThan(json.indexOf("mentioned"));
+        assertThat(json).contains("\"additionalProperties\":false");
+    }
+
+    @Test
     void 대사가_없거나_JSON이_아니면_실패() {
         assertThatThrownBy(() -> ClaudeVoice.parse("{\"reveal\":[]}", Set.of())).isInstanceOf(VoiceException.class);
         assertThatThrownBy(() -> ClaudeVoice.parse("갑판에 있었소", Set.of())).isInstanceOf(VoiceException.class);

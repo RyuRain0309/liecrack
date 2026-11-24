@@ -40,6 +40,8 @@ public class AiConfig {
 
     @Bean
     NpcVoice npcVoice(
+            @Value("${game.ai.provider:anthropic}") String provider,
+            @Value("${game.ai.baze-openai-base-url}") String bazeOpenAiBaseUrl,
             @Value("${game.ai.baze-api-key:}") String bazeKey,
             @Value("${game.ai.baze-base-url}") String bazeBaseUrl,
             @Value("${game.ai.api-key:}") String anthropicKey,
@@ -55,6 +57,14 @@ public class AiConfig {
             return NpcVoice.DISABLED;
         }
         Endpoint e = endpoint.get();
+        if ("openai".equalsIgnoreCase(provider)) {
+            if (e.baseUrl() == null) {
+                log.warn("game.ai.provider=openai는 BAZE 키가 있어야 한다(OpenAI 호환 주소). 자유 질문을 끕니다.");
+                return NpcVoice.DISABLED;
+            }
+            log.info("자유 질문 AI 연결: {} OpenAI 호환 주소({}, Spring AI), 모델 {}", e.name(), bazeOpenAiBaseUrl, model);
+            return new SpringAiVoice(bazeOpenAiBaseUrl, e.apiKey(), model, structuredOutput);
+        }
         AnthropicOkHttpClient.Builder client = AnthropicOkHttpClient.builder()
                 .apiKey(e.apiKey())
                 .timeout(Duration.ofSeconds(timeoutSeconds))

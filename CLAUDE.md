@@ -24,4 +24,4 @@
 
 ## 스택
 Spring Boot 4.2 (Java 21, Jackson 3 = `tools.jackson.*`, 어노테이션은 `com.fasterxml.jackson.annotation`), networknt json-schema-validator 3.x,
-anthropic-java 3.7(내부적으로 Jackson 2를 씀, 앱 코드는 Jackson 3), React 19 + TypeScript + Vite.
+anthropic-java 3.7(내부적으로 Jackson 2를 씀, 앱 코드는 Jackson 3), Spring AI 2.1 OpenAI 모듈(자동 설정 없이 AiConfig에서 생성), React 19 + TypeScript + Vite.

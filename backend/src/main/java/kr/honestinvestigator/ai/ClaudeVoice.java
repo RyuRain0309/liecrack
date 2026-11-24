@@ -9,17 +9,10 @@ import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.StopReason;
 import com.anthropic.models.messages.TextBlock;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import kr.honestinvestigator.ai.VoiceRequest.Turn;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Claude Messages API(Anthropic 또는 BAZE 게이트웨이의 Claude 호환 주소)로 인물을 연기한다.
@@ -29,7 +22,6 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class ClaudeVoice implements NpcVoice, AutoCloseable {
 
-    private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
     private final AnthropicClient client;
@@ -58,8 +50,7 @@ public final class ClaudeVoice implements NpcVoice, AutoCloseable {
 
     @Override
     public VoiceReply reply(VoiceRequest request) {
-        Set<String> allowed = new LinkedHashSet<>();
-        request.revealable().forEach(f -> allowed.add(f.id()));
+        Set<String> allowed = ReplyFormat.allowed(request);
 
         MessageCreateParams.Builder b = MessageCreateParams.builder()
                 .model(model)
@@ -102,63 +93,14 @@ public final class ClaudeVoice implements NpcVoice, AutoCloseable {
         return b.build();
     }
 
-    /**
-     * {"reveal": [허용 id], "reply": string, "mentioned": [허용 id]} 형식.
-     * 털어놓을 것이 없으면 id 칸을 빼서 아예 못 고르게 한다.
-     */
     static JsonOutputFormat format(Set<String> allowed) {
-        // 순서가 중요하다: 말할 항목을 고르고(reveal) → 대사를 쓰고(reply) → 실제로 말한 항목을 다시 적는다(mentioned)
-        Map<String, Object> properties = new LinkedHashMap<>();
-        List<String> required = new ArrayList<>();
-        Map<String, Object> ids = Map.of("type", "array",
-                "items", Map.of("type", "string", "enum", List.copyOf(allowed)));
-        if (!allowed.isEmpty()) {
-            properties.put("reveal", ids);
-            required.add("reveal");
-        }
-        properties.put("reply", Map.of("type", "string"));
-        required.add("reply");
-        if (!allowed.isEmpty()) {
-            properties.put("mentioned", ids);
-            required.add("mentioned");
-        }
-        JsonOutputFormat.Schema schema = JsonOutputFormat.Schema.builder()
-                .putAdditionalProperty("type", JsonValue.from("object"))
-                .putAdditionalProperty("properties", JsonValue.from(properties))
-                .putAdditionalProperty("required", JsonValue.from(required))
-                .putAdditionalProperty("additionalProperties", JsonValue.from(false))
-                .build();
-        return JsonOutputFormat.builder().schema(schema).build();
+        JsonOutputFormat.Schema.Builder schema = JsonOutputFormat.Schema.builder();
+        ReplyFormat.schema(allowed).forEach((k, v) -> schema.putAdditionalProperty(k, JsonValue.from(v)));
+        return JsonOutputFormat.builder().schema(schema.build()).build();
     }
 
-    /** 응답 JSON을 읽는다. 앞뒤의 다른 글은 무시하고, 허용되지 않은 id는 버린다. */
     static VoiceReply parse(String text, Set<String> allowed) {
-        int start = text.indexOf('{');
-        int end = text.lastIndexOf('}');
-        if (start < 0 || end < start) {
-            throw new VoiceException("AI 응답에 JSON이 없다");
-        }
-        JsonNode root;
-        try {
-            root = JSON.readTree(text.substring(start, end + 1));
-        } catch (JacksonException e) {
-            throw new VoiceException("AI 응답이 JSON이 아니다", e);
-        }
-        String reply = root.path("reply").asString("").strip();
-        if (reply.isEmpty()) {
-            throw new VoiceException("AI 응답에 대사가 없다");
-        }
-        // 미리 고른 것과 대사에 실제로 들어간 것을 합친다(빠뜨리면 플레이어가 들은 말을 증거로 못 쓴다)
-        Set<String> reveal = new LinkedHashSet<>();
-        for (String field : List.of("reveal", "mentioned")) {
-            for (JsonNode id : root.path(field)) {
-                String s = id.asString("");
-                if (allowed.contains(s)) {
-                    reveal.add(s);
-                }
-            }
-        }
-        return new VoiceReply(reply, List.copyOf(reveal));
+        return ReplyFormat.parse(text, allowed);
     }
 
     @Override
