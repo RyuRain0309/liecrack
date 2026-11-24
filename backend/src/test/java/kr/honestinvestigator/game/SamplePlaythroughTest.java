@@ -99,5 +99,8 @@ public class SamplePlaythroughTest {
         assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY);
         assertThat(g.notebook()).hasSize(c.clues().size());
         assertThat(g.brokenContradictions()).hasSize(c.contradictions().size());
+        // 함정 용의자는 혐의가 풀리고, 범인은 끝까지 풀리지 않는다
+        assertThat(g.isCleared(c.truth().culpritNpcId())).isFalse();
+        assertThat(c.contradictions().stream().filter(x -> x.clears()).count()).isGreaterThanOrEqualTo(2);
     }
 }

@@ -199,6 +199,10 @@ public final class CaseValidator {
                                 "'%s'는 용의자의 증언이 아님".formatted(x.statementId()));
                     }
                 }
+                if (Boolean.TRUE.equals(x.clears())
+                        && index.speaker(x.statementId()).filter(c.truth().culpritNpcId()::equals).isPresent()) {
+                    out.add(IssueCode.CASE_CULPRIT_CLEARED, path + ".clears", "범인의 혐의를 풀 수는 없음");
+                }
                 if (!targets.add(x.statementId())) {
                     out.add(IssueCode.CASE_CONTRADICTION_DUPLICATE_TARGET, path + ".statementId",
                             "증언 '%s'를 대상으로 하는 모순이 이미 있음".formatted(x.statementId()));

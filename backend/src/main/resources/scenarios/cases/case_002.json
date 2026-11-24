@@ -85,7 +85,7 @@
     { "clueId": "c2_hidden_case", "kind": "EVIDENCE", "title": "숨겨진 보석 케이스",
       "text": "구명정 보관함 안쪽 방수 가방에서 보석 케이스가 나왔다. 다이아몬드는 그대로 있고, 가방 손잡이에 검은 기름이 묻어 있다.",
       "source": { "type": "POINT", "pointId": "deck_lifeboat_station" },
-      "requires": ["c2_grease_glove"] },
+      "requires": ["c2_ryu_hand_admit"] },
     { "clueId": "c2_infirmary_hand", "kind": "EVIDENCE", "title": "진료 일지 23:20",
       "text": "23시 20분, 2등 기관사 류지환이 손바닥 찰과상으로 진료를 받았다.",
       "source": { "type": "POINT", "pointId": "infirmary_logbook" },
@@ -196,10 +196,21 @@
     { "clueId": "c2_ma_insurance_admit", "kind": "TESTIMONY", "title": "마유진: 보험 수익자인 걸 알았다",
       "text": "보험 수익자가 저라는 건 알았어요. 선생님이 혹시 무슨 일이 생기면 제가 곤란하지 않게 해 두신 형식적인 절차예요.",
       "source": { "type": "BREAK", "contradictionId": "c2_x_ma" } }
+,
+
+    { "clueId": "c2_ryu_hand_admit", "kind": "TESTIMONY", "title": "류지환: 정전 뒤 갑판 구명정 쪽에서 무언가를 옮겼다",
+      "text": "정전 뒤에 갑판 구명정 보관함 쪽에서 무거운 걸 옮기다 긁혔습니다. 뭘 옮겼는지는... 잘 기억이 안 나요.",
+      "source": { "type": "BREAK", "contradictionId": "c2_x_hand" } },
+    { "clueId": "c2_seo_hint", "kind": "TESTIMONY", "title": "서하늘: 기관사가 다이아 보관 위치를 캐물었다고 들었다",
+      "text": "그날 저녁 감정사님이 투덜대셨어요. 기관사라는 사람이 다이아를 어디 보관하느냐고 두 번이나 물어봤다고요.",
+      "source": { "type": "BREAK", "contradictionId": "c2_x_seo" } },
+    { "clueId": "c2_ma_voice", "kind": "TESTIMONY", "title": "마유진: 그 전화 너머로 기계 소리가 났다",
+      "text": "그리고 그 전화요, 선생님 옆에서 들었는데 젊은 남자 목소리였고 뒤에서 큰 기계 소리가 웅웅거렸어요.",
+      "source": { "type": "BREAK", "contradictionId": "c2_x_ma" } }
   ],
   "contradictions": [
     { "contradictionId": "c2_x_call", "statementId": "c2_ryu_call_deny",
-      "evidence": ["c2_radio_call", "c2_shift_roster"],
+      "evidence": ["c2_radio_call", "c2_shift_roster", "c2_ma_voice"],
       "reaction": "...보안팀 부탁으로 전화 한 통 돌려 준 것뿐입니다. 그게 다예요." },
     { "contradictionId": "c2_x_security", "statementId": "c2_ryu_call_admit",
       "evidence": ["c2_chief_night", "c2_shift_roster"],
@@ -214,10 +225,10 @@
       "evidence": ["c2_doctor_hand"],
       "reaction": "...정전 뒤에 다친 겁니다. 뭘 잡다가... 잘 기억이 안 나요." },
     { "contradictionId": "c2_x_seo", "statementId": "c2_seo_victim",
-      "evidence": ["c2_purser_quarrel"],
+      "evidence": ["c2_purser_quarrel"], "clears": true,
       "reaction": "...감정서 등급을 조금 올려 달라고 했다가 거절당했어요. 그런 걸로 사람을 해치진 않아요." },
     { "contradictionId": "c2_x_ma", "statementId": "c2_ma_insurance",
-      "evidence": ["c2_insurance_call"],
+      "evidence": ["c2_insurance_call"], "clears": true,
       "reaction": "...알아요. 선생님이 제 앞날을 걱정해서 그렇게 해 두신 거예요." }
   ],
   "truth": {

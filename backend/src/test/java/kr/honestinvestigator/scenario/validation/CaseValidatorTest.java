@@ -190,6 +190,13 @@ class CaseValidatorTest {
     }
 
     @Test
+    void 범인의_혐의를_풀_수는_없다() {
+        ObjectNode tree = tinyCaseTree();
+        contradiction(tree, "x_alibi").put("clears", true);
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_CULPRIT_CLEARED);
+    }
+
+    @Test
     void 증언_자신을_증거로_쓰면_오류() {
         ObjectNode tree = tinyCaseTree();
         contradiction(tree, "x_alibi").set("evidence", strings("k_trace", "k_alibi"));

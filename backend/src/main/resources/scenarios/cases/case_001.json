@@ -177,13 +177,25 @@
     { "clueId": "c1_jaemin_calls", "kind": "TESTIMONY", "title": "한재민: 사과하려고 세 번 전화했다",
       "text": "23시 전후로 사과하려고 삼촌 방에 세 번이나 전화했는데 안 받으셨어요. 그래서 결국 찾아가지도 못했고요.",
       "source": { "type": "BREAK", "contradictionId": "c1_x_nephew" } }
+,
+
+    { "clueId": "c1_desk_report", "kind": "EVIDENCE", "title": "책상의 재무 보고서(정태오 서명)",
+      "text": "책상 서류 더미 맨 위에 오로라 해운 재무 보고서가 놓여 있다. 표지에 정태오 이사의 서명과 오늘 날짜가 적혀 있다. 오늘 밤 누군가 이 서류를 직접 가져다 놓았다.",
+      "source": { "type": "POINT", "pointId": "vip_suite_desk" },
+      "requires": ["c1_jeong_lobby"] },
+    { "clueId": "c1_yoon_expected", "kind": "TESTIMONY", "title": "윤서진: 회장이 정태오의 방문을 기다렸다",
+      "text": "그러고 보니 그때 회장님이 '정 이사가 곧 서류를 들고 올 거다. 오늘 밤 담판을 짓겠다'고 하셨어요.",
+      "source": { "type": "BREAK", "contradictionId": "c1_x_safe" } },
+    { "clueId": "c1_jaemin_heard", "kind": "TESTIMONY", "title": "한재민: 22:45 회장 방에서 정태오 목소리를 들었다",
+      "text": "사실 전화하기 전에, 22시 45분쯤 삼촌 방 앞까지 갔었어요. 안에서 정 이사님 목소리가 들려서 그냥 돌아왔고요.",
+      "source": { "type": "BREAK", "contradictionId": "c1_x_nephew" } }
   ],
   "contradictions": [
     { "contradictionId": "c1_x_bench", "statementId": "c1_jeong_alibi",
       "evidence": ["c1_deck_bench", "c1_cctv_lobby", "c1_wifi_trace"],
       "reaction": "...잠깐 로비 쪽에 들어갔다 나왔을 뿐이오. 바람이 차서." },
     { "contradictionId": "c1_x_suite", "statementId": "c1_jeong_victim",
-      "evidence": ["c1_card_owner", "c1_wifi_trace"],
+      "evidence": ["c1_card_owner", "c1_wifi_trace", "c1_desk_report", "c1_jaemin_heard"],
       "reaction": "...서류를 전해 드리러 잠깐 들렀소. 말을 안 한 건 괜한 오해를 살까 봐서요." },
     { "contradictionId": "c1_x_glass", "statementId": "c1_jeong_visit",
       "evidence": ["c1_two_glasses", "c1_glass_clean", "c1_oh_night"],
@@ -192,10 +204,10 @@
       "evidence": ["c1_doctor_no_medicine"],
       "reaction": "...기다리기 지루해서 그냥 나왔소. 멀미도 가라앉았고." },
     { "contradictionId": "c1_x_safe", "statementId": "c1_yoon_safe",
-      "evidence": ["c1_purser_envelope"],
+      "evidence": ["c1_purser_envelope"], "clears": true,
       "reaction": "...회장님 지시였어요. 숨기려던 건 아니에요. 괜히 의심받을까 봐 무서웠어요." },
     { "contradictionId": "c1_x_nephew", "statementId": "c1_jaemin_victim",
-      "evidence": ["c1_purser_quarrel"],
+      "evidence": ["c1_purser_quarrel"], "clears": true,
       "reaction": "...그래요, 싸웠어요. 그래서 사과하려고 했다고요!" }
   ],
   "truth": {
@@ -206,12 +218,13 @@
       { "time": "22:25", "npcId": "oh_minseok", "roomId": "vip_suite", "event": "바텐더가 위스키 한 병과 잔 하나를 배달한다. 회장은 멀쩡하다." },
       { "time": "22:30", "npcId": "yoon_seojin", "roomId": "vip_suite", "event": "비서가 일정 보고를 마치고 지시받은 현금 봉투를 들고 나간다." },
       { "time": "22:41", "npcId": "jeong_taeo", "roomId": "vip_suite", "event": "정태오가 예비 카드로 스위트에 들어가 서류를 핑계로 대화하며, 객실 잔을 하나 더 꺼내 술을 따르고 회장 잔에 진정제를 섞는다." },
+      { "time": "22:45", "npcId": "han_jaemin", "roomId": "vip_suite", "event": "한재민이 사과하러 스위트 앞까지 왔다가, 안에서 정태오의 목소리를 듣고 돌아간다." },
       { "time": "22:58", "npcId": "jeong_taeo", "roomId": "lobby", "event": "정태오가 빈손으로 로비를 지나 갑판 쪽으로 나간다." },
       { "time": "23:00", "roomId": "vip_suite", "event": "회장이 잠든 채 깨어나지 못한다." },
       { "time": "23:30", "npcId": "yoon_seojin", "roomId": "vip_suite", "event": "비서가 회장을 발견한다." }
     ],
     "proof": {
-      "opportunity": ["c1_card_owner", "c1_wifi_trace", "c1_jeong_visit", "c1_jeong_drink"],
+      "opportunity": ["c1_card_owner", "c1_wifi_trace", "c1_jeong_visit", "c1_jeong_drink", "c1_jaemin_heard"],
       "means": ["c1_infirmary_visit", "c1_jeong_alone"],
       "motive": ["c1_sat_call"]
     },

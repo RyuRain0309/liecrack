@@ -36,6 +36,7 @@ public enum IssueCode {
     CASE_CONTRADICTION_NOT_SUSPECT_TESTIMONY(ERROR, "모순 대상이 용의자의 증언(TESTIMONY)이 아님"),
     CASE_CONTRADICTION_SELF_EVIDENCE(ERROR, "모순의 증거에 대상 증언 자신이 들어 있음"),
     CASE_CONTRADICTION_DUPLICATE_TARGET(ERROR, "같은 증언을 대상으로 하는 모순이 둘 이상"),
+    CASE_CULPRIT_CLEARED(ERROR, "범인의 모순에 clears(혐의 풀림)가 붙어 있음"),
 
     // --- 사건: 풀이 가능성 ---
     CASE_UNLOCK_CYCLE(ERROR, "requires/about/input/증언 의존이 순환함"),

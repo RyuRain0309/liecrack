@@ -97,6 +97,7 @@ public record GameView(
             String roomName,
             boolean suspect,
             String specialty,
+            boolean cleared,
             List<TopicView> topics,
             List<LineView> lines) {
     }
@@ -114,7 +115,8 @@ public record GameView(
     public record AccusationView(List<Option> suspects, List<SlotView> slots, List<ProofSlot> lastWrongSlots) {
     }
 
-    public record Option(String id, String name) {
+    /** @param cleared 혐의가 풀린 용의자 */
+    public record Option(String id, String name, boolean cleared) {
     }
 
     public record SlotView(ProofSlot slot, String label) {

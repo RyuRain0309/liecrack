@@ -301,6 +301,23 @@ class GameTest {
         assertRule(() -> g.investigate("p_start"), RuleViolation.WRONG_PHASE);
     }
 
+    @Test
+    void 함정_용의자의_거짓말을_깨면_혐의가_풀린다() {
+        ObjectNode tree = Fixtures.tinyCaseTree();
+        ObjectNode x = ((tools.jackson.databind.node.ArrayNode) tree.get("contradictions")).addObject();
+        x.put("contradictionId", "x_other").put("statementId", "k_other").put("reaction", "다른 사람의 반응")
+                .put("clears", true);
+        x.set("evidence", strings("k_motive"));
+        Game g = newGame(tree);
+        g.investigate("p_end");
+        g.ask("n_other", Topic.ALIBI);
+        assertThat(g.isCleared("n_other")).isFalse();
+        g.contradict("k_other", "k_motive");
+        assertThat(g.isCleared("n_other")).isTrue();
+        assertThat(g.isCleared("n_culprit")).isFalse();
+        assertThat(g.log().getLast().text()).isEqualTo("다른 사람의 혐의가 풀렸다.");
+    }
+
     // --- 최종 추궁 ---
 
     @Test

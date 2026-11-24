@@ -421,6 +421,9 @@ public final class Game {
             reveal(confessions);
             confessions.forEach(c -> talk.add(Line.npc(c.text(), List.of(c.clueId()), Line.Mark.NONE)));
             record("모순을 짚었다. %s의 '%s'".formatted(who.name(), statement.title()), ids(confessions));
+            if (Boolean.TRUE.equals(x.get().clears())) {
+                record("%s의 혐의가 풀렸다.".formatted(who.name()), List.of());
+            }
             return true;
         }
         missed.computeIfAbsent(statementId, k -> new HashSet<>()).add(evidenceId);
@@ -555,6 +558,13 @@ public final class Game {
 
     public synchronized Set<String> brokenContradictions() {
         return Set.copyOf(broken);
+    }
+
+    /** 함정 용의자의 거짓말을 깨서 혐의가 풀렸는지. */
+    public synchronized boolean isCleared(String npcId) {
+        return caseFile.contradictions().stream()
+                .filter(x -> Boolean.TRUE.equals(x.clears()) && broken.contains(x.contradictionId()))
+                .anyMatch(x -> index.speaker(x.statementId()).filter(npcId::equals).isPresent());
     }
 
     /** 이 증언에 내밀었다가 헛짚은 증거 id. */

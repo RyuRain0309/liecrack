@@ -119,7 +119,7 @@ public final class GameViewMapper {
             }
             List<LineView> lines = g.conversation(p.npcId()).stream().map(GameViewMapper::line).toList();
             out.add(new PersonView(p.npcId(), p.name(), p.title(), p.description(), p.roomId(),
-                    roomName(g, p.roomId()), p.suspect(), p.specialty(), topics, lines));
+                    roomName(g, p.roomId()), p.suspect(), p.specialty(), g.isCleared(p.npcId()), topics, lines));
         }
         return out;
     }
@@ -127,7 +127,7 @@ public final class GameViewMapper {
     private AccusationView accusation(Game g) {
         List<Option> suspects = g.people().values().stream()
                 .filter(Person::suspect)
-                .map(p -> new Option(p.npcId(), p.name()))
+                .map(p -> new Option(p.npcId(), p.name(), g.isCleared(p.npcId())))
                 .toList();
         List<SlotView> slots = List.of(ProofSlot.values()).stream()
                 .map(s -> new SlotView(s, s.label()))
