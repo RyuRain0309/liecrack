@@ -42,11 +42,17 @@ interface Props {
   onNotebookKey: () => void
 }
 
-const STEP_MS = 150
+/** 걷는 속도(픽셀/초). 한 타일은 16픽셀 */
+const SPEED = 84
+/** 발 충돌 상자: 발끝(py)에서 위로 BOX_H, 좌우로 BOX_HW */
+const BOX_HW = 5
+const BOX_H = 5
+/** 벽 모서리에 걸렸을 때 옆으로 밀어 주는 최대 거리(문 통과를 돕는다) */
+const NUDGE = 6
 /** 화면 가로에 보이는 타일 수(대략) */
 const VIEW_TILES = 32
 /** 개발용: 주소에 ?overview를 붙이면 배 전체를 한 화면에 그린다(배치 점검용) */
-const OVERVIEW = import.meta.env.DEV && new URLSearchParams(location.search).has("overview")
+const OVERVIEW = import.meta.env.DEV && new URLSearchParams(location.search).has('overview')
 
 const DIRS: Record<Dir, [number, number]> = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }
 /** 물리 키 위치(e.code)로 본다. 한글 입력 상태에서도 W·A·S·D가 그대로 동작한다. */
@@ -62,23 +68,33 @@ const KEY_DIR: Record<string, Dir> = {
 }
 const INTERACT_KEYS = new Set(['Space', 'Enter', 'NumpadEnter', 'KeyZ'])
 
+/** 탐정. 좌표는 픽셀이고 (px, py)는 발끝 가운데다. 칸에 묶이지 않고 8방향으로 걷는다. */
 interface Walker {
-  x: number
-  y: number
-  fromX: number
-  fromY: number
-  progress: number
-  moving: boolean
+  px: number
+  py: number
   dir: Dir
+  moving: boolean
+  /** 걷기 애니메이션 시간(걷는 동안만 흐른다) */
+  walkTime: number
+  /** 클릭 이동의 경유점(픽셀, 칸 가운데) */
   path: { x: number; y: number }[]
   /** 경로 끝에서 말을 걸 대상 */
   pending: Thing | null
+  /** 경로를 따라가다 막혀 있던 시간 */
+  stuck: number
 }
 
-function loadPos(key: string): { x: number; y: number; dir: Dir } | null {
+interface SavedPos {
+  px: number
+  py: number
+  dir: Dir
+}
+
+function loadPos(key: string): SavedPos | null {
   try {
     const raw = localStorage.getItem(key)
-    return raw ? (JSON.parse(raw) as { x: number; y: number; dir: Dir }) : null
+    const v = raw ? (JSON.parse(raw) as Partial<SavedPos>) : null
+    return v && typeof v.px === 'number' && typeof v.py === 'number' ? (v as SavedPos) : null
   } catch {
     return null
   }
@@ -86,11 +102,14 @@ function loadPos(key: string): { x: number; y: number; dir: Dir } | null {
 
 function savePos(key: string, w: Walker) {
   try {
-    localStorage.setItem(key, JSON.stringify({ x: w.x, y: w.y, dir: w.dir }))
+    localStorage.setItem(key, JSON.stringify({ px: w.px, py: w.py, dir: w.dir }))
   } catch {
     // 위치를 못 저장해도 게임은 계속된다
   }
 }
+
+/** 칸 가운데의 발끝 위치 */
+const tileFoot = (x: number, y: number) => ({ x: x * TILE + 8, y: y * TILE + 12 })
 
 /** 탑뷰 도트 맵. 방향키·WASD로 걷고 Space/Enter로 조사·대화, 클릭하면 그곳까지 걸어간다. */
 export function WorldCanvas(props: Props) {
@@ -104,24 +123,42 @@ export function WorldCanvas(props: Props) {
     const canvas = canvasRef.current!
     const ctx = canvas.getContext('2d')!
     const world = props.world
+    /** 발 상자가 벽·가구·사람에 걸리는지 */
+    function blocked(px: number, py: number): boolean {
+      const xs = [px - BOX_HW, px + BOX_HW - 0.01]
+      const ys = [py - BOX_H, py - 0.01]
+      for (const x of xs) {
+        for (const y of ys) {
+          if (!free(world, Math.floor(x / TILE), Math.floor(y / TILE))) return true
+        }
+      }
+      return false
+    }
+
     const saved = loadPos(props.storageKey)
-    const start =
-      saved && free(world, saved.x, saved.y) ? saved : { ...spawnIn(world, props.startRoomId), dir: 'down' as Dir }
+    let start: SavedPos
+    if (saved && !blocked(saved.px, saved.py)) {
+      start = saved
+    } else {
+      const t = spawnIn(world, props.startRoomId)
+      const f = tileFoot(t.x, t.y)
+      start = { px: f.x, py: f.y, dir: 'down' }
+    }
     const me: Walker = {
-      x: start.x,
-      y: start.y,
-      fromX: start.x,
-      fromY: start.y,
-      progress: 1,
-      moving: false,
+      px: start.px,
+      py: start.py,
       dir: start.dir,
+      moving: false,
+      walkTime: 0,
       path: [],
       pending: null,
+      stuck: 0,
     }
-    let currentRoom = roomAt(world, me.x, me.y)
+    /** 발이 딛고 있는 칸 */
+    const tile = () => ({ x: Math.floor(me.px / TILE), y: Math.floor((me.py - 2) / TILE) })
+    let currentRoom = roomAt(world, tile().x, tile().y)
     const held: Dir[] = []
-    // 짧게 눌렀다 뗀 키도 한 칸은 걷게 한다
-    let tapped: Dir | null = null
+    let saveTick = 0
     const facing = new Map<string, Dir>()
     const doorFrame = world.doors.map(() => 0)
     let hover: Thing | null = null
@@ -142,91 +179,153 @@ export function WorldCanvas(props: Props) {
       scale = OVERVIEW ? canvas.width / (world.cols * TILE) : Math.max(1, Math.round(canvas.width / (VIEW_TILES * TILE)))
     }
 
+    /** 바라보는 쪽 바로 앞의 물건·사람(발 앞 몇 픽셀을 살핀다) */
     function faced(): Thing | null {
       const [dx, dy] = DIRS[me.dir]
-      return world.occupied.get(at(world, me.x + dx, me.y + dy)) ?? null
+      // 칸 안 어디에 서 있어도 바로 앞 칸을 짚도록: 가로 12, 세로 14픽셀 앞(발 상자 크기 기준)
+      const cy = me.py - 4
+      const side = [0, -4, 4]
+      for (const s of side) {
+        const x = me.px + dx * 12 + (dy !== 0 ? s : 0)
+        const y = cy + dy * 14 + (dx !== 0 ? s / 2 : 0)
+        const t = world.occupied.get(at(world, Math.floor(x / TILE), Math.floor(y / TILE)))
+        if (t) return t
+      }
+      return null
+    }
+
+    function dirToward(fromX: number, fromY: number, toX: number, toY: number): Dir {
+      const dx = toX - fromX
+      const dy = toY - fromY
+      return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'
     }
 
     function interact(t: Thing | null) {
       if (!t || t.kind === 'decor') return
       if (t.kind === 'person') {
         // 말을 걸면 탐정 쪽으로 돌아본다
-        const dx = me.x - t.fx
-        const dy = me.y - t.fy
-        facing.set(t.id, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up')
+        facing.set(t.id, dirToward(t.fx * TILE + 8, t.fy * TILE + 12, me.px, me.py))
       }
       propsRef.current.onInteract({ kind: t.kind, id: t.id })
     }
 
     function face(t: Thing) {
-      const cx = t.fx + (t.fw - 1) / 2
-      const cy = t.fy + (t.fh - 1) / 2
-      const dx = cx - me.x
-      const dy = cy - me.y
-      me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'
+      const cx = (t.fx + t.fw / 2) * TILE
+      const cy = (t.fy + t.fh / 2) * TILE
+      me.dir = dirToward(me.px, me.py - 3, cx, cy)
     }
 
-    function tryStep(dir: Dir): boolean {
-      me.dir = dir
-      const [dx, dy] = DIRS[dir]
-      if (!free(world, me.x + dx, me.y + dy)) return false
-      me.fromX = me.x
-      me.fromY = me.y
-      me.x += dx
-      me.y += dy
-      me.progress = 0
-      me.moving = true
+    /** a에서 b까지 막힘 없이 걸어갈 수 있는지(클릭 경로를 곧게 펴는 데 쓴다) */
+    function clearLine(ax: number, ay: number, bx: number, by: number): boolean {
+      const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 3)
+      for (let i = 1; i <= n; i++) {
+        if (blocked(ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n)) return false
+      }
       return true
     }
 
-    function arrived() {
-      savePos(propsRef.current.storageKey, me)
-      const room = roomAt(world, me.x, me.y)
-      if (room && room !== currentRoom) {
-        currentRoom = room
-        propsRef.current.onEnterRoom(room)
+    /** 한 축으로 움직인다. 막히면 모서리를 비켜 가도록 다른 축으로 조금 밀어 준다. */
+    function moveAxis(dx: number, dy: number): boolean {
+      if (!blocked(me.px + dx, me.py + dy)) {
+        me.px += dx
+        me.py += dy
+        return true
       }
-      if (me.path.length === 0 && me.pending) {
-        const t = me.pending
-        me.pending = null
-        face(t)
-        interact(t)
+      for (let n = 1; n <= NUDGE; n++) {
+        for (const s of [n, -n]) {
+          const ox = dy !== 0 ? s : 0
+          const oy = dx !== 0 ? s : 0
+          if (!blocked(me.px + dx + ox, me.py + dy + oy)) {
+            // 비켜 가는 쪽으로는 천천히 미끄러진다
+            const step = Math.sign(s) * Math.min(Math.abs(dx || dy), 1)
+            if (!blocked(me.px + (dy !== 0 ? step : 0), me.py + (dx !== 0 ? step : 0))) {
+              me.px += dy !== 0 ? step : 0
+              me.py += dx !== 0 ? step : 0
+              return true
+            }
+          }
+        }
       }
+      return false
     }
 
     function update(dt: number) {
-      if (me.moving) {
-        me.progress += dt / STEP_MS
-        if (me.progress >= 1) {
-          me.progress = 1
-          me.moving = false
-          arrived()
+      const paused = propsRef.current.paused
+      let vx = 0
+      let vy = 0
+      if (!paused) {
+        for (const d of held) {
+          vx += DIRS[d][0]
+          vy += DIRS[d][1]
         }
-      }
-      if (!me.moving && !propsRef.current.paused) {
-        const dir = held[held.length - 1] ?? tapped
-        tapped = null
-        if (dir) {
+        if (vx !== 0 || vy !== 0) {
+          // 키를 누르면 클릭 이동은 취소
           me.path = []
           me.pending = null
-          tryStep(dir)
         } else if (me.path.length > 0) {
-          const next = me.path.shift()!
-          const dirTo = (Object.keys(DIRS) as Dir[]).find(
-            (d) => me.x + DIRS[d][0] === next.x && me.y + DIRS[d][1] === next.y,
-          )
-          if (!dirTo || !tryStep(dirTo)) {
+          // 곧게 갈 수 있으면 다음 경유점을 건너뛴다
+          while (me.path.length > 1 && clearLine(me.px, me.py, me.path[1].x, me.path[1].y)) me.path.shift()
+          const next = me.path[0]
+          const dx = next.x - me.px
+          const dy = next.y - me.py
+          const dist = Math.hypot(dx, dy)
+          if (dist < 1.5) {
+            me.path.shift()
+          } else {
+            vx = dx / dist
+            vy = dy / dist
+          }
+        }
+      }
+      const len = Math.hypot(vx, vy)
+      let moved = false
+      if (len > 0) {
+        const step = (SPEED * dt) / 1000
+        const sx = (vx / len) * step
+        const sy = (vy / len) * step
+        const beforeX = me.px
+        const beforeY = me.py
+        if (sx !== 0) moveAxis(sx, 0)
+        if (sy !== 0) moveAxis(0, sy)
+        moved = Math.hypot(me.px - beforeX, me.py - beforeY) > 0.01
+        // 보는 방향: 가로 성분이 크면 좌우, 아니면 위아래
+        me.dir = Math.abs(vx) >= Math.abs(vy) ? (vx > 0 ? 'right' : 'left') : vy > 0 ? 'down' : 'up'
+        if (me.path.length > 0) {
+          me.stuck = moved ? 0 : me.stuck + dt
+          if (me.stuck > 300) {
             me.path = []
             me.pending = null
           }
         }
       }
+      me.moving = moved
+      if (moved) me.walkTime += dt
+
+      if (!paused && me.path.length === 0 && me.pending) {
+        const t = me.pending
+        me.pending = null
+        face(t)
+        interact(t)
+      }
+
+      const here = tile()
+      const room = roomAt(world, here.x, here.y)
+      if (room && room !== currentRoom) {
+        currentRoom = room
+        propsRef.current.onEnterRoom(room)
+      }
+      saveTick += dt
+      if (saveTick > 500) {
+        saveTick = 0
+        savePos(propsRef.current.storageKey, me)
+      }
+
       // 문: 탐정이 가까이 오면 열린다
       doorTick += dt
       if (doorTick > 40) {
         doorTick = 0
         world.doors.forEach((d, i) => {
-          const near = Math.abs(me.x - (d.x + 0.5)) <= 2 && me.y >= d.y - 3 && me.y <= d.y + 4
+          const near = Math.abs(here.x - (d.x + 0.5)) <= 2 && here.y >= d.y - 3 && here.y <= d.y + 4
           doorFrame[i] = near ? Math.min(11, doorFrame[i] + 1) : Math.max(0, doorFrame[i] - 1)
         })
       }
@@ -240,14 +339,14 @@ export function WorldCanvas(props: Props) {
       ctx.fillStyle = '#0d1420'
       ctx.fillRect(0, 0, W, H)
 
-      const px = (me.fromX + (me.x - me.fromX) * me.progress) * TILE
-      const py = (me.fromY + (me.y - me.fromY) * me.progress) * TILE
+      const px = me.px
+      const py = me.py
       const viewW = W / scale
       const viewH = H / scale
       const worldW = world.cols * TILE
       const worldH = world.rows * TILE
-      camX = worldW <= viewW ? (worldW - viewW) / 2 : Math.min(Math.max(px + 8 - viewW / 2, 0), worldW - viewW)
-      camY = worldH <= viewH ? (worldH - viewH) / 2 : Math.min(Math.max(py - viewH / 2, 0), worldH - viewH)
+      camX = worldW <= viewW ? (worldW - viewW) / 2 : Math.min(Math.max(px - viewW / 2, 0), worldW - viewW)
+      camY = worldH <= viewH ? (worldH - viewH) / 2 : Math.min(Math.max(py - 12 - viewH / 2, 0), worldH - viewH)
       ctx.setTransform(scale, 0, 0, scale, -Math.round(camX * scale), -Math.round(camY * scale))
 
       const x0 = Math.max(0, Math.floor(camX / TILE))
@@ -306,11 +405,11 @@ export function WorldCanvas(props: Props) {
       for (const t of world.things) {
         if (t.x * TILE > camX + viewW || (t.x + t.w) * TILE < camX) continue
         if (t.y * TILE > camY + viewH || (t.y + t.h) * TILE < camY) continue
-        sprites.push({ foot: t.fy + t.fh, x: t.x, drawIt: () => drawThing(t, now) })
+        sprites.push({ foot: (t.fy + t.fh) * TILE, x: t.x * TILE, drawIt: () => drawThing(t, now) })
       }
       sprites.push({
-        foot: me.fromY + (me.y - me.fromY) * me.progress + 1,
-        x: me.x,
+        foot: py + 4,
+        x: px,
         me: true,
         drawIt: () => drawMe(px, py, now),
       })
@@ -372,11 +471,14 @@ export function WorldCanvas(props: Props) {
     function drawMe(px: number, py: number, now: number) {
       const anim = me.moving ? 'walk' : 'idle'
       const img = image(`${DETECTIVE_SPRITE}/${anim}_${me.dir}`)
-      const frame = me.moving ? Math.min(3, Math.floor(me.progress * 4)) : Math.floor(now / 260) % 4
-      if (img) ctx.drawImage(img, frame * 16, 0, 16, 32, Math.round(px), Math.round(py) - TILE, 16, 32)
+      const frame = me.moving ? Math.floor(me.walkTime / 110) % 4 : Math.floor(now / 260) % 4
+      // 발끝(py)이 그림 아래쪽에서 4픽셀 위에 오도록
+      const x = Math.round(px - 8)
+      const y = Math.round(py + 4 - 32)
+      if (img) ctx.drawImage(img, frame * 16, 0, 16, 32, x, y, 16, 32)
       else {
         ctx.fillStyle = '#e0c068'
-        ctx.fillRect(px + 2, py - TILE + 4, 12, 26)
+        ctx.fillRect(x + 2, y + 4, 12, 26)
       }
     }
 
@@ -445,10 +547,9 @@ export function WorldCanvas(props: Props) {
       if (dir) {
         e.preventDefault()
         if (!held.includes(dir)) held.push(dir)
-        tapped = dir
       } else if (INTERACT_KEYS.has(e.code)) {
         e.preventDefault()
-        if (!me.moving) interact(faced())
+        interact(faced())
       }
     }
 
@@ -457,24 +558,24 @@ export function WorldCanvas(props: Props) {
       if (dir && held.includes(dir)) held.splice(held.indexOf(dir), 1)
     }
 
+    /** 칸 경로를 픽셀 경유점으로 바꾼다 */
+    function walkTo(goals: Set<number>, pending: Thing | null) {
+      const path = findPath(world, tile(), goals)
+      if (!path) return
+      me.path = path.map((p) => tileFoot(p.x, p.y))
+      me.pending = pending
+      me.stuck = 0
+    }
+
     function onClick(ev: MouseEvent) {
       canvas.focus()
       if (propsRef.current.paused) return
       const { x, y } = tileAt(ev)
       const t = thingAt(world, x, y)
       if (t) {
-        const goals = approachTiles(world, t)
-        const path = findPath(world, me, goals)
-        if (path) {
-          me.path = path
-          me.pending = t
-        }
-        return
-      }
-      const path = free(world, x, y) ? findPath(world, me, new Set([at(world, x, y)])) : null
-      if (path) {
-        me.path = path
-        me.pending = null
+        walkTo(approachTiles(world, t), t)
+      } else if (free(world, x, y)) {
+        walkTo(new Set([at(world, x, y)]), null)
       }
     }
 
@@ -489,7 +590,6 @@ export function WorldCanvas(props: Props) {
 
     function onBlur() {
       held.length = 0
-      tapped = null
     }
 
     resize()
