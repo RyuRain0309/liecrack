@@ -69,7 +69,8 @@ public final class GameViewMapper {
         List<PlanRoom> rooms = new ArrayList<>();
         for (Room r : g.map().rooms()) {
             List<PlanPoint> points = r.investigationPoints().stream()
-                    .map(p -> new PlanPoint(p.pointId(), p.name(), p.description(), g.pointProgress(p.pointId())))
+                    .map(p -> new PlanPoint(p.pointId(), p.name(), p.description(),
+                            g.pointProgress(p.pointId()) != Game.Progress.NOT_YET))
                     .toList();
             List<String> people = g.people().values().stream()
                     .filter(p -> p.roomId().equals(r.roomId()))
@@ -115,7 +116,7 @@ public final class GameViewMapper {
         for (Person p : g.people().values()) {
             List<TopicView> topics = new ArrayList<>();
             for (Topic t : Topic.forPerson(p.suspect())) {
-                topics.add(new TopicView(t, t.label(), g.topicProgress(p.npcId(), t)));
+                topics.add(new TopicView(t, t.label(), g.topicProgress(p.npcId(), t) != Game.Progress.NOT_YET));
             }
             List<LineView> lines = g.conversation(p.npcId()).stream().map(GameViewMapper::line).toList();
             out.add(new PersonView(p.npcId(), p.name(), p.title(), p.description(), p.roomId(),

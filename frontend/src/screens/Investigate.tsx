@@ -52,11 +52,11 @@ export function Investigate(props: Props) {
     const m: Record<string, Marker> = {}
     for (const r of plan.rooms) {
       for (const p of r.points) {
-        m[p.pointId] = p.progress === 'NOT_YET' ? '?' : p.progress === 'NEW_LEAD' ? '!' : '·'
+        m[p.pointId] = p.visited ? '·' : '?'
       }
     }
     for (const p of view.people) {
-      m[p.npcId] = p.topics.some((t) => t.progress === 'NEW_LEAD') ? '!' : p.lines.length === 0 ? '?' : '·'
+      m[p.npcId] = p.lines.length === 0 ? '?' : '·'
     }
     return m
   }, [plan, view.people])
@@ -195,8 +195,8 @@ export function Investigate(props: Props) {
 
       <p className="muted small controls-help">
         방향키·WASD로 걷고, Space나 Enter로 바라보는 사람·물건을 조사한다. 클릭하면 그곳까지 걸어간다. Tab은 수첩, Esc는
-        창 닫기. 머리 위 <strong>?</strong>는 처음 보는 곳·안 만난 사람, <strong>!</strong>는 새로 알아낸 것과 이어져 다시 볼
-        것이 생긴 곳, 작은 점은 이미 조사했고 지금은 더 없는 곳이다.
+        창 닫기. 머리 위 <strong>?</strong>는 처음 보는 곳·안 만난 사람, 작은 점은 이미 조사한 곳이다. 새로 알아낸 것이
+        있으면 어디를 다시 볼지 떠올려 보자. 막히면 승무원에게 조언을 구한다.
       </p>
     </main>
   )

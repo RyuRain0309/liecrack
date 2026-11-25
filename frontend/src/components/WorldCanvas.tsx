@@ -16,8 +16,8 @@ import {
 import { DETECTIVE_SPRITE, FLOOR_SHEET } from '../world/look'
 
 export type Dir = 'down' | 'up' | 'left' | 'right'
-/** ? 처음 보는 곳·안 만난 사람, ! 새로 알아낼 것이 있음, · 이미 조사했고 지금은 더 없음 */
-export type Marker = '?' | '!' | '·'
+/** ? 처음 보는 곳·안 만난 사람, · 이미 조사한 곳. 다시 볼 곳은 알려 주지 않는다(플레이어가 추리한다). */
+export type Marker = '?' | '·'
 
 export interface Target {
   kind: 'point' | 'person'
@@ -394,7 +394,7 @@ export function WorldCanvas(props: Props) {
       const top = t.y * TILE - 11 + bob
       ctx.fillStyle = '#1c2230'
       ctx.fillRect(cx - 5, top - 1, 10, 11)
-      ctx.fillStyle = mark === '!' ? '#f2c14e' : '#ffffff'
+      ctx.fillStyle = '#ffffff'
       ctx.fillRect(cx - 4, top, 8, 9)
       ctx.fillStyle = '#1c2230'
       ctx.font = 'bold 8px system-ui, sans-serif'

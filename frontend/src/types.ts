@@ -1,7 +1,6 @@
 // 백엔드 GameView / CaseSummary 와 같은 모양 (backend/.../game/view/GameView.java)
 
 export type Phase = 'CASE_INTRO' | 'INVESTIGATE' | 'ACCUSE' | 'CONFRONT' | 'REVEAL'
-export type Progress = 'NOT_YET' | 'DONE' | 'NEW_LEAD'
 // 용의자: ALIBI/VICTIM/NIGHT, 승무원: DUTY/PASSENGERS
 export type Topic = 'ALIBI' | 'VICTIM' | 'NIGHT' | 'DUTY' | 'PASSENGERS'
 export type ClueKind = 'EVIDENCE' | 'TESTIMONY'
@@ -69,7 +68,8 @@ export interface PlanPoint {
   pointId: string
   name: string
   description: string
-  progress: Progress
+  /** 한 번이라도 조사했는지(다시 볼 것이 생겼는지는 알려 주지 않는다) */
+  visited: boolean
 }
 
 export interface Note {
@@ -104,7 +104,8 @@ export interface Person {
 export interface TopicView {
   topic: Topic
   label: string
-  progress: Progress
+  /** 한 번이라도 물었는지 */
+  asked: boolean
 }
 
 export interface Line {

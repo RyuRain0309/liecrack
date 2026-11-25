@@ -73,7 +73,6 @@ export function PersonDialog(props: Props) {
           {person.topics.map((t) => (
             <button key={t.topic} className="btn" disabled={busy} onClick={() => props.onAsk(t.topic)}>
               {t.label}
-              {t.progress === 'NEW_LEAD' && <span className="status-new"> · 새로 물을 것</span>}
             </button>
           ))}
           <button className="btn" disabled={busy} onClick={() => setMode('about')}>

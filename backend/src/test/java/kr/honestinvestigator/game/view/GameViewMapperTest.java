@@ -55,8 +55,8 @@ class GameViewMapperTest {
         assertThat(v.plan().rooms()).extracting(GameView.PlanRoom::roomId).containsExactly("r_start", "r_mid", "r_end");
         assertThat(v.plan().rooms().get(0).people()).containsExactly("i_doc");
         assertThat(v.plan().rooms().get(0).adjacent()).contains("r_mid");
-        assertThat(v.plan().rooms().get(2).points().getFirst().progress()).isEqualTo(Game.Progress.DONE);
-        assertThat(v.plan().rooms().get(1).points().getFirst().progress()).isEqualTo(Game.Progress.NOT_YET);
+        assertThat(v.plan().rooms().get(2).points().getFirst().visited()).isTrue();
+        assertThat(v.plan().rooms().get(1).points().getFirst().visited()).isFalse();
     }
 
     @Test
@@ -89,8 +89,7 @@ class GameViewMapperTest {
         assertThat(culprit.roomName()).isEqualTo("중간");
         assertThat(culprit.lines()).hasSize(2);
         assertThat(culprit.lines().get(1).revealed()).containsExactly("k_alibi");
-        assertThat(culprit.topics()).extracting(GameView.TopicView::progress)
-                .containsExactly(Game.Progress.DONE, Game.Progress.NOT_YET, Game.Progress.NOT_YET);
+        assertThat(culprit.topics()).extracting(GameView.TopicView::asked).containsExactly(true, false, false);
 
         PersonView doc = person(mapper.toView(g, false), "i_doc");
         assertThat(doc.title()).isEqualTo("선의");

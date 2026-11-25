@@ -1,7 +1,6 @@
 package kr.honestinvestigator.game.view;
 
 import java.util.List;
-import kr.honestinvestigator.game.Game.Progress;
 import kr.honestinvestigator.game.GamePhase;
 import kr.honestinvestigator.game.Line;
 import kr.honestinvestigator.game.Verdict;
@@ -59,7 +58,11 @@ public record GameView(
             List<String> people) {
     }
 
-    public record PlanPoint(String pointId, String name, String description, Progress progress) {
+    /**
+     * @param visited 한 번이라도 조사했는지. "다시 볼 것이 생겼는지"는 보내지 않는다: 무엇을 다시 볼지는 플레이어가 추리한다
+     *                (막히면 승무원 조언이 짚어 준다).
+     */
+    public record PlanPoint(String pointId, String name, String description, boolean visited) {
     }
 
     /**
@@ -102,7 +105,8 @@ public record GameView(
             List<LineView> lines) {
     }
 
-    public record TopicView(Topic topic, String label, Progress progress) {
+    /** @param asked 한 번이라도 물었는지. 새로 물을 것이 생겼는지는 보내지 않는다(PlanPoint와 같은 이유). */
+    public record TopicView(Topic topic, String label, boolean asked) {
     }
 
     public record LineView(boolean detective, String text, List<String> revealed, Line.Mark mark) {
