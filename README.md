@@ -26,7 +26,8 @@ backend/    Spring Boot 4 (Java 21, Gradle)
     cases/                 case_001.json, case_002.json
 frontend/   React + TypeScript + Vite
   src/screens/             사건 선택, 소개, 조사(도트 맵 + 대사창), 범인 지목, 결과
-  src/world/               도트 맵: assets.ts(쓰는 에셋 목록), look.ts(방 테마·소품·인물 스프라이트), build.ts(타일 맵·충돌·경로)
+  src/world/               도트 맵: look.ts(방마다 가구 배치·인물 자리·스프라이트), build.ts(타일 맵·충돌·경로),
+                           assets.ts(쓰는 에셋 목록, scripts/gen-assets.py가 look.ts에서 생성)
   src/components/          WorldCanvas(Canvas 렌더러·이동·입력), PersonDialog(대화창), Notebook, CluePicker
 assets/     구매 에셋(저장소에 없음, 아래 "에셋 준비")
 docker-compose.yml
@@ -41,9 +42,11 @@ docker-compose.yml
 assets/Cruise_Ship/  Modern_Hotel/  Modern_Hospital/  Modern_Restaurant/  Modern_Casino/
        Factory_&_Warehouse/  Office_Building/  Roaring_Twenties/   (각 팩의 16×16 zip을 그대로 푼 것)
 ```
-- 빌드에는 `frontend/src/world/assets.ts`에 적힌 파일만 들어간다(약 120개, 대부분 JS에 인라인). 폴더 전체를 공개하지 않는다.
+- 빌드에는 `frontend/src/world/assets.ts`에 적힌 파일만 들어간다(약 150개, 대부분 JS에 인라인). 폴더 전체를 공개하지 않는다.
 - 에셋이 없으면 화면은 색 사각형으로 대신 그린다. 게임은 그대로 할 수 있다.
-- 새 그림을 쓰려면 `assets.ts`에 `new URL('../../../assets/…png', import.meta.url).href` 한 줄을 더한다(리터럴이어야 Vite가 복사한다).
+- 방의 가구 배치·인물 자리·스프라이트는 `frontend/src/world/look.ts`에서 고친다. 고친 뒤 `cd frontend && python3 scripts/gen-assets.py`로
+  `assets.ts` 목록을 다시 만든다(Vite는 `new URL(...)` 리터럴만 복사하므로 키마다 한 줄씩 적힌다).
+- 배치를 점검할 때는 개발 서버에서 `http://localhost:5173/?overview`로 열면 배 전체가 한 화면에 그려진다(개발 빌드에서만).
 
 ### Docker (전체)
 ```bash

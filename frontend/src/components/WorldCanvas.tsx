@@ -44,6 +44,8 @@ interface Props {
 const STEP_MS = 150
 /** 화면 가로에 보이는 타일 수(대략) */
 const VIEW_TILES = 32
+/** 개발용: 주소에 ?overview를 붙이면 배 전체를 한 화면에 그린다(배치 점검용) */
+const OVERVIEW = import.meta.env.DEV && new URLSearchParams(location.search).has("overview")
 
 const DIRS: Record<Dir, [number, number]> = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }
 const KEY_DIR: Record<string, Dir> = {
@@ -134,7 +136,7 @@ export function WorldCanvas(props: Props) {
       const rect = canvas.getBoundingClientRect()
       canvas.width = Math.round(rect.width * dpr)
       canvas.height = Math.round(rect.height * dpr)
-      scale = Math.max(1, Math.round(canvas.width / (VIEW_TILES * TILE)))
+      scale = OVERVIEW ? canvas.width / (world.cols * TILE) : Math.max(1, Math.round(canvas.width / (VIEW_TILES * TILE)))
     }
 
     function faced(): Thing | null {
@@ -279,6 +281,12 @@ export function WorldCanvas(props: Props) {
         }
       }
 
+      if (floors) {
+        for (const r of world.rugs) {
+          ctx.drawImage(floors, r.col * TILE, r.row * TILE, 48, 48, r.x * TILE, r.y * TILE, 48, 48)
+        }
+      }
+
       world.doors.forEach((d, n) => {
         const img = image(d.wall.door)
         if (img) {
@@ -340,6 +348,8 @@ export function WorldCanvas(props: Props) {
         else placeholder(t, '#c8a24a')
         return
       }
+      // 벽 그림을 그대로 쓰는 조사 지점(예: 갑판 난간)
+      if (!t.sprite) return
       const img = image(t.sprite)
       if (img) ctx.drawImage(img, t.x * TILE, t.y * TILE)
       else placeholder(t, t.kind === 'point' ? '#8f6b4a' : '#4d5566')

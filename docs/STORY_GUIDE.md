@@ -118,8 +118,10 @@
 - [ ] 자백마다 그다음이 있다. 막다른 자백이 없다.
 - [ ] 최후의 반론은 기회 → 수단 → 동기, 반론마다 증거 2개 이상.
 - [ ] `./gradlew test`: 검증 오류·경고 0, 풀이기로 신뢰도 손실 없이 해결, 유출 검사 통과.
-- [ ] 화면: 새 인물은 `frontend/src/world/look.ts`의 `PERSON_SPRITE`에, 새 맵의 방·조사 지점은 `ROOM_LOOK`·`POINT_SPRITE`에
-      스프라이트를 정한다(없으면 기본 그림). 쓰는 파일은 `assets.ts` 목록에도 더한다. 데이터에 성별이 없으면 역할에 맞춰 고른다.
+- [ ] 화면: 새 인물은 `frontend/src/world/look.ts`의 `PERSON_SPRITE`·`PERSON_SPOT`(역할에 맞는 자리: 바텐더는 카운터 뒤 등)에,
+      새 맵의 방은 `ROOM_LOOK`에 바닥·벽과 가구 배치(조사 지점은 `point`)를 정한다. 없으면 자동 배치된다.
+      `python3 scripts/gen-assets.py`로 에셋 목록을 다시 만들고 `?overview`로 겹침·문 막힘을 확인한다(콘솔 경고).
+      데이터에 성별이 없으면 역할에 맞춰 고른다.
 
 ---
 

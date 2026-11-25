@@ -2,17 +2,19 @@ import type { Person, PlanView } from '../types'
 import { image } from './assets'
 import {
   DEFAULT_PERSON_SPRITE,
+  DEFAULT_POINT_SPRITE,
   DEFAULT_ROOM,
-  POINT_SPRITE,
+  PERSON_SPOT,
   PERSON_SPRITE,
   ROOM_LOOK,
+  type Place,
   type RoomLook,
   type WallSheet,
 } from './look'
 
 export const TILE = 16
-/** 평면도 격자 한 칸 = 6×6 타일 */
-export const CELL = 6
+/** 평면도 격자 한 칸 = 4×4 타일. 방 바닥이 4~8줄쯤 된다. */
+export const CELL = 4
 
 export const Kind = {
   Void: 0,
@@ -39,7 +41,7 @@ export interface RoomBox {
 export interface Thing {
   id: string
   kind: 'point' | 'person' | 'decor'
-  /** 소품은 에셋 키, 사람은 스프라이트 폴더 */
+  /** 소품은 에셋 키(비면 그리지 않는다), 사람은 스프라이트 폴더 */
   sprite: string
   room: string
   /** 그림의 왼쪽 위와 크기 */
@@ -47,7 +49,7 @@ export interface Thing {
   y: number
   w: number
   h: number
-  /** 밟을 수 없는 바닥 부분 */
+  /** 밟을 수 없는(조사할 때 바라보는) 부분 */
   fx: number
   fy: number
   fw: number
@@ -58,6 +60,14 @@ export interface Door {
   x: number
   y: number
   wall: WallSheet
+}
+
+/** 바닥에 깐 러그(3×3) */
+export interface Rug {
+  x: number
+  y: number
+  col: number
+  row: number
 }
 
 export interface World {
@@ -72,6 +82,7 @@ export interface World {
   rooms: RoomBox[]
   things: Thing[]
   doors: Door[]
+  rugs: Rug[]
   /** 물건이 차지한 타일 → 물건 */
   occupied: Map<number, Thing>
 }
@@ -91,7 +102,7 @@ export function free(w: World, x: number, y: number): boolean {
 }
 
 function sizeOf(key: string): { w: number; h: number } {
-  const img = image(key)
+  const img = key ? image(key) : null
   if (!img) return { w: 1, h: 1 }
   return { w: Math.max(1, Math.round(img.naturalWidth / TILE)), h: Math.max(1, Math.round(img.naturalHeight / TILE)) }
 }
@@ -110,6 +121,7 @@ export function buildWorld(plan: PlanView, people: Person[]): World {
     rooms: [],
     things: [],
     doors: [],
+    rugs: [],
     occupied: new Map(),
   }
 
@@ -132,7 +144,7 @@ export function buildWorld(plan: PlanView, people: Person[]): World {
           w.kind[i] = Kind.Border
         } else if (y <= box.y0 + 2) {
           w.kind[i] = Kind.Face
-          w.src[i] = faceColumn(box.look.wall, x - box.x0 - 1)
+          w.src[i] = faceColumn(box.look, x - box.x0 - 1)
           w.srcRow[i] = y - box.y0 - 1
         } else {
           setFloor(w, i, box, x, y)
@@ -146,12 +158,14 @@ export function buildWorld(plan: PlanView, people: Person[]): World {
 
   for (const r of plan.rooms) {
     const box = w.rooms.find((b) => b.id === r.roomId)!
-    placeAlongTopWall(w, box, r.points.map((p) => p.pointId), reserved)
+    const pointIds = r.points.map((p) => p.pointId)
+    placeLayout(w, box, pointIds, reserved)
+    const missing = pointIds.filter((id) => !w.things.some((t) => t.id === id))
+    if (missing.length > 0) placeAlongTopWall(w, box, missing, reserved)
     placePeople(
       w,
       box,
       r.people.map((id) => people.find((p) => p.npcId === id)).filter((p): p is Person => !!p),
-      reserved,
     )
   }
   return w
@@ -166,9 +180,9 @@ function setFloor(w: World, i: number, box: RoomBox, x: number, y: number) {
   w.srcRow[i] = box.look.floor[1]
 }
 
-function faceColumn(sheet: WallSheet, i: number): number {
-  if (i % 12 === 6) return sheet.picture
-  if (i % 12 === 9) return sheet.buoy
+function faceColumn(look: RoomLook, i: number): number {
+  const sheet = look.wall
+  if (look.wallDecor && i % 8 === 4) return sheet.picture
   return sheet.plain[i % sheet.plain.length]
 }
 
@@ -195,8 +209,8 @@ function carveDoors(w: World, plan: PlanView, reserved: Set<number>) {
         }
       } else if (a.y1 === b.y0 || b.y1 === a.y0) {
         const [top, bottom] = a.y1 === b.y0 ? [a, b] : [b, a]
-        const lo = Math.max(top.x0, bottom.x0) + 2
-        const hi = Math.min(top.x1, bottom.x1) - 2
+        const lo = Math.max(top.x0, bottom.x0) + 1
+        const hi = Math.min(top.x1, bottom.x1) - 1
         if (hi - lo < 2) continue
         const x = Math.floor((lo + hi) / 2) - 1
         for (const xx of [x, x + 1]) {
@@ -231,97 +245,101 @@ function fits(w: World, x: number, y: number, fw: number, fh: number, reserved: 
   return true
 }
 
-/** 조사 지점은 위쪽 벽을 따라 고르게, 장식은 남는 자리에. 자리가 없으면 한 줄씩 내려간다. */
+/** look.ts에 손으로 짠 배치. 이 방의 사건에 없는 조사 지점은 건너뛴다. */
+function placeLayout(w: World, box: RoomBox, pointIds: string[], reserved: Set<number>) {
+  // 바닥 좌표 (0, 0) = 바닥 왼쪽 위 칸
+  const ox = box.x0 + 1
+  const oy = box.y0 + 3
+  box.look.layout.forEach((p: Place, n) => {
+    if (p.point && !pointIds.includes(p.point)) return
+    const x = ox + p.x
+    const y = oy + p.y
+    if (p.rug) {
+      w.rugs.push({ x, y, col: p.rug[0], row: p.rug[1] })
+      return
+    }
+    const size = p.wall ? { w: p.wall.w, h: 2 } : sizeOf(p.sprite)
+    const thing: Thing = {
+      id: p.point ?? `${box.id}_${n}`,
+      kind: p.point ? 'point' : 'decor',
+      sprite: p.sprite,
+      room: box.id,
+      x,
+      y,
+      w: size.w,
+      h: size.h,
+      fx: x,
+      fy: y,
+      fw: size.w,
+      fh: size.h,
+    }
+    if (!p.wall) {
+      // 바닥에 닿는 부분: 아래쪽 줄(높이 2 이상이면 맨 위 한 줄은 뒤로 넘어간 부분), 벽 정면에 걸친 줄은 뺀다
+      const bottom = y + size.h
+      const top = Math.max(size.h >= 2 ? y + 1 : y, oy)
+      thing.fy = top
+      thing.fh = Math.max(1, bottom - top)
+      if (!fits(w, thing.fx, thing.fy, thing.fw, thing.fh, reserved)) {
+        console.warn(`배치가 겹치거나 문을 막는다: ${box.id} ${p.point ?? p.sprite} (${p.x}, ${p.y})`)
+      }
+    }
+    addThing(w, thing)
+  })
+}
+
+/** 배치에 없는 조사 지점은 위쪽 벽을 따라 빈자리에 둔다. */
 function placeAlongTopWall(w: World, box: RoomBox, pointIds: string[], reserved: Set<number>) {
   const floorTop = box.y0 + 3
-  const items = [
-    ...pointIds.map((id) => ({ id, kind: 'point' as const, sprite: POINT_SPRITE[id] ?? '' })),
-    ...box.look.decor.map((sprite, n) => ({ id: `${box.id}_decor_${n}`, kind: 'decor' as const, sprite })),
-  ]
-  const left = box.x0 + 2
-  const right = box.x1 - 2
-  const span = right - left
-  const sizes = items.map((it) => sizeOf(it.sprite))
-  // 지점끼리는 고르게 벌리고, 장식은 그 사이에 끼운다
-  const order = interleave(items.map((it, n) => ({ ...it, size: sizes[n] })))
-  const total = order.reduce((s, it) => s + it.size.w, 0)
-  const gap = Math.max(1, Math.floor((span - total) / (order.length + 1)))
-  let x = left + gap
-  for (const it of order) {
-    const { w: tw, h: th } = it.size
+  for (const id of pointIds) {
+    const sprite = DEFAULT_POINT_SPRITE
+    const { w: tw, h: th } = sizeOf(sprite)
     const imgTop = th >= 2 ? floorTop - 1 : floorTop
     const fy = Math.max(imgTop, floorTop)
     const fh = imgTop + th - fy
     let placed = false
     for (let row = 0; row < 6 && !placed; row++) {
-      for (let dx = 0; dx < span && !placed; dx++) {
-        const xx = left + ((x - left + dx) % Math.max(1, span - tw + 1))
-        if (fits(w, xx, fy + row, tw, fh, reserved)) {
-          addThing(w, {
-            id: it.id,
-            kind: it.kind,
-            sprite: it.sprite,
-            room: box.id,
-            x: xx,
-            y: imgTop + row,
-            w: tw,
-            h: th,
-            fx: xx,
-            fy: fy + row,
-            fw: tw,
-            fh,
-          })
-          // 바로 앞 칸은 비워서 다가갈 수 있게 한다
-          for (let xxx = xx; xxx < xx + tw; xxx++) reserved.add(at(w, xxx, fy + row + fh))
+      for (let x = box.x0 + 1; x < box.x1 - 1 - tw && !placed; x++) {
+        if (fits(w, x, fy + row, tw, fh, reserved)) {
+          addThing(w, { id, kind: 'point', sprite, room: box.id, x, y: imgTop + row, w: tw, h: th, fx: x, fy: fy + row, fw: tw, fh })
+          for (let xx = x; xx < x + tw; xx++) reserved.add(at(w, xx, fy + row + fh))
           placed = true
-          x = xx + tw + gap
         }
       }
     }
-    if (!placed && it.kind === 'point') console.warn('조사 지점을 놓을 자리가 없다:', it.id)
+    if (!placed) console.warn('조사 지점을 놓을 자리가 없다:', id)
   }
 }
 
-function interleave<T extends { kind: string }>(items: T[]): T[] {
-  const points = items.filter((i) => i.kind === 'point')
-  const decor = items.filter((i) => i.kind !== 'point')
-  const out: T[] = []
-  const n = Math.max(points.length, decor.length)
-  for (let i = 0; i < n; i++) {
-    if (decor[i]) out.push(decor[i])
-    if (points[i]) out.push(points[i])
-  }
-  return out
-}
-
-/** 사람은 방 아래쪽 줄에 고르게 선다. */
-function placePeople(w: World, box: RoomBox, people: Person[], reserved: Set<number>) {
-  const row = box.y1 - 4
-  const left = box.x0 + 2
-  const span = box.x1 - 2 - left
+/** 사람은 look.ts의 자리에, 없으면 방 아래쪽 줄에 고르게 선다. */
+function placePeople(w: World, box: RoomBox, people: Person[]) {
+  const left = box.x0 + 1
+  const span = box.x1 - 1 - left
+  const row = box.y1 - 2
   people.forEach((p, n) => {
+    const spot = PERSON_SPOT[p.npcId]
+    const candidates: [number, number][] = []
+    if (spot) candidates.push([box.x0 + 1 + spot[0], box.y0 + 3 + spot[1]])
     const want = left + Math.round(((n + 1) * span) / (people.length + 1))
     for (let d = 0; d < span; d++) {
-      for (const x of [want + d, want - d]) {
-        for (const y of [row, row - 1, row + 1]) {
-          if (x >= left && x < left + span && fits(w, x, y, 1, 1, reserved)) {
-            addThing(w, {
-              id: p.npcId,
-              kind: 'person',
-              sprite: PERSON_SPRITE[p.npcId] ?? DEFAULT_PERSON_SPRITE,
-              room: box.id,
-              x,
-              y: y - 1,
-              w: 1,
-              h: 2,
-              fx: x,
-              fy: y,
-              fw: 1,
-              fh: 1,
-            })
-            return
-          }
-        }
+      for (const x of [want + d, want - d]) for (const y of [row, row - 1, row - 2]) candidates.push([x, y])
+    }
+    for (const [x, y] of candidates) {
+      if (x >= left && x < left + span && w.room[at(w, x, y)] === box.id && free(w, x, y)) {
+        addThing(w, {
+          id: p.npcId,
+          kind: 'person',
+          sprite: PERSON_SPRITE[p.npcId] ?? DEFAULT_PERSON_SPRITE,
+          room: box.id,
+          x,
+          y: y - 1,
+          w: 1,
+          h: 2,
+          fx: x,
+          fy: y,
+          fw: 1,
+          fh: 1,
+        })
+        return
       }
     }
   })

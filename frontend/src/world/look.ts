@@ -1,7 +1,12 @@
 /**
- * 맵의 생김새: 방마다 바닥·벽 테마와 장식, 조사 지점과 인물의 스프라이트.
- * 키는 사건/맵 데이터의 roomId, pointId, npcId. 새 맵이나 사건을 만들면 여기에 항목을 더한다(없으면 기본값).
- * 쓰는 파일은 assets.ts의 목록에도 있어야 한다.
+ * 맵의 생김새: 방마다 바닥·벽 테마와 가구 배치, 인물의 스프라이트와 서 있는 자리.
+ * 키는 사건/맵 데이터의 roomId, pointId, npcId. 새 맵이나 사건을 만들면 여기에 항목을 더한다(없으면 자동 배치).
+ * 에셋 키는 저장소 루트 assets/ 아래 경로(확장자 없이). 쓰는 파일은 assets.ts 목록에도 있어야 한다
+ * (scripts/gen-assets.py가 이 파일의 키를 모아 assets.ts를 만든다).
+ *
+ * 좌표는 방 바닥의 왼쪽 위 칸이 (0, 0)이다. 벽 정면은 y = -2, -1.
+ * 가구의 (x, y)는 그림의 왼쪽 위. 밟을 수 없는 부분은 그림의 아래쪽 줄(높이 2 이상이면 맨 위 한 줄을 뺀 나머지).
+ * 벽에 기대 세우려면 y = 1 - 높이(바닥 첫 줄에 발이 닿는다).
  */
 
 /** Cruise_Ship 벽 시트(높이 2타일). 열 번호는 시트 안의 타일 열. */
@@ -34,97 +39,202 @@ export const WALLS = {
 
 export const FLOOR_SHEET = 'Cruise_Ship/tiles/tiles_floors'
 
+/** 가구 하나. point가 있으면 그 조사 지점이다. */
+export interface Place {
+  sprite: string
+  x: number
+  y: number
+  point?: string
+  /** 벽에 붙은 것: 벽 정면 칸을 차지하고 바로 아래 바닥에서 조사한다. sprite가 비면 벽 그림 그대로 둔다. */
+  wall?: { w: number }
+  /** 바닥 시트의 러그(3×3, [열, 행]). 밟고 지나갈 수 있다. */
+  rug?: [number, number]
+}
+
 export interface RoomLook {
   /** 바닥 시트의 [열, 행]. 오른쪽 세 칸은 같은 바닥의 변형이다. */
   floor: [number, number]
   wall: WallSheet
-  /** 장식 소품(에셋 키). 위쪽 벽을 따라 자리가 남으면 놓는다. */
-  decor: string[]
+  /** 벽 장식(액자·구명환)을 둘지 */
+  wallDecor: boolean
+  layout: Place[]
 }
 
-const CRUISE = 'Cruise_Ship/props'
+const C = 'Cruise_Ship/props'
+const HOSP = 'Modern_Hospital/props'
+const OFFICE = 'Office_Building/props'
+const HOTEL = 'Modern_Hotel/props'
+const CASINO = 'Modern_Casino/props'
+const FACTORY = 'Factory_&_Warehouse/props'
 
 export const ROOM_LOOK: Record<string, RoomLook> = {
-  lobby: {
-    floor: [4, 2],
-    wall: WALLS.atrium,
-    decor: [`${CRUISE}/promenade/atrium_fountain`, `${CRUISE}/promenade/indoor_palm`, `${CRUISE}/promenade/atrium_sofa`],
-  },
-  restaurant: {
-    floor: [4, 1],
-    wall: WALLS.dining_room,
-    decor: [`${CRUISE}/dining/grand_piano`, `${CRUISE}/dining/wine_rack`, `${CRUISE}/dining/dining_table`],
-  },
+  // 34×4. 위쪽 벽이 바다가 보이는 난간이다.
   deck: {
     floor: [0, 0],
     wall: WALLS.deck_rail,
-    decor: [
-      `${CRUISE}/deck/steamer_chair`,
-      `${CRUISE}/deck/deck_lantern`,
-      `${CRUISE}/deck/lifebuoy_post`,
-      `${CRUISE}/deck/deck_planter`,
-      `${CRUISE}/deck/steamer_chair`,
+    wallDecor: false,
+    layout: [
+      { sprite: `${C}/deck/ship_flag`, x: 0, y: -1 },
+      { sprite: `${C}/deck/steamer_chair`, x: 5, y: -1 },
+      { sprite: `${C}/deck/steamer_chair`, x: 6, y: -1 },
+      { sprite: `${C}/deck/steamer_chair`, x: 7, y: -1 },
+      { sprite: '', x: 10, y: -2, point: 'deck_railing', wall: { w: 2 } },
+      { sprite: `${C}/deck/lifebuoy_post`, x: 13, y: -1 },
+      { sprite: `${C}/deck/deck_bench`, x: 14, y: 1, point: 'deck_bench' },
+      { sprite: `${C}/deck/deck_lantern`, x: 16, y: 0 },
+      { sprite: `${C}/deck/deck_umbrella`, x: 24, y: 0 },
+      { sprite: `${C}/deck/deck_table`, x: 24, y: 2 },
+      { sprite: `${C}/deck/lifeboat`, x: 27, y: -1, point: 'deck_lifeboat_station' },
+      { sprite: `${C}/deck/lifeboat`, x: 30, y: -1 },
+      { sprite: `${C}/deck/lifejacket_box`, x: 30, y: 3 },
+      { sprite: `${C}/deck/rope_pile`, x: 1, y: 3 },
     ],
   },
-  vip_suite: {
-    floor: [0, 1],
-    wall: WALLS.stateroom,
-    decor: [`${CRUISE}/cabin/wardrobe`, `${CRUISE}/cabin/minibar`, `${CRUISE}/cabin/armchair`],
-  },
-  infirmary: {
-    floor: [0, 3],
-    wall: WALLS.galley,
-    decor: ['Modern_Hospital/props/medical/oxygen_tank', 'Modern_Hospital/props/medical/sharps_bin'],
-  },
-  security_office: {
-    floor: [8, 3],
-    wall: WALLS.terminal,
-    decor: ['Modern_Casino/props/security/radio_chargers', 'Modern_Casino/props/security/shredder'],
-  },
+  // 10×4
   radio_room: {
     floor: [12, 2],
     wall: WALLS.bridge,
-    decor: [`${CRUISE}/bridge/radar_console`, 'Office_Building/props/server/server_rack'],
+    wallDecor: false,
+    layout: [
+      { sprite: `${C}/bridge/radio_desk`, x: 1, y: -1, point: 'radio_satellite_log' },
+      { sprite: `${OFFICE}/server/comms_cabinet`, x: 3, y: -1, point: 'radio_internal_switchboard' },
+      { sprite: `${OFFICE}/office/workstation`, x: 6, y: -1, point: 'radio_wifi_console' },
+      { sprite: `${C}/bridge/radar_console`, x: 8, y: -1 },
+      { sprite: `${OFFICE}/server/server_rack`, x: 9, y: 1 },
+      { sprite: `${C}/bridge/extinguisher`, x: 0, y: 3 },
+    ],
   },
+  // 10×8. 왼쪽 위 피아노, 오른쪽 위 바(바텐더는 카운터 뒤), 가운데 연회 테이블.
+  restaurant: {
+    floor: [4, 1],
+    wall: WALLS.dining_room,
+    wallDecor: true,
+    layout: [
+      { sprite: `${C}/dining/grand_piano`, x: 0, y: -2 },
+      { sprite: `${HOTEL}/lounge/back_bar`, x: 7, y: -1 },
+      { sprite: `${HOTEL}/lounge/bar_l`, x: 7, y: 1 },
+      { sprite: `${HOTEL}/lounge/bar_m`, x: 8, y: 1, point: 'restaurant_bar' },
+      { sprite: `${HOTEL}/lounge/bar_r`, x: 9, y: 1 },
+      { sprite: `${HOTEL}/lounge/bar_stool_burgundy`, x: 7, y: 3 },
+      { sprite: `${C}/dining/dining_chair`, x: 2, y: 3 },
+      { sprite: `${C}/dining/dining_chair`, x: 3, y: 3 },
+      { sprite: `${C}/dining/captains_table`, x: 1, y: 4, point: 'restaurant_vip_table' },
+      { sprite: `${C}/dining/dining_chair`, x: 2, y: 6 },
+      { sprite: `${C}/dining/dining_chair`, x: 3, y: 6 },
+      { sprite: 'Modern_Restaurant/props/dining/round_table_laid', x: 6, y: 5 },
+      { sprite: `${C}/dining/wine_rack`, x: 8, y: 6 },
+    ],
+  },
+  // 18×8. 위쪽에 안내 데스크(객실 매니저는 데스크 뒤), 가운데 분수, 왼쪽 소파.
+  lobby: {
+    floor: [4, 2],
+    wall: WALLS.atrium,
+    wallDecor: true,
+    layout: [
+      { sprite: `${C}/promenade/indoor_palm`, x: 0, y: -2 },
+      { sprite: `${HOTEL}/lobby/grand_clock`, x: 3, y: -1 },
+      { sprite: `${C}/promenade/indoor_palm`, x: 5, y: -2 },
+      { sprite: `${C}/promenade/atrium_sofa`, x: 2, y: 1 },
+      { sprite: `${C}/promenade/guest_desk`, x: 12, y: 0, point: 'lobby_front_desk' },
+      { sprite: `${C}/promenade/brochure_stand`, x: 16, y: -1 },
+      { sprite: 'Roaring_Twenties/props/street/phone_booth', x: 17, y: -2, point: 'lobby_phone_booth' },
+      { sprite: `${C}/promenade/atrium_fountain`, x: 7, y: 3 },
+      { sprite: `${HOTEL}/lobby/luggage_cart`, x: 14, y: 4 },
+    ],
+  },
+  // 14×16. 위쪽 벽에 CCTV, 그 앞 관제 책상(보안책임자는 책상 뒤), 가운데 회의 탁자, 아래쪽 보관 선반.
+  security_office: {
+    floor: [8, 3],
+    wall: WALLS.terminal,
+    wallDecor: false,
+    layout: [
+      { sprite: `${CASINO}/security/cctv_wall`, x: 1, y: -2, point: 'security_cctv_monitor', wall: { w: 4 } },
+      { sprite: `${CASINO}/security/surveillance_desk`, x: 1, y: 0, point: 'security_card_log' },
+      { sprite: `${CASINO}/security/key_cabinet`, x: 5, y: -1, point: 'security_key_box' },
+      { sprite: `${CASINO}/security/radio_chargers`, x: 6, y: 1 },
+      { sprite: `${OFFICE}/office/filing_cabinet`, x: 11, y: -1 },
+      { sprite: `${OFFICE}/office/filing_cabinet`, x: 12, y: -1 },
+      { sprite: `${OFFICE}/office/water_cooler`, x: 13, y: -1 },
+      { sprite: `${OFFICE}/office/meeting_chair`, x: 5, y: 5 },
+      { sprite: `${OFFICE}/office/meeting_chair`, x: 8, y: 5 },
+      { sprite: `${OFFICE}/office/conference_table`, x: 5, y: 6 },
+      { sprite: `${OFFICE}/office/meeting_chair`, x: 5, y: 8 },
+      { sprite: `${OFFICE}/office/meeting_chair`, x: 8, y: 8 },
+      { sprite: `${HOSP}/front/sofa_blue`, x: 11, y: 5 },
+      { sprite: `${OFFICE}/office/dual_monitor_desk`, x: 9, y: 1 },
+      { sprite: `${OFFICE}/office/office_chair`, x: 10, y: 3 },
+      { sprite: `${OFFICE}/office/whiteboard`, x: 5, y: 10 },
+      { sprite: `${OFFICE}/server/open_rack`, x: 1, y: 10 },
+      { sprite: `${OFFICE}/server/open_rack`, x: 1, y: 12 },
+      { sprite: `${OFFICE}/server/supplies_shelf`, x: 9, y: 10 },
+      { sprite: `${FACTORY}/staff/lockers`, x: 12, y: 10 },
+      { sprite: `${FACTORY}/staff/lockers`, x: 12, y: 13 },
+      { sprite: `${OFFICE}/office/coat_rack`, x: 11, y: 13 },
+    ],
+  },
+  // 14×4. 왼쪽 약품장, 진료 책상(선의는 책상 뒤), 오른쪽 병상.
+  infirmary: {
+    floor: [0, 3],
+    wall: WALLS.galley,
+    wallDecor: false,
+    layout: [
+      { sprite: `${HOSP}/pharmacy/medicine_shelf_wide`, x: 0, y: -1, point: 'infirmary_cabinet' },
+      { sprite: `${HOSP}/pharmacy/glass_cabinet`, x: 2, y: -1 },
+      { sprite: `${HOSP}/pharmacy/vaccine_fridge`, x: 3, y: -1 },
+      { sprite: `${HOSP}/office/desk`, x: 5, y: 0, point: 'infirmary_logbook' },
+      { sprite: `${HOSP}/ward/bed_blue`, x: 8, y: -1 },
+      { sprite: `${HOSP}/ward/iv_stand`, x: 10, y: -1 },
+      { sprite: `${HOSP}/exam/exam_table`, x: 9, y: 2 },
+      { sprite: `${HOSP}/medical/oxygen_tank`, x: 13, y: 2 },
+      { sprite: `${HOSP}/medical/sharps_bin`, x: 4, y: 3 },
+    ],
+  },
+  // 14×4. 왼쪽 침대, 가운데 러그와 소파, 오른쪽 책상·옷장·금고.
+  vip_suite: {
+    floor: [0, 1],
+    wall: WALLS.stateroom,
+    wallDecor: true,
+    layout: [
+      { sprite: '', rug: [0, 5], x: 4, y: 1 },
+      { sprite: `${C}/cabin/double_bed`, x: 0, y: -1, point: 'vip_suite_bed' },
+      { sprite: `${C}/cabin/nightstand`, x: 3, y: 0 },
+      { sprite: `${C}/cabin/minibar`, x: 4, y: -1 },
+      { sprite: `${C}/cabin/cabin_desk`, x: 9, y: -1, point: 'vip_suite_desk' },
+      { sprite: `${C}/cabin/armchair`, x: 9, y: 1 },
+      { sprite: `${C}/cabin/cabin_safe`, x: 11, y: 0, point: 'vip_suite_safe' },
+      { sprite: `${C}/cabin/wardrobe`, x: 12, y: -2 },
+      { sprite: `${C}/cabin/sofa_bed`, x: 10, y: 2 },
+      { sprite: `${C}/cabin/suitcase_open`, x: 0, y: 2 },
+    ],
+  },
+  // 46×4. 왼쪽 끝 계단, 기관, 배전반, 공구함과 작업대, 터빈, 연료 탱크.
   engine_room: {
     floor: [0, 2],
     wall: WALLS.engine_room,
-    decor: [
-      `${CRUISE}/bridge/ship_engine`,
-      `${CRUISE}/bridge/turbine`,
-      `${CRUISE}/bridge/pipe_run`,
-      `${CRUISE}/bridge/oil_drums`,
-      `${CRUISE}/bridge/toolbox`,
+    wallDecor: false,
+    layout: [
+      { sprite: `${C}/bridge/steel_ladder`, x: 1, y: -1, point: 'engine_stairs' },
+      { sprite: `${C}/bridge/ship_engine`, x: 10, y: 1 },
+      { sprite: `${C}/bridge/ship_engine`, x: 14, y: 1 },
+      { sprite: `${FACTORY}/heavy/fuse_box`, x: 19, y: -1, point: 'engine_fuse_panel' },
+      { sprite: `${FACTORY}/heavy/electrical_cabinet`, x: 20, y: -2 },
+      { sprite: `${C}/bridge/pipe_run`, x: 18, y: 3 },
+      { sprite: `${FACTORY}/staff/lockers`, x: 25, y: -2, point: 'engine_tool_locker' },
+      { sprite: `${C}/bridge/workbench`, x: 27, y: -1 },
+      { sprite: `${C}/bridge/toolbox`, x: 30, y: 0 },
+      { sprite: `${C}/bridge/turbine`, x: 32, y: 1 },
+      { sprite: `${C}/bridge/control_panel`, x: 34, y: -1 },
+      { sprite: `${C}/bridge/turbine`, x: 42, y: 1 },
+      { sprite: `${C}/bridge/fuel_tank`, x: 44, y: -1 },
+      { sprite: `${C}/bridge/oil_drums`, x: 44, y: 2 },
     ],
   },
 }
 
-export const DEFAULT_ROOM: RoomLook = { floor: [12, 2], wall: WALLS.atrium, decor: [] }
+export const DEFAULT_ROOM: RoomLook = { floor: [12, 2], wall: WALLS.atrium, wallDecor: false, layout: [] }
 
-/** 조사 지점 → 소품 */
-export const POINT_SPRITE: Record<string, string> = {
-  lobby_front_desk: `${CRUISE}/promenade/guest_desk`,
-  lobby_phone_booth: 'Roaring_Twenties/props/street/phone_booth',
-  restaurant_bar: `${CRUISE}/deck/deck_bar`,
-  restaurant_vip_table: `${CRUISE}/dining/captains_table`,
-  deck_railing: `${CRUISE}/deck/rail_section`,
-  deck_bench: `${CRUISE}/deck/deck_bench`,
-  deck_lifeboat_station: `${CRUISE}/deck/lifeboat`,
-  vip_suite_bed: `${CRUISE}/cabin/double_bed`,
-  vip_suite_desk: `${CRUISE}/cabin/cabin_desk`,
-  vip_suite_safe: `${CRUISE}/cabin/cabin_safe`,
-  infirmary_cabinet: 'Modern_Hospital/props/pharmacy/medicine_shelf_wide',
-  infirmary_logbook: 'Modern_Hospital/props/office/desk',
-  security_cctv_monitor: 'Modern_Casino/props/security/cctv_wall',
-  security_card_log: 'Modern_Casino/props/security/surveillance_desk',
-  security_key_box: 'Modern_Casino/props/security/key_cabinet',
-  radio_satellite_log: `${CRUISE}/bridge/radio_desk`,
-  radio_internal_switchboard: 'Office_Building/props/server/comms_cabinet',
-  radio_wifi_console: 'Office_Building/props/server/network_switch',
-  engine_stairs: `${CRUISE}/bridge/steel_ladder`,
-  engine_fuse_panel: 'Factory_&_Warehouse/props/heavy/fuse_box',
-  engine_tool_locker: 'Factory_&_Warehouse/props/staff/lockers',
-}
+/** 배치에 없는 조사 지점(새 맵 등)에 쓰는 기본 소품 */
+export const DEFAULT_POINT_SPRITE = `${C}/promenade/info_screen`
 
 const cast = (pack: string, name: string) => `${pack}/animations/cast/${name}`
 
@@ -145,6 +255,22 @@ export const PERSON_SPRITE: Record<string, string> = {
   ship_doctor: cast('Modern_Hospital', 'doctor'),
   purser: cast('Modern_Hotel', 'concierge'),
   radio_officer: cast('Cruise_Ship', 'first_officer'),
+}
+
+/** 인물이 서 있는 자리(자기 방 바닥 좌표). 없으면 방 아래쪽에 자동으로 선다. */
+export const PERSON_SPOT: Record<string, [number, number]> = {
+  jeong_taeo: [12, 2],
+  yoon_seojin: [4, 5],
+  han_jaemin: [5, 3],
+  oh_minseok: [8, 1],
+  ryu_jihwan: [23, 2],
+  seo_haneul: [5, 3],
+  ma_yujin: [4, 5],
+  gong_taesik: [26, 3],
+  security_chief: [2, 0],
+  ship_doctor: [6, 0],
+  purser: [13, 0],
+  radio_officer: [7, 2],
 }
 
 export const DETECTIVE_SPRITE = cast('Roaring_Twenties', 'detective')

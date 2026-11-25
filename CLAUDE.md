@@ -13,7 +13,7 @@
 - AI 프롬프트에는 그 인물이 이미 한 말과 지금 털어놓을 수 있는 말만 넣는다. 프롬프트 재료를 바꾸면 `PromptBuilderTest`의 유출 검사를 확인한다. API 키는 환경 변수로만, 로그·응답·커밋에 남기지 않는다.
 - 사건 데이터나 규칙을 바꾸면 `SamplePlaythroughTest`(두 사건을 신뢰도 손실 없이 해결)와 `SampleScenariosTest`(오류·경고 0, 결정적 증거 단계)를 확인한다. 새 사건은 `docs/STORY_GUIDE.md`의 체크리스트를 따른다.
 - 새 검증 규칙은 `IssueCode`에 추가하고 README "검증 규칙" 표와 `CaseValidatorTest`/`MapValidatorTest`에 함께 반영한다.
-- 구매 에셋(`/assets`)은 라이선스상 커밋하지 않는다. 화면에 쓰는 파일은 `frontend/src/world/assets.ts`에 하나씩 적어 그 파일만 빌드에 들어가게 한다.
+- 구매 에셋(`/assets`)은 라이선스상 커밋하지 않는다. 화면에 쓰는 파일은 `frontend/src/world/look.ts`에서 정하고 `frontend/scripts/gen-assets.py`로 `assets.ts` 목록을 만들어 그 파일만 빌드에 들어가게 한다.
 - 프론트엔드 UI를 만들거나 크게 바꾼 뒤에는 `kill-ai-slop` 스킬로 점검하고(스캐너 + 실제 화면 확인) 결과를 보고한다.
 - 의미 있는 작업 단위(예: 모델, 검증기, 데이터, 테스트, 문서)가 끝날 때마다 `main`에 커밋한다. 커밋 메시지는 한국어. 원격이 없으므로 push하지 않는다.
 
