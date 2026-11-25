@@ -200,15 +200,18 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOTEL}/lobby/sofa_navy_up`, x: 10, y: 3 },
     ],
   },
-  // 46×4. 왼쪽 끝 계단, 배관으로 이은 기관 두 대, 배전반, 공구함과 작업대, 제어반, 오른쪽 끝 연료 보관(기름통·연료 탱크).
-  // 바닥 가운데는 비워 통로로 둔다.
+  // 46×4. 기계는 모두 위쪽 벽을 따라 둔다: 왼쪽 끝 계단, 기관 두 대와 증기 밸브, 배전반, 공구함과 작업대, 제어반,
+  // 오른쪽 끝 연료 보관(기름통·연료 탱크). 바닥은 비워 통로로 둔다.
   engine_room: {
     floor: [0, 2],
     wall: WALLS.engine_room,
     wallDecor: false,
     layout: [
       { sprite: `${C}/bridge/steel_ladder`, x: 1, y: -1, point: 'engine_stairs' },
-      { sprite: `${CUSTOM}/bridge/engine_bank`, x: 10, y: 0 },
+      // 기관 두 대와 사이 증기 밸브는 다른 기계처럼 위쪽 벽에 붙인다(바닥 가운데를 막지 않게)
+      { sprite: `${C}/bridge/ship_engine`, x: 10, y: -1 },
+      { sprite: `${C}/bridge/steam_valve`, x: 13, y: -1 },
+      { sprite: `${C}/bridge/ship_engine`, x: 14, y: -1 },
       { sprite: `${FACTORY}/heavy/fuse_box`, x: 19, y: -1, point: 'engine_fuse_panel' },
       { sprite: `${FACTORY}/heavy/electrical_cabinet`, x: 20, y: -2 },
       { sprite: `${FACTORY}/staff/lockers`, x: 24, y: -2, point: 'engine_tool_locker' },

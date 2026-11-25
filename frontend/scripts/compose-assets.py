@@ -201,17 +201,6 @@ def exam_corner():
     save(img, 'medical/exam_corner')
 
 
-def engine_bank():
-    """기관 두 대를 위쪽 배관으로 잇는다(112×48)."""
-    img = canvas(112, 48)
-    pipe = load('Cruise_Ship/props/bridge/pipe_run')  # 48×16
-    row(img, pipe, (8, 56), 0)
-    img.alpha_composite(load('Cruise_Ship/props/bridge/ship_engine'), (0, 14))
-    img.alpha_composite(load('Cruise_Ship/props/bridge/steam_valve'), (50, 16))
-    img.alpha_composite(load('Cruise_Ship/props/bridge/ship_engine'), (64, 14))
-    save(img, 'bridge/engine_bank')
-
-
 def card_terminal():
     """출입카드 기록 단말(64×32): 카드 꽂이가 달린 출입 기록기와 기록을 보는 단말 콘솔. 조사 지점 '출입카드 기록 단말'."""
     img = canvas(64, 32)
@@ -234,5 +223,4 @@ if __name__ == '__main__':
     lockers_bench()
     ward_bed()
     exam_corner()
-    engine_bank()
     card_terminal()
