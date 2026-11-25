@@ -144,29 +144,29 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOTEL}/lobby/plant_monstera`, x: 18, y: 6 },
     ],
   },
-  // 14×17. 위: 관제석(CCTV 벽·관제 책상, 보안책임자는 책상 뒤)과 사무 책상 / 가운데: 회의 탁자와 화이트보드, 휴게 소파
-  // 아래: 왼쪽 증거 보관 선반, 오른쪽 사물함.
+  // 14×17. 조사 지점 셋을 서로 다른 구역에 둔다.
+  // 왼쪽 위(로비 입구 옆): 출입카드 기록 단말 / 오른쪽 위: CCTV 벽과 관제 책상 / 오른쪽 벽 가운데: 열쇠 보관함.
+  // 가운데 회의 탁자와 화이트보드(강도진은 화이트보드 앞), 왼쪽 가운데 사무 책상과 서류 선반,
+  // 아래 왼쪽 휴게 공간, 아래 오른쪽 사물함.
   security_office: {
     floor: [8, 3],
     wall: WALLS.terminal,
     wallDecor: false,
     layout: [
-      { sprite: `${CASINO}/security/cctv_wall`, x: 1, y: -2, point: 'security_cctv_monitor', wall: { w: 4 } },
-      { sprite: `${CASINO}/security/surveillance_desk`, x: 1, y: 0, point: 'security_card_log' },
-      { sprite: `${CASINO}/security/key_cabinet`, x: 5, y: -1, point: 'security_key_box' },
-      { sprite: `${CASINO}/security/radio_chargers`, x: 6, y: 0, pass: true },
-      { sprite: `${CUSTOM}/office/work_desk`, x: 11, y: 0 },
-      { sprite: `${OFFICE}/office/filing_cabinet`, x: 13, y: -1 },
-      { sprite: `${CUSTOM}/office/meeting_table`, x: 3, y: 5 },
-      { sprite: `${OFFICE}/office/whiteboard`, x: 8, y: 5 },
-      { sprite: `${HOSP}/front/sofa_blue`, x: 12, y: 5 },
-      { sprite: `${FACTORY}/staff/coffee_machine`, x: 12, y: 8 },
-      { sprite: `${OFFICE}/office/water_cooler`, x: 13, y: 8 },
-      { sprite: `${OFFICE}/server/open_rack`, x: 0, y: 11 },
-      { sprite: `${OFFICE}/server/open_rack`, x: 0, y: 13 },
-      { sprite: `${OFFICE}/server/supplies_shelf`, x: 2, y: 11 },
-      { sprite: `${CUSTOM}/office/lockers_bench`, x: 10, y: 11 },
-      { sprite: `${CUSTOM}/office/lockers_bench`, x: 12, y: 11 },
+      { sprite: `${CUSTOM}/office/card_terminal`, x: 0, y: 0, point: 'security_card_log' },
+      { sprite: `${CASINO}/security/cctv_wall`, x: 10, y: -2, point: 'security_cctv_monitor', wall: { w: 4 } },
+      { sprite: `${CASINO}/security/surveillance_desk`, x: 11, y: 0 },
+      { sprite: `${FACTORY}/office/office_chair_back`, x: 12, y: 2, pass: true },
+      { sprite: `${CUSTOM}/office/meeting_table`, x: 4, y: 6 },
+      { sprite: `${OFFICE}/office/whiteboard`, x: 9, y: 6 },
+      { sprite: `${CASINO}/security/key_cabinet`, x: 13, y: 8, point: 'security_key_box' },
+      { sprite: `${CUSTOM}/office/work_desk`, x: 0, y: 6 },
+      { sprite: `${FACTORY}/office/binders_shelf`, x: 0, y: 10 },
+      { sprite: `${HOSP}/front/sofa_blue`, x: 1, y: 14 },
+      { sprite: `${FACTORY}/staff/coffee_machine`, x: 3, y: 13 },
+      { sprite: `${OFFICE}/office/water_cooler`, x: 4, y: 13 },
+      { sprite: `${CUSTOM}/office/lockers_bench`, x: 10, y: 12 },
+      { sprite: `${CUSTOM}/office/lockers_bench`, x: 12, y: 12 },
     ],
   },
   // 15×5. 왼쪽 약품장, 진료 책상(선의는 책상 뒤), 칸막이 진찰대, 아래쪽 대기 의자와 병상.
@@ -269,7 +269,8 @@ export const PERSON_SPOT: Record<string, [number, number]> = {
   seo_haneul: [5, 3],
   ma_yujin: [7, 6],
   gong_taesik: [26, 3],
-  security_chief: [2, 0],
+  // 회의 탁자 머리 쪽, 화이트보드 옆에서 브리핑하듯 선다(머리 위 표시가 화이트보드에 겹치지 않게)
+  security_chief: [8, 7],
   ship_doctor: [6, 0],
   purser: [13, 0],
   radio_officer: [7, 2],

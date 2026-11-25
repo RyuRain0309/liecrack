@@ -198,6 +198,14 @@ def engine_bank():
     save(img, 'bridge/engine_bank')
 
 
+def card_terminal():
+    """출입카드 기록 단말(64×32): 카드 꽂이가 달린 출입 기록기와 기록을 보는 단말 콘솔. 조사 지점 '출입카드 기록 단말'."""
+    img = canvas(64, 32)
+    img.alpha_composite(load('Factory_&_Warehouse/props/office/time_clock'), (0, 0))
+    img.alpha_composite(load('Factory_&_Warehouse/props/office/control_desk'), (16, 0))
+    save(img, 'office/card_terminal')
+
+
 if __name__ == '__main__':
     bench_with_ashtray()
     umbrella_table()
@@ -214,3 +222,4 @@ if __name__ == '__main__':
     ward_bed()
     exam_corner()
     engine_bank()
+    card_terminal()
