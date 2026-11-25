@@ -172,6 +172,8 @@ export function WorldCanvas(props: Props) {
     let saveTick = 0
     const facing = new Map<string, Dir>()
     const doorFrame = world.doors.map(() => 0)
+    /** 옆문이 열린 정도(0 닫힘 ~ 1 열림) */
+    const sideOpen = world.sideDoors.map(() => 0)
     let hover: Thing | null = null
     // 화면이 움직여도 마우스 아래 물건을 다시 찾도록 마지막 위치를 기억한다
     let mouse: MouseEvent | null = null
@@ -339,6 +341,10 @@ export function WorldCanvas(props: Props) {
           const near = Math.abs(here.x - (d.x + 0.5)) <= 2 && here.y >= d.y - 3 && here.y <= d.y + 4
           doorFrame[i] = near ? Math.min(11, doorFrame[i] + 1) : Math.max(0, doorFrame[i] - 1)
         })
+        world.sideDoors.forEach((d, i) => {
+          const near = Math.abs(here.x - d.x) <= 2 && here.y >= d.y - 1 && here.y <= d.y + 2
+          sideOpen[i] = near ? Math.min(1, sideOpen[i] + 0.15) : Math.max(0, sideOpen[i] - 0.15)
+        })
       }
     }
 
@@ -372,7 +378,9 @@ export function WorldCanvas(props: Props) {
           const k = world.kind[i]
           const dx = x * TILE
           const dy = y * TILE
-          if (k === Kind.Floor) {
+          if (world.lintels.has(i)) {
+            drawBorder(x, y, dx, dy)
+          } else if (k === Kind.Floor) {
             if (floors) {
               ctx.drawImage(floors, world.src[i] * TILE, world.srcRow[i] * TILE, TILE, TILE, dx, dy, TILE, TILE)
             } else {
@@ -427,6 +435,14 @@ export function WorldCanvas(props: Props) {
       sprites.sort((a, b) => a.foot - b.foot || Number(!!a.me) - Number(!!b.me) || a.x - b.x)
       for (const s of sprites) s.drawIt()
 
+      // 문 위 인방은 사람 위에 다시 그린다: 문을 지날 때 벽 밑으로 들어가는 것처럼 보인다
+      for (const i of world.lintels) {
+        const x = i % world.cols
+        const y = (i - x) / world.cols
+        drawBorder(x, y, x * TILE, y * TILE)
+      }
+      world.sideDoors.forEach((d, n) => drawSideDoor(d.x * TILE, d.y * TILE, sideOpen[n]))
+
       // 머리 위 표시와 이름(가장 위에)
       if (mouse) {
         const m = tileAt(mouse)
@@ -449,13 +465,30 @@ export function WorldCanvas(props: Props) {
       ctx.fillStyle = '#dfe4ec'
       const open = (xx: number, yy: number) => {
         if (xx < 0 || yy < 0 || xx >= world.cols || yy >= world.rows) return false
-        const k = world.kind[at(world, xx, yy)]
+        const j = at(world, xx, yy)
+        if (world.lintels.has(j)) return false
+        const k = world.kind[j]
         return k === Kind.Floor || k === Kind.Face || k === Kind.Doorway
       }
       if (open(x, y - 1)) ctx.fillRect(dx, dy, TILE, 2)
       if (open(x, y + 1)) ctx.fillRect(dx, dy + TILE - 2, TILE, 2)
       if (open(x - 1, y)) ctx.fillRect(dx, dy, 2, TILE)
       if (open(x + 1, y)) ctx.fillRect(dx + TILE - 2, dy, 2, TILE)
+    }
+
+    /** 위에서 본 옆문 문짝: 닫히면 통로를 가로막는 세로 판, 열리면 경첩(위쪽)을 축으로 오른쪽 방으로 90도 돈다 */
+    function drawSideDoor(gx: number, gy: number, open: number) {
+      ctx.save()
+      ctx.translate(gx + 8, gy + 1)
+      ctx.rotate((-Math.PI / 2) * open)
+      ctx.fillStyle = '#2b1d14'
+      ctx.fillRect(-2.5, 0, 5, 30)
+      ctx.fillStyle = '#8a5a34'
+      ctx.fillRect(-1.5, 1, 3, 28)
+      ctx.restore()
+      // 경첩
+      ctx.fillStyle = '#c9b48a'
+      ctx.fillRect(gx + 6, gy, 4, 2)
     }
 
     function drawThing(t: Thing, now: number) {
