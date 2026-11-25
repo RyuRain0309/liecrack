@@ -200,7 +200,8 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOTEL}/lobby/sofa_navy_up`, x: 10, y: 3 },
     ],
   },
-  // 46×4. 왼쪽 끝 계단, 배관으로 이은 기관 두 대, 배전반, 공구함과 작업대, 제어반, 터빈, 연료 탱크.
+  // 46×4. 왼쪽 끝 계단, 배관으로 이은 기관 두 대, 배전반, 공구함과 작업대, 제어반, 오른쪽 끝 연료 보관(기름통·연료 탱크).
+  // 바닥 가운데는 비워 통로로 둔다.
   engine_room: {
     floor: [0, 2],
     wall: WALLS.engine_room,
@@ -214,10 +215,9 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${C}/bridge/workbench`, x: 26, y: -1 },
       { sprite: `${C}/bridge/toolbox`, x: 29, y: 0 },
       { sprite: `${C}/bridge/control_panel`, x: 31, y: -1 },
-      { sprite: `${C}/bridge/turbine`, x: 33, y: 1 },
-      { sprite: `${C}/bridge/turbine`, x: 42, y: 1 },
+      // 오른쪽 끝 연료 보관: 기름통과 연료 탱크를 벽에 붙여 둔다(바닥은 비워 둔다)
+      { sprite: `${C}/bridge/oil_drums`, x: 42, y: -1 },
       { sprite: `${C}/bridge/fuel_tank`, x: 44, y: -1 },
-      { sprite: `${C}/bridge/oil_drums`, x: 44, y: 2 },
     ],
   },
 }
