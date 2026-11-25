@@ -101,9 +101,116 @@ def console_safe():
     save(img, 'cabin/console_safe')
 
 
+def row(img, part, xs, y):
+    for x in xs:
+        img.alpha_composite(part, (x, y))
+
+
+def bar_counter():
+    """바 카운터 세 칸과 앞쪽 스툴 세 개(48×48). 조사 지점 '바 카운터'. 바텐더는 카운터 뒤(그림 맨 윗줄)에 선다."""
+    img = canvas(48, 48)
+    for x, part in ((0, 'bar_l'), (16, 'bar_m'), (32, 'bar_r')):
+        img.alpha_composite(load(f'Modern_Hotel/props/lounge/{part}'), (x, 0))
+    row(img, load('Modern_Hotel/props/lounge/bar_stool_burgundy'), (0, 16, 32), 28)
+    save(img, 'dining/bar_counter')
+
+
+def round_table_chairs():
+    """원형 테이블 양옆에 의자(64×32)."""
+    img = canvas(64, 32)
+    img.alpha_composite(load('Modern_Restaurant/props/dining/chair_oak_right'), (5, 10))
+    img.alpha_composite(load('Modern_Restaurant/props/dining/round_table_laid'), (16, 0))
+    img.alpha_composite(load('Modern_Restaurant/props/dining/chair_oak_left'), (43, 10))
+    save(img, 'dining/round_table_chairs')
+
+
+def piano_bench():
+    """그랜드 피아노와 의자(48×64)."""
+    img = canvas(48, 64)
+    img.alpha_composite(load('Cruise_Ship/props/dining/grand_piano'), (0, 0))
+    img.alpha_composite(load('Modern_Hotel/props/lobby/piano_bench'), (16, 40))
+    save(img, 'dining/piano_bench')
+
+
+def lounge_set():
+    """로비 휴게 공간: 소파, 커피 테이블, 마주 보는 안락의자 둘(80×64)."""
+    img = canvas(80, 64)
+    img.alpha_composite(load('Cruise_Ship/props/promenade/atrium_sofa'), (16, 0))
+    img.alpha_composite(load('Modern_Hotel/props/lobby/armchair_mustard_right'), (6, 28))
+    img.alpha_composite(load('Modern_Hotel/props/lobby/coffee_table_marble'), (24, 32))
+    img.alpha_composite(load('Modern_Hotel/props/lobby/armchair_mustard_left'), (58, 28))
+    save(img, 'promenade/lounge_set')
+
+
+def meeting_table():
+    """회의 탁자 위아래로 의자(64×64)."""
+    chair = load('Office_Building/props/office/meeting_chair')
+    img = canvas(64, 64)
+    row(img, chair, (8, 24, 40), 4)
+    img.alpha_composite(load('Office_Building/props/office/conference_table'), (0, 16))
+    row(img, chair, (8, 24, 40), 46)
+    save(img, 'office/meeting_table')
+
+
+def work_desk():
+    """모니터 두 대 책상과 의자(32×48)."""
+    img = canvas(32, 48)
+    img.alpha_composite(load('Office_Building/props/office/dual_monitor_desk'), (0, 0))
+    img.alpha_composite(load('Office_Building/props/office/office_chair'), (8, 30))
+    save(img, 'office/work_desk')
+
+
+def lockers_bench():
+    """사물함 앞 긴 의자(32×64)."""
+    img = canvas(32, 64)
+    img.alpha_composite(load('Factory_&_Warehouse/props/staff/lockers'), (0, 0))
+    img.alpha_composite(load('Factory_&_Warehouse/props/staff/bench'), (0, 46))
+    save(img, 'office/lockers_bench')
+
+
+def ward_bed():
+    """병상: 커튼, 침대, 침대 옆 탁자, 링거대(80×32)."""
+    img = canvas(80, 32)
+    img.alpha_composite(load('Modern_Hospital/props/ward/curtain_blue_gathered'), (0, 0))
+    img.alpha_composite(load('Modern_Hospital/props/ward/bed_blue'), (14, 0))
+    img.alpha_composite(load('Modern_Hospital/props/ward/bedside_table'), (46, 0))
+    img.alpha_composite(load('Modern_Hospital/props/ward/iv_stand'), (60, 0))
+    save(img, 'medical/ward_bed')
+
+
+def exam_corner():
+    """칸막이와 진찰대, 의료 폐기물통(64×32)."""
+    img = canvas(64, 32)
+    img.alpha_composite(load('Modern_Hospital/props/ward/folding_screen_blue'), (0, 0))
+    img.alpha_composite(load('Modern_Hospital/props/exam/exam_table'), (28, 0))
+    img.alpha_composite(load('Modern_Hospital/props/medical/sharps_bin'), (48, 16))
+    save(img, 'medical/exam_corner')
+
+
+def engine_bank():
+    """기관 두 대를 위쪽 배관으로 잇는다(112×48)."""
+    img = canvas(112, 48)
+    pipe = load('Cruise_Ship/props/bridge/pipe_run')  # 48×16
+    row(img, pipe, (8, 56), 0)
+    img.alpha_composite(load('Cruise_Ship/props/bridge/ship_engine'), (0, 14))
+    img.alpha_composite(load('Cruise_Ship/props/bridge/steam_valve'), (50, 16))
+    img.alpha_composite(load('Cruise_Ship/props/bridge/ship_engine'), (64, 14))
+    save(img, 'bridge/engine_bank')
+
+
 if __name__ == '__main__':
     bench_with_ashtray()
     umbrella_table()
     banquet_table()
     nightstand_lamp()
     console_safe()
+    bar_counter()
+    round_table_chairs()
+    piano_bench()
+    lounge_set()
+    meeting_table()
+    work_desk()
+    lockers_bench()
+    ward_bed()
+    exam_corner()
+    engine_bank()
