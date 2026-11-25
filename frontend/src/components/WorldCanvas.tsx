@@ -125,9 +125,9 @@ export function WorldCanvas(props: Props) {
     const canvas = canvasRef.current!
     const ctx = canvas.getContext('2d')!
     const world = props.world
-    /** 위아래 문의 통로(문 정면 2줄 + 양쪽 문턱 2줄)에 있는 칸이면 그 문 */
+    /** 위아래 문의 통로(벽 윗면 1줄 + 문 정면 2줄)에 있는 칸이면 그 문 */
     function doorAt(tx: number, ty: number) {
-      return world.doors.find((d) => tx >= d.x && tx <= d.x + 1 && ty >= d.y - 2 && ty <= d.y + 1)
+      return world.doors.find((d) => tx >= d.x && tx <= d.x + 1 && ty >= d.y - 1 && ty <= d.y + 1)
     }
 
     /** 발 상자가 벽·가구·사람에 걸리는지. 문을 지날 때는 문틀 안쪽으로만 지나간다. */

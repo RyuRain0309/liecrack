@@ -136,10 +136,21 @@ export function buildWorld(plan: PlanView, people: Person[]): World {
     }
     w.rooms.push(box)
     for (let y = box.y0; y < box.y1; y++) {
+      for (let x = box.x0; x < box.x1; x++) w.room[at(w, x, y)] = r.roomId
+    }
+  }
+
+  // 맞닿은 방은 벽 하나를 같이 쓴다: 오른쪽·아래쪽에 다른 방이 붙어 있으면 그쪽 방의 왼쪽·위쪽 벽이 경계가 된다.
+  // 그래서 위아래 방 사이 벽은 윗면 1칸 + 정면 2칸, 좌우 방 사이 벽은 1칸이다.
+  const otherRoomAt = (box: RoomBox, x: number, y: number) =>
+    inside(w, x, y) && w.room[at(w, x, y)] !== null && w.room[at(w, x, y)] !== box.id
+  for (const box of w.rooms) {
+    for (let y = box.y0; y < box.y1; y++) {
       for (let x = box.x0; x < box.x1; x++) {
         const i = at(w, x, y)
-        w.room[i] = r.roomId
-        const edge = x === box.x0 || x === box.x1 - 1 || y === box.y0 || y === box.y1 - 1
+        const right = x === box.x1 - 1 && !otherRoomAt(box, x + 1, y)
+        const bottom = y === box.y1 - 1 && !otherRoomAt(box, x, y + 1)
+        const edge = x === box.x0 || y === box.y0 || right || bottom
         if (edge) {
           w.kind[i] = Kind.Border
         } else if (y <= box.y0 + 2) {
@@ -202,9 +213,9 @@ function carveDoors(w: World, plan: PlanView, reserved: Set<number>) {
         if (hi - lo < 2) continue
         const y = Math.floor((lo + hi) / 2) - 1
         for (const yy of [y, y + 1]) {
-          setFloor(w, at(w, left.x1 - 1, yy), left, left.x1 - 1, yy)
+          // 경계 벽은 오른쪽 방의 왼쪽 벽 한 줄
           setFloor(w, at(w, right.x0, yy), right, right.x0, yy)
-          reserved.add(at(w, left.x1 - 2, yy))
+          reserved.add(at(w, left.x1 - 1, yy))
           reserved.add(at(w, right.x0 + 1, yy))
         }
       } else if (a.y1 === b.y0 || b.y1 === a.y0) {
@@ -214,11 +225,11 @@ function carveDoors(w: World, plan: PlanView, reserved: Set<number>) {
         if (hi - lo < 2) continue
         const x = Math.floor((lo + hi) / 2) - 1
         for (const xx of [x, x + 1]) {
-          setFloor(w, at(w, xx, top.y1 - 1), top, xx, top.y1 - 1)
+          // 경계 벽은 아래쪽 방의 윗면 1칸 + 정면 2칸
           setFloor(w, at(w, xx, bottom.y0), bottom, xx, bottom.y0)
           for (const yy of [bottom.y0 + 1, bottom.y0 + 2]) w.kind[at(w, xx, yy)] = Kind.Doorway
           // 문 앞뒤는 비워 둔다
-          for (const yy of [top.y1 - 3, top.y1 - 2, bottom.y0 + 3, bottom.y0 + 4]) {
+          for (const yy of [top.y1 - 2, top.y1 - 1, bottom.y0 + 3, bottom.y0 + 4]) {
             for (const xxx of [xx - 1, xx, xx + 1]) reserved.add(at(w, xxx, yy))
           }
         }
