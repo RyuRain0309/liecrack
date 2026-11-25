@@ -149,137 +149,121 @@ ol {
   font-variant-numeric: tabular-nums;
 }
 
-/* --- 두 칸 배치 --- */
+/* --- 조사 화면: 도트 맵 --- */
 
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 48px;
+.page.wide {
+  max-width: 1200px;
+  padding-top: 16px;
 }
 
-.side {
-  border-left: 1px solid var(--line);
-  padding-left: 32px;
-}
-
-/* 오른쪽 패널이 길어져도 평면도는 화면에 남긴다 */
-.columns > .plan-column {
-  position: sticky;
-  top: 16px;
-  align-self: start;
-}
-
-.side > section:first-child h2,
-.side > h2:first-child {
-  margin-top: 0;
-}
-
-@media (max-width: 760px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-  }
-
-  .columns > .plan-column {
-    position: static;
-  }
-
-  .side {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    padding-left: 0;
-    padding-top: 16px;
-  }
-}
-
-/* --- 평면도 --- */
-
-.plan-scroll {
-  overflow-x: auto;
-}
-
-.plan {
-  display: grid;
-  gap: 4px;
-  min-width: 640px;
-}
-
-.room {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 6px 8px 8px;
-  min-width: 0;
-}
-
-.room.here {
-  border-color: var(--accent);
-}
-
-.room-name {
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  text-align: left;
-}
-
-.room-name:hover:not(:disabled) {
-  color: var(--accent);
-}
-
-.here-mark {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.spots {
+.turnbar-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 10px;
-  margin-top: 4px;
+  gap: 8px;
 }
 
-.spot {
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  background: none;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  padding: 1px 0;
-  cursor: pointer;
-  text-align: left;
-  transition: border-color 150ms ease;
+/* 맵 위에 대사창·수첩을 겹쳐 띄운다 */
+.stage {
+  position: relative;
 }
 
-.spot:hover:not(:disabled) {
-  border-bottom-color: var(--muted);
+canvas.world {
+  display: block;
+  width: 100%;
+  height: min(68vh, 640px);
+  min-height: 320px;
+  background: #0d1420;
+  border-radius: var(--radius);
+  image-rendering: pixelated;
+  outline: none;
 }
 
-.spot[aria-pressed='true'] {
-  border-bottom-color: var(--accent);
+canvas.world:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
-.spot.visited {
-  color: var(--muted);
+.stage-loading {
+  height: min(68vh, 640px);
+  display: grid;
+  place-items: center;
+  margin: 0;
 }
 
-.plan-help {
-  margin-top: 12px;
+.dialog-wrap {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
 }
 
-.recent > li {
-  padding: 4px 0;
+.dialog,
+.overlay {
+  background: var(--bg);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  max-height: calc(min(68vh, 640px) - 16px);
+  overflow-y: auto;
 }
 
-.recent > li + li {
-  border-top: 1px solid var(--line);
+.overlay {
+  position: absolute;
+  inset: 8px;
+}
+
+.dialog-head,
+.overlay-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.dialog-head h2,
+.overlay-head h2 {
+  font-size: 20px;
+}
+
+.dialog-head p {
+  margin: 0;
+}
+
+.dialog-close,
+.overlay-head .btn {
+  margin-left: auto;
+}
+
+/* 스프라이트(16×32)의 머리 부분을 4배로 */
+.face {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  background-color: var(--line);
+  background-repeat: no-repeat;
+  background-size: 256px 128px;
+  background-position: 0 -40px;
+  border-radius: var(--radius);
+  image-rendering: pixelated;
+}
+
+.dialog-text {
+  margin: 0 0 8px;
+}
+
+.dialog-talk {
+  max-height: 168px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+
+.dialog-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.controls-help {
+  margin-top: 8px;
 }
 
 /* --- 목록 --- */

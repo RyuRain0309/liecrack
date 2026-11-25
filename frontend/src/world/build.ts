@@ -1,0 +1,407 @@
+import type { Person, PlanView } from '../types'
+import { image } from './assets'
+import {
+  DEFAULT_PERSON_SPRITE,
+  DEFAULT_ROOM,
+  POINT_SPRITE,
+  PERSON_SPRITE,
+  ROOM_LOOK,
+  type RoomLook,
+  type WallSheet,
+} from './look'
+
+export const TILE = 16
+/** 평면도 격자 한 칸 = 6×6 타일 */
+export const CELL = 6
+
+export const Kind = {
+  Void: 0,
+  Floor: 1,
+  /** 방 둘레의 벽(위에서 내려다본 벽 두께) */
+  Border: 2,
+  /** 위쪽 벽의 정면(2타일 높이) */
+  Face: 3,
+  /** 위쪽 벽에 난 문. 지나갈 수 있다. */
+  Doorway: 4,
+} as const
+
+export interface RoomBox {
+  id: string
+  x0: number
+  y0: number
+  /** 끝(포함하지 않음) */
+  x1: number
+  y1: number
+  look: RoomLook
+}
+
+/** 맵 위의 물건이나 사람. 좌표와 크기는 타일 단위. */
+export interface Thing {
+  id: string
+  kind: 'point' | 'person' | 'decor'
+  /** 소품은 에셋 키, 사람은 스프라이트 폴더 */
+  sprite: string
+  room: string
+  /** 그림의 왼쪽 위와 크기 */
+  x: number
+  y: number
+  w: number
+  h: number
+  /** 밟을 수 없는 바닥 부분 */
+  fx: number
+  fy: number
+  fw: number
+  fh: number
+}
+
+export interface Door {
+  x: number
+  y: number
+  wall: WallSheet
+}
+
+export interface World {
+  cols: number
+  rows: number
+  kind: Uint8Array
+  /** 타일이 속한 방(벽 포함) */
+  room: (string | null)[]
+  /** 바닥 시트 [열, 행] 또는 벽 시트 열 */
+  src: Int16Array
+  srcRow: Int16Array
+  rooms: RoomBox[]
+  things: Thing[]
+  doors: Door[]
+  /** 물건이 차지한 타일 → 물건 */
+  occupied: Map<number, Thing>
+}
+
+export const at = (w: World, x: number, y: number) => y * w.cols + x
+export const inside = (w: World, x: number, y: number) => x >= 0 && y >= 0 && x < w.cols && y < w.rows
+
+/** 사람이 서 있을 수 있는 칸인지(다른 사람·물건 제외 전) */
+export function walkable(w: World, x: number, y: number): boolean {
+  if (!inside(w, x, y)) return false
+  const k = w.kind[at(w, x, y)]
+  return k === Kind.Floor || k === Kind.Doorway
+}
+
+export function free(w: World, x: number, y: number): boolean {
+  return walkable(w, x, y) && !w.occupied.has(at(w, x, y))
+}
+
+function sizeOf(key: string): { w: number; h: number } {
+  const img = image(key)
+  if (!img) return { w: 1, h: 1 }
+  return { w: Math.max(1, Math.round(img.naturalWidth / TILE)), h: Math.max(1, Math.round(img.naturalHeight / TILE)) }
+}
+
+/** 평면도(방의 격자 위치·문)와 인물 배치로 타일 맵을 만든다. 같은 입력이면 늘 같은 맵이다. */
+export function buildWorld(plan: PlanView, people: Person[]): World {
+  const cols = plan.cols * CELL
+  const rows = plan.rows * CELL
+  const w: World = {
+    cols,
+    rows,
+    kind: new Uint8Array(cols * rows),
+    room: new Array(cols * rows).fill(null),
+    src: new Int16Array(cols * rows).fill(-1),
+    srcRow: new Int16Array(cols * rows).fill(-1),
+    rooms: [],
+    things: [],
+    doors: [],
+    occupied: new Map(),
+  }
+
+  for (const r of plan.rooms) {
+    const box: RoomBox = {
+      id: r.roomId,
+      x0: r.x * CELL,
+      y0: r.y * CELL,
+      x1: (r.x + r.w) * CELL,
+      y1: (r.y + r.h) * CELL,
+      look: ROOM_LOOK[r.roomId] ?? DEFAULT_ROOM,
+    }
+    w.rooms.push(box)
+    for (let y = box.y0; y < box.y1; y++) {
+      for (let x = box.x0; x < box.x1; x++) {
+        const i = at(w, x, y)
+        w.room[i] = r.roomId
+        const edge = x === box.x0 || x === box.x1 - 1 || y === box.y0 || y === box.y1 - 1
+        if (edge) {
+          w.kind[i] = Kind.Border
+        } else if (y <= box.y0 + 2) {
+          w.kind[i] = Kind.Face
+          w.src[i] = faceColumn(box.look.wall, x - box.x0 - 1)
+          w.srcRow[i] = y - box.y0 - 1
+        } else {
+          setFloor(w, i, box, x, y)
+        }
+      }
+    }
+  }
+
+  const reserved = new Set<number>()
+  carveDoors(w, plan, reserved)
+
+  for (const r of plan.rooms) {
+    const box = w.rooms.find((b) => b.id === r.roomId)!
+    placeAlongTopWall(w, box, r.points.map((p) => p.pointId), reserved)
+    placePeople(
+      w,
+      box,
+      r.people.map((id) => people.find((p) => p.npcId === id)).filter((p): p is Person => !!p),
+      reserved,
+    )
+  }
+  return w
+}
+
+function setFloor(w: World, i: number, box: RoomBox, x: number, y: number) {
+  w.kind[i] = Kind.Floor
+  // 대부분 첫 무늬, 가끔 변형(같은 좌표면 같은 무늬)
+  const h = ((x * 73856093) ^ (y * 19349663)) >>> 0
+  const variant = h % 7 === 0 ? 1 + (h % 3) : 0
+  w.src[i] = box.look.floor[0] + variant
+  w.srcRow[i] = box.look.floor[1]
+}
+
+function faceColumn(sheet: WallSheet, i: number): number {
+  if (i % 12 === 6) return sheet.picture
+  if (i % 12 === 9) return sheet.buoy
+  return sheet.plain[i % sheet.plain.length]
+}
+
+function carveDoors(w: World, plan: PlanView, reserved: Set<number>) {
+  const box = (id: string) => w.rooms.find((b) => b.id === id)
+  for (const r of plan.rooms) {
+    for (const otherId of r.adjacent) {
+      if (otherId < r.roomId) continue
+      const a = box(r.roomId)
+      const b = box(otherId)
+      if (!a || !b) continue
+      if (a.x1 === b.x0 || b.x1 === a.x0) {
+        const [left, right] = a.x1 === b.x0 ? [a, b] : [b, a]
+        // 두 방 모두 바닥인 줄 가운데에 2칸
+        const lo = Math.max(left.y0, right.y0) + 3
+        const hi = Math.min(left.y1, right.y1) - 1
+        if (hi - lo < 2) continue
+        const y = Math.floor((lo + hi) / 2) - 1
+        for (const yy of [y, y + 1]) {
+          setFloor(w, at(w, left.x1 - 1, yy), left, left.x1 - 1, yy)
+          setFloor(w, at(w, right.x0, yy), right, right.x0, yy)
+          reserved.add(at(w, left.x1 - 2, yy))
+          reserved.add(at(w, right.x0 + 1, yy))
+        }
+      } else if (a.y1 === b.y0 || b.y1 === a.y0) {
+        const [top, bottom] = a.y1 === b.y0 ? [a, b] : [b, a]
+        const lo = Math.max(top.x0, bottom.x0) + 2
+        const hi = Math.min(top.x1, bottom.x1) - 2
+        if (hi - lo < 2) continue
+        const x = Math.floor((lo + hi) / 2) - 1
+        for (const xx of [x, x + 1]) {
+          setFloor(w, at(w, xx, top.y1 - 1), top, xx, top.y1 - 1)
+          setFloor(w, at(w, xx, bottom.y0), bottom, xx, bottom.y0)
+          for (const yy of [bottom.y0 + 1, bottom.y0 + 2]) w.kind[at(w, xx, yy)] = Kind.Doorway
+          // 문 앞뒤는 비워 둔다
+          for (const yy of [top.y1 - 3, top.y1 - 2, bottom.y0 + 3, bottom.y0 + 4]) {
+            for (const xxx of [xx - 1, xx, xx + 1]) reserved.add(at(w, xxx, yy))
+          }
+        }
+        w.doors.push({ x, y: bottom.y0 + 1, wall: bottom.look.wall })
+      }
+    }
+  }
+}
+
+function addThing(w: World, t: Thing) {
+  w.things.push(t)
+  for (let y = t.fy; y < t.fy + t.fh; y++) {
+    for (let x = t.fx; x < t.fx + t.fw; x++) w.occupied.set(at(w, x, y), t)
+  }
+}
+
+function fits(w: World, x: number, y: number, fw: number, fh: number, reserved: Set<number>): boolean {
+  for (let yy = y; yy < y + fh; yy++) {
+    for (let xx = x; xx < x + fw; xx++) {
+      const i = at(w, xx, yy)
+      if (!inside(w, xx, yy) || w.kind[i] !== Kind.Floor || w.occupied.has(i) || reserved.has(i)) return false
+    }
+  }
+  return true
+}
+
+/** 조사 지점은 위쪽 벽을 따라 고르게, 장식은 남는 자리에. 자리가 없으면 한 줄씩 내려간다. */
+function placeAlongTopWall(w: World, box: RoomBox, pointIds: string[], reserved: Set<number>) {
+  const floorTop = box.y0 + 3
+  const items = [
+    ...pointIds.map((id) => ({ id, kind: 'point' as const, sprite: POINT_SPRITE[id] ?? '' })),
+    ...box.look.decor.map((sprite, n) => ({ id: `${box.id}_decor_${n}`, kind: 'decor' as const, sprite })),
+  ]
+  const left = box.x0 + 2
+  const right = box.x1 - 2
+  const span = right - left
+  const sizes = items.map((it) => sizeOf(it.sprite))
+  // 지점끼리는 고르게 벌리고, 장식은 그 사이에 끼운다
+  const order = interleave(items.map((it, n) => ({ ...it, size: sizes[n] })))
+  const total = order.reduce((s, it) => s + it.size.w, 0)
+  const gap = Math.max(1, Math.floor((span - total) / (order.length + 1)))
+  let x = left + gap
+  for (const it of order) {
+    const { w: tw, h: th } = it.size
+    const imgTop = th >= 2 ? floorTop - 1 : floorTop
+    const fy = Math.max(imgTop, floorTop)
+    const fh = imgTop + th - fy
+    let placed = false
+    for (let row = 0; row < 6 && !placed; row++) {
+      for (let dx = 0; dx < span && !placed; dx++) {
+        const xx = left + ((x - left + dx) % Math.max(1, span - tw + 1))
+        if (fits(w, xx, fy + row, tw, fh, reserved)) {
+          addThing(w, {
+            id: it.id,
+            kind: it.kind,
+            sprite: it.sprite,
+            room: box.id,
+            x: xx,
+            y: imgTop + row,
+            w: tw,
+            h: th,
+            fx: xx,
+            fy: fy + row,
+            fw: tw,
+            fh,
+          })
+          // 바로 앞 칸은 비워서 다가갈 수 있게 한다
+          for (let xxx = xx; xxx < xx + tw; xxx++) reserved.add(at(w, xxx, fy + row + fh))
+          placed = true
+          x = xx + tw + gap
+        }
+      }
+    }
+    if (!placed && it.kind === 'point') console.warn('조사 지점을 놓을 자리가 없다:', it.id)
+  }
+}
+
+function interleave<T extends { kind: string }>(items: T[]): T[] {
+  const points = items.filter((i) => i.kind === 'point')
+  const decor = items.filter((i) => i.kind !== 'point')
+  const out: T[] = []
+  const n = Math.max(points.length, decor.length)
+  for (let i = 0; i < n; i++) {
+    if (decor[i]) out.push(decor[i])
+    if (points[i]) out.push(points[i])
+  }
+  return out
+}
+
+/** 사람은 방 아래쪽 줄에 고르게 선다. */
+function placePeople(w: World, box: RoomBox, people: Person[], reserved: Set<number>) {
+  const row = box.y1 - 4
+  const left = box.x0 + 2
+  const span = box.x1 - 2 - left
+  people.forEach((p, n) => {
+    const want = left + Math.round(((n + 1) * span) / (people.length + 1))
+    for (let d = 0; d < span; d++) {
+      for (const x of [want + d, want - d]) {
+        for (const y of [row, row - 1, row + 1]) {
+          if (x >= left && x < left + span && fits(w, x, y, 1, 1, reserved)) {
+            addThing(w, {
+              id: p.npcId,
+              kind: 'person',
+              sprite: PERSON_SPRITE[p.npcId] ?? DEFAULT_PERSON_SPRITE,
+              room: box.id,
+              x,
+              y: y - 1,
+              w: 1,
+              h: 2,
+              fx: x,
+              fy: y,
+              fw: 1,
+              fh: 1,
+            })
+            return
+          }
+        }
+      }
+    }
+  })
+}
+
+/** 방 가운데에서 가장 가까운 빈 칸 */
+export function spawnIn(w: World, roomId: string): { x: number; y: number } {
+  const box = w.rooms.find((b) => b.id === roomId) ?? w.rooms[0]
+  const cx = Math.floor((box.x0 + box.x1) / 2)
+  const cy = Math.floor((box.y0 + 3 + box.y1) / 2)
+  for (let d = 0; d < Math.max(w.cols, w.rows); d++) {
+    for (let y = cy - d; y <= cy + d; y++) {
+      for (let x = cx - d; x <= cx + d; x++) {
+        if (w.room[at(w, x, y)] === box.id && free(w, x, y)) return { x, y }
+      }
+    }
+  }
+  return { x: cx, y: cy }
+}
+
+/** 이 칸에 서 있으면 어느 방인지(벽·문턱은 null) */
+export function roomAt(w: World, x: number, y: number): string | null {
+  if (!inside(w, x, y)) return null
+  return w.kind[at(w, x, y)] === Kind.Floor ? w.room[at(w, x, y)] : null
+}
+
+/** 화면 좌표의 칸을 덮는 물건(그림 영역 기준, 앞쪽 물건 우선) */
+export function thingAt(w: World, x: number, y: number): Thing | null {
+  let best: Thing | null = null
+  for (const t of w.things) {
+    if (t.kind === 'decor') continue
+    if (x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h) {
+      if (!best || t.fy + t.fh > best.fy + best.fh) best = t
+    }
+  }
+  return best
+}
+
+/** BFS로 목표 칸들 중 가장 가까운 곳까지의 경로(시작 칸 제외). 못 가면 null. */
+export function findPath(w: World, from: { x: number; y: number }, goals: Set<number>): { x: number; y: number }[] | null {
+  const start = at(w, from.x, from.y)
+  if (goals.has(start)) return []
+  const prev = new Int32Array(w.cols * w.rows).fill(-2)
+  prev[start] = -1
+  const queue = [start]
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q]
+    const x = i % w.cols
+    const y = (i - x) / w.cols
+    for (const [dx, dy] of [
+      [0, 1],
+      [0, -1],
+      [1, 0],
+      [-1, 0],
+    ]) {
+      const nx = x + dx
+      const ny = y + dy
+      if (!free(w, nx, ny)) continue
+      const n = at(w, nx, ny)
+      if (prev[n] !== -2) continue
+      prev[n] = i
+      if (goals.has(n)) {
+        const path: { x: number; y: number }[] = []
+        for (let c = n; c !== start; c = prev[c]) path.push({ x: c % w.cols, y: Math.floor(c / w.cols) })
+        return path.reverse()
+      }
+      queue.push(n)
+    }
+  }
+  return null
+}
+
+/** 물건 바로 옆의 설 수 있는 칸들 */
+export function approachTiles(w: World, t: Thing): Set<number> {
+  const out = new Set<number>()
+  for (let y = t.fy - 1; y <= t.fy + t.fh; y++) {
+    for (let x = t.fx - 1; x <= t.fx + t.fw; x++) {
+      const side = (x === t.fx - 1 || x === t.fx + t.fw) !== (y === t.fy - 1 || y === t.fy + t.fh)
+      if (side && free(w, x, y)) out.add(at(w, x, y))
+    }
+  }
+  return out
+}

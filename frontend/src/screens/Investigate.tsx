@@ -1,7 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Notebook } from '../components/Notebook'
-import { PersonPanel } from '../components/PersonPanel'
-import type { GameView, PlanPoint, PlanRoom, Progress, Topic } from '../types'
+import { PersonDialog } from '../components/PersonDialog'
+import { WorldCanvas, type Marker, type Target } from '../components/WorldCanvas'
+import type { GameView, PlanPoint, Topic } from '../types'
+import { ASSET_URL, preload } from '../world/assets'
+import { buildWorld, type World } from '../world/build'
+import { DEFAULT_PERSON_SPRITE, PERSON_SPRITE } from '../world/look'
 
 interface Props {
   view: GameView
@@ -17,111 +21,123 @@ interface Props {
   onAccuse: () => void
 }
 
-type Selection = { kind: 'point'; id: string } | { kind: 'person'; id: string }
+/** 지금 열린 창. 조사 지점은 조사를 시작한 시점의 기록 길이를 기억해 그 뒤의 결과만 보여 준다. */
+type Dialog = { kind: 'point'; id: string; from: number } | { kind: 'person'; id: string } | { kind: 'notebook' } | { kind: 'log' }
 
-const POINT_PROGRESS: Record<Progress, string> = {
-  NOT_YET: '아직 조사하지 않았다.',
-  DONE: '조사했다. 지금은 더 볼 것이 없다.',
-  NEW_LEAD: '새 단서 덕분에 다시 볼 것이 생겼다.',
-}
-
-/** 조사 화면: 평면도에서 지점이나 인물을 고르고, 오른쪽 패널에서 조사·질문·지적·감정을 한다. */
+/** 조사 화면: 배를 걸어 다니며 조사 지점을 살피고 사람들과 이야기한다. */
 export function Investigate(props: Props) {
-  const { view, busy, onMove, onInvestigate, onAccuse } = props
+  const { view, busy, onAccuse } = props
   const plan = view.plan!
-  const [selected, setSelected] = useState<Selection | null>(null)
+  const [world, setWorld] = useState<World | null>(null)
+  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const viewRef = useRef(view)
+  useEffect(() => {
+    viewRef.current = view
+  })
+
+  // 소품 크기로 자리를 잡으므로 그림을 다 불러온 뒤 맵을 만든다.
+  // 방의 배치와 인물은 판 내내 그대로이므로 판마다 한 번만 만든다.
+  const gameId = view.gameId
+  useEffect(() => {
+    let alive = true
+    preload(Object.keys(ASSET_URL)).then(() => {
+      if (alive) setWorld(buildWorld(viewRef.current.plan!, viewRef.current.people))
+    })
+    return () => {
+      alive = false
+    }
+  }, [gameId])
+
+  const markers = useMemo(() => {
+    const m: Record<string, Marker> = {}
+    for (const r of plan.rooms) {
+      for (const p of r.points) {
+        if (p.progress === 'NOT_YET') m[p.pointId] = '?'
+        if (p.progress === 'NEW_LEAD') m[p.pointId] = '!'
+      }
+    }
+    for (const p of view.people) {
+      if (p.topics.some((t) => t.progress === 'NEW_LEAD')) m[p.npcId] = '!'
+      else if (p.lines.length === 0) m[p.npcId] = '?'
+    }
+    return m
+  }, [plan, view.people])
+
+  const names = useMemo(() => {
+    const n: Record<string, string> = {}
+    for (const r of plan.rooms) for (const p of r.points) n[p.pointId] = p.name
+    for (const p of view.people) n[p.npcId] = p.name
+    return n
+  }, [plan, view.people])
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setDialog(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  function interact(t: Target) {
+    if (t.kind === 'point') {
+      setDialog({ kind: 'point', id: t.id, from: viewRef.current.log.length })
+      props.onInvestigate(t.id)
+    } else {
+      setDialog({ kind: 'person', id: t.id })
+    }
+  }
+
+  function enterRoom(roomId: string) {
+    if (roomId !== viewRef.current.plan?.currentRoomId) props.onMove(roomId)
+  }
 
   const here = plan.rooms.find((r) => r.roomId === plan.currentRoomId)!
-  const recent = view.log.slice(-3).reverse()
-  const earlier = view.log.slice(0, -3)
-  const point = selected?.kind === 'point' ? findPoint(plan.rooms, selected.id) : null
-  const person = selected?.kind === 'person' ? view.people.find((p) => p.npcId === selected.id) : null
-  const personName = (id: string) => view.people.find((p) => p.npcId === id)
+  const person = dialog?.kind === 'person' ? view.people.find((p) => p.npcId === dialog.id) : null
+  const point = dialog?.kind === 'point' ? findPoint(plan.rooms.flatMap((r) => r.points), dialog.id) : null
 
   return (
-    <main className="page">
+    <main className="page wide">
       <header className="turnbar">
         <p>
           <span className="muted">지금 위치 · </span>
           <strong>{here.name}</strong>
         </p>
-        <button className="btn" disabled={busy} onClick={onAccuse}>
-          범인 지목하러 가기
-        </button>
+        <div className="turnbar-actions">
+          <button className="btn" onClick={() => setDialog(dialog?.kind === 'notebook' ? null : { kind: 'notebook' })}>
+            수첩 {view.notebook.length}
+          </button>
+          <button className="btn" onClick={() => setDialog(dialog?.kind === 'log' ? null : { kind: 'log' })}>
+            기록
+          </button>
+          <button className="btn" disabled={busy} onClick={onAccuse}>
+            범인 지목하러 가기
+          </button>
+        </div>
       </header>
 
-      <div className="columns">
-        <section className="plan-column" aria-label="배 평면도">
-          <div className="plan-scroll">
-            <div
-              className="plan"
-              style={{
-                gridTemplateColumns: `repeat(${plan.cols}, minmax(0, 1fr))`,
-                gridTemplateRows: `repeat(${plan.rows}, minmax(44px, auto))`,
-              }}
-            >
-              {plan.rooms.map((room) => {
-                const isHere = room.roomId === plan.currentRoomId
-                return (
-                  <div
-                    key={room.roomId}
-                    className={`room${isHere ? ' here' : ''}`}
-                    style={{ gridColumn: `${room.x + 1} / span ${room.w}`, gridRow: `${room.y + 1} / span ${room.h}` }}
-                  >
-                    <button
-                      className="room-name"
-                      disabled={busy || isHere}
-                      onClick={() => onMove(room.roomId)}
-                    >
-                      {room.name}
-                      {isHere && <span className="here-mark">{view.caseInfo.detectiveName} 여기</span>}
-                    </button>
-                    <ul className="spots">
-                      {room.points.map((p) => (
-                        <li key={p.pointId}>
-                          <button
-                            className={`spot ${progressClass(p.progress)}`}
-                            aria-pressed={selected?.kind === 'point' && selected.id === p.pointId}
-                            onClick={() => setSelected({ kind: 'point', id: p.pointId })}
-                          >
-                            {p.name}
-                          </button>
-                        </li>
-                      ))}
-                      {room.people.map((id) => {
-                        const p = personName(id)!
-                        const newTopic = p.topics.some((t) => t.progress === 'NEW_LEAD')
-                        return (
-                          <li key={id}>
-                            <button
-                              className={`spot person${newTopic ? ' status-new' : ''}`}
-                              aria-pressed={selected?.kind === 'person' && selected.id === id}
-                              onClick={() => setSelected({ kind: 'person', id })}
-                            >
-                              <span className="muted">{p.suspect ? (p.cleared ? '혐의 풀림' : '용의자') : p.title}</span>{' '}
-                              {p.name}
-                            </button>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-          <p className="muted small plan-help">
-            지점이나 사람을 누르면 자세한 내용과 할 수 있는 일이 나온다. 조사하거나 말을 걸면 그곳까지 걸어간다. 방 이름을
-            누르면 그 방으로 간다. 이동, 조사, 질문에는 제한이 없다. 흐린 글씨는 이미 조사한 곳, 굵은 파란 글씨는 새로 볼
-            것이 생긴 곳이다.
-          </p>
-        </section>
+      <div className="stage">
+        {world ? (
+          <WorldCanvas
+            world={world}
+            startRoomId={plan.currentRoomId}
+            storageKey={`honest-investigator.pos.${view.gameId}`}
+            markers={markers}
+            names={names}
+            paused={dialog !== null}
+            onInteract={interact}
+            onEnterRoom={enterRoom}
+            onNotebookKey={() => setDialog((d) => (d?.kind === 'notebook' ? null : { kind: 'notebook' }))}
+          />
+        ) : (
+          <p className="stage-loading muted">배 안을 그리는 중…</p>
+        )}
 
-        <aside className="side">
-          {person ? (
-            <PersonPanel
+        {person && (
+          <div className="dialog-wrap">
+            <PersonDialog
               key={person.npcId}
               person={person}
+              sprite={PERSON_SPRITE[person.npcId] ?? DEFAULT_PERSON_SPRITE}
               notes={view.notebook}
               aiEnabled={view.aiEnabled}
               busy={busy}
@@ -131,73 +147,94 @@ export function Investigate(props: Props) {
               onContradict={props.onContradict}
               onAnalyze={(clueId) => props.onAnalyze(person.npcId, clueId)}
               onAdvise={() => props.onAdvise(person.npcId)}
+              onClose={() => setDialog(null)}
             />
-          ) : (
-            <>
-              {point ? (
-                <section>
-                  <h2>{point.name}</h2>
-                  <p>{point.description}</p>
-                  <p className="muted small">{POINT_PROGRESS[point.progress]}</p>
-                  <button className="btn primary" disabled={busy} onClick={() => onInvestigate(point.pointId)}>
-                    조사하기
-                  </button>
-                </section>
-              ) : (
-                <section>
-                  <h2>{here.name}</h2>
-                  <p>{here.description}</p>
-                  <p className="muted small">평면도에서 조사할 곳이나 이야기할 사람을 고른다.</p>
-                </section>
-              )}
-              {recent.length > 0 && (
-                <section>
-                  <h2>방금</h2>
-                  <ol className="recent">
-                    {recent.map((l, i) => (
-                      <li key={view.log.length - i} className={`log-text${i > 0 ? ' muted' : ''}`}>
-                        {l.text}
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-              )}
-            </>
-          )}
-        </aside>
+          </div>
+        )}
+
+        {point && dialog?.kind === 'point' && (
+          <div className="dialog-wrap">
+            <PointDialog
+              point={point}
+              lines={view.log.slice(dialog.from).filter((l) => !l.text.endsWith('이동했다.'))}
+              titleOf={(id) => view.notebook.find((n) => n.clueId === id)?.title ?? id}
+              busy={busy}
+              onClose={() => setDialog(null)}
+            />
+          </div>
+        )}
+
+        {dialog?.kind === 'notebook' && (
+          <section className="overlay" aria-label="수첩">
+            <div className="overlay-head">
+              <h2>수첩 {view.notebook.length}</h2>
+              <button className="btn" onClick={() => setDialog(null)}>
+                닫기
+              </button>
+            </div>
+            <Notebook notes={view.notebook} />
+          </section>
+        )}
+
+        {dialog?.kind === 'log' && (
+          <section className="overlay" aria-label="기록">
+            <div className="overlay-head">
+              <h2>기록</h2>
+              <button className="btn" onClick={() => setDialog(null)}>
+                닫기
+              </button>
+            </div>
+            <ol className="log">
+              {view.log.map((l, i) => (
+                <li key={i} className="log-text">
+                  {l.text}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
       </div>
 
-      <section>
-        <h2>수첩 {view.notebook.length}</h2>
-        <Notebook notes={view.notebook} />
-      </section>
-
-      {earlier.length > 0 && (
-        <details>
-          <summary>지난 기록 {earlier.length}줄</summary>
-          <ol className="log">
-            {earlier.map((l, i) => (
-              <li key={i} className="log-text">
-                {l.text}
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
+      <p className="muted small controls-help">
+        방향키·WASD로 걷고, Space나 Enter로 바라보는 사람·물건을 조사한다. 클릭하면 그곳까지 걸어간다. Tab은 수첩, Esc는
+        창 닫기. 머리 위 <strong>?</strong>는 아직 안 본 곳·안 만난 사람, <strong>!</strong>는 새로 볼 것이 생긴 곳이다.
+      </p>
     </main>
   )
 }
 
-function progressClass(progress: Progress): string {
-  if (progress === 'NEW_LEAD') return 'status-new'
-  if (progress === 'DONE') return 'visited'
-  return ''
+interface PointDialogProps {
+  point: PlanPoint
+  lines: { text: string; clueIds: string[] }[]
+  titleOf: (clueId: string) => string
+  busy: boolean
+  onClose: () => void
 }
 
-function findPoint(rooms: PlanRoom[], id: string): PlanPoint | null {
-  for (const r of rooms) {
-    const p = r.points.find((x) => x.pointId === id)
-    if (p) return p
-  }
-  return null
+function PointDialog({ point, lines, titleOf, busy, onClose }: PointDialogProps) {
+  const found = lines.flatMap((l) => l.clueIds)
+  return (
+    <section className="dialog" aria-label={point.name}>
+      <div className="dialog-head">
+        <h2>{point.name}</h2>
+        <button className="btn dialog-close" onClick={onClose} aria-label="닫기">
+          닫기
+        </button>
+      </div>
+      {lines.length === 0 ? (
+        <p className="dialog-text muted">{busy ? '살펴보는 중…' : point.description}</p>
+      ) : (
+        lines.map((l, i) => (
+          <p key={i} className="dialog-text log-text">
+            {l.text}
+          </p>
+        ))
+      )}
+      {found.length > 0 && <p className="note-meta">수첩에 기록: {found.map(titleOf).join(', ')}</p>}
+    </section>
+  )
+}
+
+function findPoint(points: PlanPoint[], id: string): PlanPoint | null {
+  return points.find((p) => p.pointId === id) ?? null
 }

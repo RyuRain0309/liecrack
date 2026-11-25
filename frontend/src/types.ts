@@ -59,6 +59,8 @@ export interface PlanRoom {
   y: number
   w: number
   h: number
+  /** 문으로 이어진 방 */
+  adjacent: string[]
   points: PlanPoint[]
   people: string[]
 }
