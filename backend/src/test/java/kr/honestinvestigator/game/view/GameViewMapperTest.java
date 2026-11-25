@@ -54,6 +54,7 @@ class GameViewMapperTest {
         assertThat(v.plan().currentRoomId()).isEqualTo("r_end");
         assertThat(v.plan().rooms()).extracting(GameView.PlanRoom::roomId).containsExactly("r_start", "r_mid", "r_end");
         assertThat(v.plan().rooms().get(0).people()).containsExactly("i_doc");
+        assertThat(v.plan().rooms().get(0).adjacent()).contains("r_mid");
         assertThat(v.plan().rooms().get(2).points().getFirst().progress()).isEqualTo(Game.Progress.DONE);
         assertThat(v.plan().rooms().get(1).points().getFirst().progress()).isEqualTo(Game.Progress.NOT_YET);
     }

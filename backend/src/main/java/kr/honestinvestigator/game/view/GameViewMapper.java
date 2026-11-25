@@ -76,7 +76,7 @@ public final class GameViewMapper {
                     .map(Person::npcId)
                     .toList();
             var l = r.layout();
-            rooms.add(new PlanRoom(r.roomId(), r.name(), r.description(), l.x(), l.y(), l.w(), l.h(), points, people));
+            rooms.add(new PlanRoom(r.roomId(), r.name(), r.description(), l.x(), l.y(), l.w(), l.h(), r.adjacent(), points, people));
         }
         return new PlanView(g.map().cols(), g.map().rows(), g.roomId(), rooms);
     }

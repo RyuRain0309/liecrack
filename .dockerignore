@@ -1,0 +1,9 @@
+# 프론트엔드 이미지는 루트를 빌드 컨텍스트로 쓴다(루트 assets/를 읽기 위해). 필요 없는 것과 비밀은 넣지 않는다.
+.env
+.env.*
+.git
+backend
+docs
+**/node_modules
+**/dist
+**/.DS_Store

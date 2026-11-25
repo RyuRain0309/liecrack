@@ -11,7 +11,10 @@ services:
       - "8080:8080"
 
   frontend:
-    build: ./frontend
+    # 루트 assets/(저장소에 없는 구매 에셋)를 읽어야 해서 컨텍스트가 루트다. 쓰는 파일만 빌드 결과에 들어간다.
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
     environment:
       BACKEND_URL: http://backend:8080
     ports:

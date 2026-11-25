@@ -45,7 +45,7 @@ public record GameView(
     public record PlanView(int cols, int rows, String currentRoomId, List<PlanRoom> rooms) {
     }
 
-    /** @param people 이 방에 있는 인물 npcId */
+    /** @param people 이 방에 있는 인물 npcId @param adjacent 문으로 이어진 방 id */
     public record PlanRoom(
             String roomId,
             String name,
@@ -54,6 +54,7 @@ public record GameView(
             int y,
             int w,
             int h,
+            List<String> adjacent,
             List<PlanPoint> points,
             List<String> people) {
     }
