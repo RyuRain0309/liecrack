@@ -142,14 +142,13 @@ def lounge_set():
     save(img, 'promenade/lounge_set')
 
 
-def meeting_table():
-    """회의 탁자 위아래로 의자(64×64)."""
-    chair = load('Office_Building/props/office/meeting_chair')
-    img = canvas(64, 64)
-    row(img, chair, (8, 24, 40), 4)
-    img.alpha_composite(load('Office_Building/props/office/conference_table'), (0, 16))
-    row(img, chair, (8, 24, 40), 46)
-    save(img, 'office/meeting_table')
+def meeting_board():
+    """회의 공간(64×80): 탁자 위쪽에 화이트보드를 세우고 아래쪽에 의자 세 개. 화이트보드 다리는 탁자 뒤로 가린다."""
+    img = canvas(64, 80)
+    img.alpha_composite(load('Office_Building/props/office/whiteboard'), (8, 0))
+    img.alpha_composite(load('Office_Building/props/office/conference_table'), (0, 26))
+    row(img, load('Office_Building/props/office/meeting_chair'), (8, 24, 40), 56)
+    save(img, 'office/meeting_board')
 
 
 def work_desk():
@@ -216,7 +215,7 @@ if __name__ == '__main__':
     round_table_chairs()
     piano_bench()
     lounge_set()
-    meeting_table()
+    meeting_board()
     work_desk()
     lockers_bench()
     ward_bed()
