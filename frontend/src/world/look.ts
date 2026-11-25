@@ -70,7 +70,7 @@ const FACTORY = 'Factory_&_Warehouse/props'
 const CUSTOM = 'Custom/props'
 
 export const ROOM_LOOK: Record<string, RoomLook> = {
-  // 35×5. 위쪽 벽이 바다가 보이는 난간이다. 왼쪽부터 일광욕 의자, 가로등 사이 흡연 벤치, 파라솔 탁자 둘, 구명정 구역.
+  // 35×5. 위쪽 벽이 바다가 보이는 난간이다. 왼쪽부터 일광욕 의자, 가로등 사이 흡연 벤치, 파라솔 탁자 둘, 구명정 둘.
   deck: {
     floor: [0, 0],
     wall: WALLS.deck_rail,
@@ -92,7 +92,6 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${C}/deck/lifebuoy_post`, x: 27, y: -1 },
       { sprite: `${C}/deck/lifeboat`, x: 28, y: -1, point: 'deck_lifeboat_station' },
       { sprite: `${C}/deck/lifeboat`, x: 31, y: -1 },
-      { sprite: `${C}/deck/lifejacket_box`, x: 29, y: 2 },
     ],
   },
   // 10×5. 벽 쪽에 통신 장비, 왼쪽 아래 서버 랙과 무정전 전원 장치. 갑판에서 들어오는 길(1~2줄)은 비워 둔다.
@@ -144,7 +143,7 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
     ],
   },
   // 14×17. 꼭 필요한 것만 두고 비워 둔다. 위·아래 통로를 잇는 가운데 길(5~9열)은 막지 않는다.
-  // 왼쪽 위: 입구 옆 출입카드 기록 단말 / 왼쪽: 세로 회의 탁자(머리 쪽 화이트보드, 양옆 의자)
+  // 왼쪽 위: 입구 옆 출입카드 기록 단말 / 왼쪽: 화이트보드와 한 칸 띄운 세로 회의 탁자(양옆 의자)
   // 오른쪽 위: CCTV 벽과 관제 책상(강도진은 그 앞) / 오른쪽 벽: 열쇠 보관함 / 오른쪽 아래: 사물함.
   security_office: {
     floor: [8, 3],
@@ -154,7 +153,9 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${CUSTOM}/office/card_terminal`, x: 0, y: 0, point: 'security_card_log' },
       { sprite: `${CASINO}/security/cctv_wall`, x: 10, y: -2, point: 'security_cctv_monitor', wall: { w: 4 } },
       { sprite: `${CASINO}/security/surveillance_desk`, x: 11, y: 0 },
-      { sprite: `${CUSTOM}/office/meeting_board`, x: 1, y: 6 },
+      // 화이트보드와 탁자 사이를 한 칸 띄운다(화이트보드 앞에 설 수 있다)
+      { sprite: `${CUSTOM}/office/meeting_whiteboard`, x: 1, y: 6 },
+      { sprite: `${CUSTOM}/office/meeting_table`, x: 1, y: 9 },
       { sprite: `${CASINO}/security/key_cabinet`, x: 13, y: 8, point: 'security_key_box' },
       { sprite: `${CUSTOM}/office/lockers_bench`, x: 12, y: 12 },
     ],

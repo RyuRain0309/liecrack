@@ -155,17 +155,23 @@ def vertical_table():
     return img
 
 
-def meeting_board():
-    """회의 공간(64×96): 세로 탁자 머리(위쪽)에 화이트보드, 양옆에 의자 세 개씩. 양쪽 자리에서 모두 화이트보드가 보인다."""
-    img = canvas(64, 96)
+def meeting_whiteboard():
+    """회의 공간 머리의 화이트보드(64×32). 아래 탁자 세트와 폭을 맞추려고 가운데에 둔다. 탁자와 한 칸 띄워 놓는다."""
+    img = canvas(64, 32)
     img.alpha_composite(load('Office_Building/props/office/whiteboard'), (8, 0))
-    img.alpha_composite(vertical_table(), (16, 28))  # 화이트보드 다리는 탁자 뒤로 가린다
+    save(img, 'office/meeting_whiteboard')
+
+
+def meeting_table():
+    """세로 회의 탁자와 양옆 의자 세 개씩(64×64). 의자는 탁자를 향하고, 머리 쪽(위)에 화이트보드를 둔다."""
+    img = canvas(64, 64)
+    img.alpha_composite(vertical_table(), (16, 0))
     left = load('Modern_Hotel/props/lounge/office_chair_right')  # 탁자 왼쪽, 오른쪽(탁자)을 본다
     right = load('Modern_Hotel/props/lounge/office_chair_left')  # 탁자 오른쪽, 왼쪽(탁자)을 본다
-    for y in (32, 48, 64):
+    for y in (4, 20, 36):
         img.alpha_composite(left, (2, y))
         img.alpha_composite(right, (46, y))
-    save(img, 'office/meeting_board')
+    save(img, 'office/meeting_table')
 
 
 def lockers_bench():
@@ -223,7 +229,8 @@ if __name__ == '__main__':
     round_table_chairs()
     piano_bench()
     lounge_set()
-    meeting_board()
+    meeting_whiteboard()
+    meeting_table()
     lockers_bench()
     ward_bed()
     exam_corner()
