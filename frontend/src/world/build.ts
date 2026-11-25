@@ -9,7 +9,6 @@ import {
   ROOM_LOOK,
   type Place,
   type RoomLook,
-  type WallSheet,
 } from './look'
 
 export const TILE = 16
@@ -23,8 +22,6 @@ export const Kind = {
   Border: 2,
   /** 위쪽 벽의 정면(2타일 높이) */
   Face: 3,
-  /** 위쪽 벽에 난 문. 지나갈 수 있다. */
-  Doorway: 4,
 } as const
 
 export interface RoomBox {
@@ -56,19 +53,6 @@ export interface Thing {
   fh: number
 }
 
-/** 위아래 방 사이 문: 아래 방의 벽 정면(2×2칸)에 문 그림이 있다. 바로 위 벽 윗면 2칸은 인방(lintel)이다. */
-export interface Door {
-  x: number
-  y: number
-  wall: WallSheet
-}
-
-/** 좌우 방 사이 문: 경계 벽 한 줄(x)의 y, y+1 두 칸. 위에서 본 문짝을 그린다. */
-export interface SideDoor {
-  x: number
-  y: number
-}
-
 /** 바닥에 깐 러그(3×3) */
 export interface Rug {
   x: number
@@ -88,10 +72,6 @@ export interface World {
   srcRow: Int16Array
   rooms: RoomBox[]
   things: Thing[]
-  doors: Door[]
-  sideDoors: SideDoor[]
-  /** 문 위 벽 윗면(인방). 지나갈 수 있지만 벽처럼 그리고, 사람보다 위에 그려 문을 지나는 것처럼 보이게 한다 */
-  lintels: Set<number>
   rugs: Rug[]
   /** 물건이 차지한 타일 → 물건 */
   occupied: Map<number, Thing>
@@ -104,7 +84,7 @@ export const inside = (w: World, x: number, y: number) => x >= 0 && y >= 0 && x 
 export function walkable(w: World, x: number, y: number): boolean {
   if (!inside(w, x, y)) return false
   const k = w.kind[at(w, x, y)]
-  return k === Kind.Floor || k === Kind.Doorway
+  return k === Kind.Floor
 }
 
 export function free(w: World, x: number, y: number): boolean {
@@ -130,9 +110,6 @@ export function buildWorld(plan: PlanView, people: Person[]): World {
     srcRow: new Int16Array(cols * rows).fill(-1),
     rooms: [],
     things: [],
-    doors: [],
-    sideDoors: [],
-    lintels: new Set(),
     rugs: [],
     occupied: new Map(),
   }
@@ -177,7 +154,7 @@ export function buildWorld(plan: PlanView, people: Person[]): World {
   }
 
   const reserved = new Set<number>()
-  carveDoors(w, plan, reserved)
+  carvePassages(w, plan, reserved)
 
   for (const r of plan.rooms) {
     const box = w.rooms.find((b) => b.id === r.roomId)!
@@ -209,7 +186,8 @@ function faceColumn(look: RoomLook, i: number): number {
   return sheet.plain[i % sheet.plain.length]
 }
 
-function carveDoors(w: World, plan: PlanView, reserved: Set<number>) {
+/** 이어진 방 사이 벽에 2칸 폭 통로를 낸다. 문은 두지 않고 안쪽 방 바닥을 그대로 잇는다. */
+function carvePassages(w: World, plan: PlanView, reserved: Set<number>) {
   const box = (id: string) => w.rooms.find((b) => b.id === id)
   for (const r of plan.rooms) {
     for (const otherId of r.adjacent) {
@@ -225,12 +203,11 @@ function carveDoors(w: World, plan: PlanView, reserved: Set<number>) {
         if (hi - lo < 2) continue
         const y = Math.floor((lo + hi) / 2) - 1
         for (const yy of [y, y + 1]) {
-          // 경계 벽은 오른쪽 방의 왼쪽 벽 한 줄. 양쪽 바닥이 이어지고 그 위에 문짝을 그린다
+          // 경계 벽은 오른쪽 방의 왼쪽 벽 한 줄
           setFloor(w, at(w, right.x0, yy), right, right.x0, yy)
           reserved.add(at(w, left.x1 - 1, yy))
           reserved.add(at(w, right.x0 + 1, yy))
         }
-        w.sideDoors.push({ x: right.x0, y })
       } else if (a.y1 === b.y0 || b.y1 === a.y0) {
         const [top, bottom] = a.y1 === b.y0 ? [a, b] : [b, a]
         const lo = Math.max(top.x0, bottom.x0) + 1
@@ -238,18 +215,13 @@ function carveDoors(w: World, plan: PlanView, reserved: Set<number>) {
         if (hi - lo < 2) continue
         const x = Math.floor((lo + hi) / 2) - 1
         for (const xx of [x, x + 1]) {
-          // 경계 벽은 아래쪽 방의 윗면 1칸 + 정면 2칸
-          const lintel = at(w, xx, bottom.y0)
-          w.kind[lintel] = Kind.Floor
-          w.room[lintel] = bottom.id
-          w.lintels.add(lintel)
-          for (const yy of [bottom.y0 + 1, bottom.y0 + 2]) w.kind[at(w, xx, yy)] = Kind.Doorway
-          // 문 앞뒤는 비워 둔다
+          // 경계 벽은 아래쪽 방의 윗면 1칸 + 정면 2칸. 아래쪽 방 바닥을 그대로 잇는다
+          for (const yy of [bottom.y0, bottom.y0 + 1, bottom.y0 + 2]) setFloor(w, at(w, xx, yy), bottom, xx, yy)
+          // 통로 앞뒤는 비워 둔다
           for (const yy of [top.y1 - 2, top.y1 - 1, bottom.y0 + 3, bottom.y0 + 4]) {
             for (const xxx of [xx - 1, xx, xx + 1]) reserved.add(at(w, xxx, yy))
           }
         }
-        w.doors.push({ x, y: bottom.y0 + 1, wall: bottom.look.wall })
       }
     }
   }

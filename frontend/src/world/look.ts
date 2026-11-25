@@ -12,7 +12,6 @@
 /** Cruise_Ship 벽 시트(높이 2타일). 열 번호는 시트 안의 타일 열. */
 export interface WallSheet {
   key: string
-  door: string
   plain: number[]
   picture: number
   buoy: number
@@ -20,10 +19,9 @@ export interface WallSheet {
 
 function cruiseWall(theme: string, cols: 10 | 12 | 13): WallSheet {
   const key = `Cruise_Ship/tiles/tiles_walls_${theme}`
-  const door = `Cruise_Ship/animations/objects/doors/door_${theme}_open`
-  if (cols === 13) return { key, door, plain: [0, 1, 2, 3], picture: 6, buoy: 7 }
-  if (cols === 12) return { key, door, plain: [0, 1, 2], picture: 5, buoy: 6 }
-  return { key, door, plain: [0, 1, 2], picture: 3, buoy: 4 }
+  if (cols === 13) return { key, plain: [0, 1, 2, 3], picture: 6, buoy: 7 }
+  if (cols === 12) return { key, plain: [0, 1, 2], picture: 5, buoy: 6 }
+  return { key, plain: [0, 1, 2], picture: 3, buoy: 4 }
 }
 
 export const WALLS = {

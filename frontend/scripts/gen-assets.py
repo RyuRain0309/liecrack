@@ -26,7 +26,6 @@ def add(k):
 add(re.search(r"FLOOR_SHEET = '([^']+)'", src).group(1))
 for theme in re.findall(r"cruiseWall\('(\w+)'", src):
     add(f'Cruise_Ship/tiles/tiles_walls_{theme}')
-    add(f'Cruise_Ship/animations/objects/doors/door_{theme}_open')
 for lit in re.findall(r"`([^`]*)`", src) + re.findall(r"'([^'\n]*)'", src):
     for name, val in consts.items():
         lit = lit.replace('${' + name + '}', val)
