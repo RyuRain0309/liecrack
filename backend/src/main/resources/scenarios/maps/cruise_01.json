@@ -144,7 +144,7 @@
     {
       "roomId": "vip_suite",
       "name": "VIP 스위트",
-      "description": "배에서 가장 넓은 객실. 침대와 책상, 소파, 옷장 옆 개인 금고가 있다.",
+      "description": "배에서 가장 넓은 객실. 한쪽은 킹 침대가 놓인 침실, 다른 쪽은 책상과 소파가 있는 거실이다.",
       "adjacent": [
         "lobby"
       ],
@@ -168,7 +168,7 @@
         {
           "pointId": "vip_suite_safe",
           "name": "개인 금고",
-          "description": "옷장 옆에 둔 전자식 금고."
+          "description": "책상 옆 수납장 위에 올려 둔 전자식 금고."
         }
       ]
     },

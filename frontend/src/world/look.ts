@@ -186,22 +186,29 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOSP}/medical/sharps_bin`, x: 4, y: 3, pass: true },
     ],
   },
-  // 14×4. 왼쪽 침대, 가운데 러그와 소파, 오른쪽 책상·옷장·금고.
+  // 15×5. 왼쪽은 침실(킹 침대·협탁·스탠드), 가운데는 로비에서 들어오는 통로, 오른쪽은 거실
+  // (벽 쪽 필기 책상과 의자, 낮은 수납장 위 금고, 옷장 / 앞쪽 러그 위 소파·커피 테이블·안락의자).
   vip_suite: {
     floor: [0, 1],
     wall: WALLS.stateroom,
-    wallDecor: true,
+    wallDecor: false,
     layout: [
-      { sprite: '', rug: [0, 5], x: 4, y: 1 },
-      { sprite: `${C}/cabin/double_bed`, x: 0, y: -1, point: 'vip_suite_bed' },
-      { sprite: `${CUSTOM}/cabin/nightstand_lamp`, x: 3, y: -1 },
-      { sprite: `${C}/cabin/minibar`, x: 4, y: -1 },
-      { sprite: `${C}/cabin/cabin_desk`, x: 9, y: -1, point: 'vip_suite_desk' },
-      { sprite: `${C}/cabin/armchair`, x: 9, y: 1, pass: true },
-      { sprite: `${C}/cabin/cabin_safe`, x: 11, y: 0, point: 'vip_suite_safe' },
-      { sprite: `${C}/cabin/wardrobe`, x: 12, y: -2 },
-      { sprite: `${C}/cabin/sofa_bed`, x: 10, y: 2 },
-      { sprite: `${C}/cabin/suitcase_open`, x: 0, y: 2 },
+      // 벽에 건 그림(벽 장식을 자동으로 두면 금고 뒤에 걸려 가린다)
+      { sprite: `${HOTEL}/rooms/painting_sea`, x: 1, y: -2, pass: true },
+      { sprite: `${HOTEL}/rooms/painting_city`, x: 9, y: -2, pass: true },
+      { sprite: `${HOTEL}/rooms/nightstand`, x: 0, y: 0 },
+      { sprite: `${HOTEL}/rooms/bed_king_navy`, x: 1, y: -1, point: 'vip_suite_bed' },
+      { sprite: `${HOTEL}/rooms/nightstand`, x: 4, y: 0 },
+      { sprite: `${HOTEL}/rooms/floor_lamp`, x: 4, y: 2 },
+      { sprite: `${C}/cabin/suitcase_open`, x: 0, y: 3 },
+      { sprite: '', rug: [3, 5], x: 10, y: 1 },
+      { sprite: `${HOTEL}/rooms/writing_desk_laptop`, x: 9, y: 0, point: 'vip_suite_desk' },
+      { sprite: `${HOTEL}/lounge/office_chair_up`, x: 9, y: 1, pass: true },
+      { sprite: `${CUSTOM}/cabin/console_safe`, x: 11, y: -1, point: 'vip_suite_safe' },
+      { sprite: `${HOTEL}/rooms/wardrobe`, x: 13, y: -1 },
+      { sprite: `${HOTEL}/lobby/coffee_table_walnut`, x: 10, y: 2 },
+      { sprite: `${HOTEL}/lobby/armchair_navy_left`, x: 13, y: 2, pass: true },
+      { sprite: `${HOTEL}/lobby/sofa_navy_up`, x: 10, y: 3 },
     ],
   },
   // 46×4. 왼쪽 끝 계단, 기관, 배전반, 공구함과 작업대, 터빈, 연료 탱크.

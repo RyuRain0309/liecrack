@@ -91,8 +91,19 @@ def nightstand_lamp():
     save(img, 'cabin/nightstand_lamp')
 
 
+def console_safe():
+    """낮은 수납장 위에 올린 객실 금고(32×32). 조사 지점 '개인 금고'. 바닥에 따로 놓으면 어색해서 가구 위에 둔다."""
+    console = load('Modern_Hotel/props/rooms/tv_console')  # 32×16
+    safe = load('Modern_Hotel/props/rooms/safe')  # 16×16
+    img = canvas(32, 32)
+    img.alpha_composite(console, (0, 16))
+    img.alpha_composite(safe, (14, 3))
+    save(img, 'cabin/console_safe')
+
+
 if __name__ == '__main__':
     bench_with_ashtray()
     umbrella_table()
     banquet_table()
     nightstand_lamp()
+    console_safe()
