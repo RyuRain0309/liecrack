@@ -48,7 +48,9 @@ const SPEED = 84
 const BOX_HW = 5
 const BOX_H = 5
 /** 벽 모서리에 걸렸을 때 옆으로 밀어 주는 최대 거리(문 통과를 돕는다) */
-const NUDGE = 6
+const NUDGE = 10
+/** 위아래 문(32픽셀 폭)에서 양옆 문틀 폭. 발 상자는 그 안쪽으로만 지나간다 */
+const DOOR_FRAME = 8
 /** 화면 가로에 보이는 타일 수(대략) */
 const VIEW_TILES = 32
 /** 개발용: 주소에 ?overview를 붙이면 배 전체를 한 화면에 그린다(배치 점검용) */
@@ -123,13 +125,22 @@ export function WorldCanvas(props: Props) {
     const canvas = canvasRef.current!
     const ctx = canvas.getContext('2d')!
     const world = props.world
-    /** 발 상자가 벽·가구·사람에 걸리는지 */
+    /** 위아래 문의 통로(문 정면 2줄 + 양쪽 문턱 2줄)에 있는 칸이면 그 문 */
+    function doorAt(tx: number, ty: number) {
+      return world.doors.find((d) => tx >= d.x && tx <= d.x + 1 && ty >= d.y - 2 && ty <= d.y + 1)
+    }
+
+    /** 발 상자가 벽·가구·사람에 걸리는지. 문을 지날 때는 문틀 안쪽으로만 지나간다. */
     function blocked(px: number, py: number): boolean {
       const xs = [px - BOX_HW, px + BOX_HW - 0.01]
       const ys = [py - BOX_H, py - 0.01]
       for (const x of xs) {
         for (const y of ys) {
-          if (!free(world, Math.floor(x / TILE), Math.floor(y / TILE))) return true
+          const tx = Math.floor(x / TILE)
+          const ty = Math.floor(y / TILE)
+          if (!free(world, tx, ty)) return true
+          const d = doorAt(tx, ty)
+          if (d && (px - BOX_HW < d.x * TILE + DOOR_FRAME || px + BOX_HW > (d.x + 2) * TILE - DOOR_FRAME)) return true
         }
       }
       return false
@@ -562,7 +573,12 @@ export function WorldCanvas(props: Props) {
     function walkTo(goals: Set<number>, pending: Thing | null) {
       const path = findPath(world, tile(), goals)
       if (!path) return
-      me.path = path.map((p) => tileFoot(p.x, p.y))
+      // 문 통로의 칸은 문 가운데로 지나간다
+      me.path = path.map((p) => {
+        const f = tileFoot(p.x, p.y)
+        const d = doorAt(p.x, p.y)
+        return d ? { x: (d.x + 1) * TILE, y: f.y } : f
+      })
       me.pending = pending
       me.stuck = 0
     }
