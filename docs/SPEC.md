@@ -130,6 +130,7 @@ CASE_INTRO → INVESTIGATE ⇄ ACCUSE → REVEAL
 | AI 호출 경로 (2026-11-24 추가) | 기본은 Claude Messages API(공식 SDK). `game.ai.provider=openai`면 BAZE의 OpenAI 호환 주소를 **Spring AI 2.1**(Boot 4.2 호환 확인)로 불러 GPT·Gemini 등도 쓸 수 있다. 6개 모델 비교 후 Haiku 5.5 유지(동가격 대안: gpt-6-luna) |
 | AI 경로·모델 (2026-11-24 추가) | **BAZE API Gateway** 경유(BAZE 키 우선, 없으면 Anthropic 직접). 모델은 가성비 우선으로 **Claude Haiku 5.5**(품질이 아쉬우면 Sonnet 5.5) |
 | 최종 지목 | ~~범인 지목 + 기회·수단·동기 입증~~ → **최후의 반론**(2026-11-24): 범인이 차례로 반론하고 증거로 하나씩 깬다 |
+| 조사 화면 (2026-11-25) | 텍스트 평면도 → **탑뷰 도트 맵**(배 전체 한 맵, 방향키·WASD + 클릭 이동, 쯔꾸르식 타일 이동, 하단 대사창 + 메뉴). 이야기는 현대 그대로. 에셋은 bubbabba 16×16(구매, 저장소 제외, 쓰는 파일만 빌드). 서버 규칙은 그대로(이동은 원래 무료) |
 | 이야기 구조 (2026-11-24) | 범인의 첫 거짓말은 무고해 보이게, 연쇄 해금(함정 용의자 혐의 풀기가 다음 문을 엶), 초반 물증은 다른 사람을 가리키게. 기회·동기 반론 증거는 3단계 이상(테스트로 강제). 원칙은 STORY_GUIDE.md |
 | 샘플 | 크루즈선 맵 `cruise_01`(승무원 4명: 보안책임자, 선의, 객실 매니저, 통신사) + 사건 2개(같은 진상·인물을 새 형식으로 재작성) |
 | 프로젝트 구성 | `backend/`(Spring Boot 4, Java 21) + `frontend/`(React + TypeScript + Vite), 각각 Dockerfile, 루트 `docker-compose.yml` |

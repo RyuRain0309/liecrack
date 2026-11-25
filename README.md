@@ -25,11 +25,25 @@ backend/    Spring Boot 4 (Java 21, Gradle)
     maps/                  cruise_01.json
     cases/                 case_001.json, case_002.json
 frontend/   React + TypeScript + Vite
-  src/screens/             사건 선택, 소개, 조사(평면도 + 인물 패널), 범인 지목, 결과
+  src/screens/             사건 선택, 소개, 조사(도트 맵 + 대사창), 범인 지목, 결과
+  src/world/               도트 맵: assets.ts(쓰는 에셋 목록), look.ts(방 테마·소품·인물 스프라이트), build.ts(타일 맵·충돌·경로)
+  src/components/          WorldCanvas(Canvas 렌더러·이동·입력), PersonDialog(대화창), Notebook, CluePicker
+assets/     구매 에셋(저장소에 없음, 아래 "에셋 준비")
 docker-compose.yml
 ```
 
 ## 실행
+
+### 에셋 준비
+조사 화면의 그림은 bubbabba의 16×16 탑뷰 에셋(itch.io, 구매)을 쓴다. 라이선스상 재배포할 수 없어 **저장소에 넣지 않는다**(`.gitignore`의 `/assets/`).
+저장소 루트에 `assets/<팩 폴더>/`로 풀어 둔다:
+```
+assets/Cruise_Ship/  Modern_Hotel/  Modern_Hospital/  Modern_Restaurant/  Modern_Casino/
+       Factory_&_Warehouse/  Office_Building/  Roaring_Twenties/   (각 팩의 16×16 zip을 그대로 푼 것)
+```
+- 빌드에는 `frontend/src/world/assets.ts`에 적힌 파일만 들어간다(약 120개, 대부분 JS에 인라인). 폴더 전체를 공개하지 않는다.
+- 에셋이 없으면 화면은 색 사각형으로 대신 그린다. 게임은 그대로 할 수 있다.
+- 새 그림을 쓰려면 `assets.ts`에 `new URL('../../../assets/…png', import.meta.url).href` 한 줄을 더한다(리터럴이어야 Vite가 복사한다).
 
 ### Docker (전체)
 ```bash
@@ -66,7 +80,7 @@ docker compose up -d --build
 ### Docker (각각 단독)
 ```bash
 docker build -t hi-backend backend && docker run -p 8080:8080 -e BAZE_API_KEY hi-backend
-docker build -t hi-frontend frontend && docker run -p 3000:80 -e BACKEND_URL=http://host.docker.internal:8080 hi-frontend
+docker build -f frontend/Dockerfile -t hi-frontend . && docker run -p 3000:80 -e BACKEND_URL=http://host.docker.internal:8080 hi-frontend
 ```
 프론트만 띄우면 페이지는 뜨고 `/api` 요청만 502가 난다.
 
@@ -84,8 +98,10 @@ cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
 ## 플레이 방법
 
 1. 사건을 고르고 소개(피해자, 용의자, 함께 조사하는 승무원과 각자의 감정 분야)를 읽는다.
-2. **조사 화면**은 배 평면도다. 지점이나 사람을 누르면 오른쪽(좁은 화면에서는 아래)에 자세한 내용과 할 수 있는 일이 나온다.
-   이동·조사·질문에는 제한이 없고, 행동하면 그곳까지 걸어간다.
+2. **조사 화면**은 배 전체를 위에서 내려다본 도트 맵이다. **방향키·WASD**로 걷고 **Space/Enter**로 바라보는 사람·물건을 조사한다.
+   **클릭(탭)**하면 그곳까지 걸어가고, 사람·물건을 누르면 옆까지 가서 말을 건다. 대화와 조사 결과는 아래 대사창에 뜬다.
+   머리 위 **?**는 아직 안 본 곳·안 만난 사람, **!**는 새로 볼 것이 생긴 곳. **Tab**은 수첩, **Esc**는 창 닫기.
+   이동·조사·질문에는 제한이 없다.
 3. **묻기:** 용의자에게는 알리바이 / 피해자와의 관계 / 오늘 밤 본 것, 승무원에게는 근무 중 본 것 / 승객들 이야기를 묻는다.
    누구에게나 수첩의 단서를 보여 주며 물을 수 있다. 막히면 승무원에게 **조언**을 구한다(무료, 다음에 볼 사람·장소만 짚어 준다).
    AI가 연결돼 있으면 문장으로 직접 묻는다. 대화 중 털어놓은 내용은 수첩에 기록되고, 수첩에 있는 것만 증거가 된다.
@@ -96,7 +112,7 @@ cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
    반론마다 수첩의 증거를 하나 내밀어 깬다(틀리면 신뢰도 -1, 되돌릴 수 없음). 마지막 반론까지 깨면 자백.
 7. **결과:** 진상, 최후의 반론과 깰 수 있었던 증거, 짚지 못한 거짓말, 실제 타임라인.
 
-새로고침해도 진행 중인 게임으로 돌아온다. 게임은 서버 메모리에만 있으므로 서버를 재시작하면 사라진다.
+새로고침해도 진행 중인 게임(과 탐정이 서 있던 자리)으로 돌아온다. 게임은 서버 메모리에만 있으므로 서버를 재시작하면 사라진다.
 
 ## API
 
