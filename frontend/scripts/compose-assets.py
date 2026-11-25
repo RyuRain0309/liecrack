@@ -81,16 +81,6 @@ def banquet_table():
     save(img, 'dining/banquet_table')
 
 
-def nightstand_lamp():
-    """협탁 위 스탠드(16×32)."""
-    stand = load('Cruise_Ship/props/cabin/nightstand')  # 16×16
-    lamp = load('Cruise_Ship/props/cabin/bedside_lamp')  # 16×16
-    img = canvas(16, 32)
-    img.alpha_composite(stand, (0, 16))
-    img.alpha_composite(lamp, (0, 7))
-    save(img, 'cabin/nightstand_lamp')
-
-
 def console_safe():
     """낮은 수납장 위에 올린 객실 금고(32×32). 조사 지점 '개인 금고'. 바닥에 따로 놓으면 어색해서 가구 위에 둔다."""
     console = load('Modern_Hotel/props/rooms/tv_console')  # 32×16
@@ -142,21 +132,40 @@ def lounge_set():
     save(img, 'promenade/lounge_set')
 
 
+def vertical_table():
+    """세로로 긴 회의 탁자(32×58). 팩에는 가로 탁자뿐이라 Office 회의 탁자의 색으로 같은 그림체로 그린다."""
+    outline = (58, 58, 80, 255)
+    highlight = (220, 184, 134, 255)
+    top = (198, 158, 108, 255)
+    front = (148, 110, 70, 255)
+    shadow = (143, 142, 160, 255)
+    paper = (240, 240, 236, 255)
+    img = canvas(32, 58)
+    d = ImageDraw.Draw(img)
+    d.rectangle((1, 0, 30, 56), fill=outline)
+    d.rectangle((2, 1, 29, 1), fill=highlight)  # 윗면 가장자리
+    d.rectangle((2, 2, 29, 49), fill=top)  # 윗면
+    d.rectangle((2, 51, 29, 55), fill=front)  # 앞면(아래쪽 짧은 변만 보인다)
+    d.rectangle((2, 57, 29, 57), fill=shadow)
+    for y in (7, 23, 39):  # 자리마다 서류
+        for x in (5, 21):
+            d.rectangle((x, y, x + 5, y + 4), fill=outline)
+            d.rectangle((x + 1, y + 1, x + 4, y + 3), fill=paper)
+    d.rectangle((14, 24, 17, 28), fill=outline)  # 가운데 스피커폰
+    return img
+
+
 def meeting_board():
-    """회의 공간(64×80): 탁자 위쪽에 화이트보드를 세우고 아래쪽에 의자 세 개. 화이트보드 다리는 탁자 뒤로 가린다."""
-    img = canvas(64, 80)
+    """회의 공간(64×96): 세로 탁자 머리(위쪽)에 화이트보드, 양옆에 의자 세 개씩. 양쪽 자리에서 모두 화이트보드가 보인다."""
+    img = canvas(64, 96)
     img.alpha_composite(load('Office_Building/props/office/whiteboard'), (8, 0))
-    img.alpha_composite(load('Office_Building/props/office/conference_table'), (0, 26))
-    row(img, load('Office_Building/props/office/meeting_chair'), (8, 24, 40), 56)
+    img.alpha_composite(vertical_table(), (16, 28))  # 화이트보드 다리는 탁자 뒤로 가린다
+    left = load('Modern_Hotel/props/lounge/office_chair_right')  # 탁자 왼쪽, 오른쪽(탁자)을 본다
+    right = load('Modern_Hotel/props/lounge/office_chair_left')  # 탁자 오른쪽, 왼쪽(탁자)을 본다
+    for y in (32, 48, 64):
+        img.alpha_composite(left, (2, y))
+        img.alpha_composite(right, (46, y))
     save(img, 'office/meeting_board')
-
-
-def work_desk():
-    """모니터 두 대 책상과 의자(32×48)."""
-    img = canvas(32, 48)
-    img.alpha_composite(load('Office_Building/props/office/dual_monitor_desk'), (0, 0))
-    img.alpha_composite(load('Office_Building/props/office/office_chair'), (8, 30))
-    save(img, 'office/work_desk')
 
 
 def lockers_bench():
@@ -209,14 +218,12 @@ if __name__ == '__main__':
     bench_with_ashtray()
     umbrella_table()
     banquet_table()
-    nightstand_lamp()
     console_safe()
     bar_counter()
     round_table_chairs()
     piano_bench()
     lounge_set()
     meeting_board()
-    work_desk()
     lockers_bench()
     ward_bed()
     exam_corner()
