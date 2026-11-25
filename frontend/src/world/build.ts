@@ -191,6 +191,15 @@ function setFloor(w: World, i: number, box: RoomBox, x: number, y: number) {
   w.srcRow[i] = box.look.floor[1]
 }
 
+/** 문 자리의 벽 윗면·옆 벽 통로에 까는 문턱(바닥 시트의 리벳 철판). 방 바닥을 그대로 깔면 벽에 구멍이 난 것처럼 보인다. */
+const SILL: [number, number] = [7, 4]
+
+function setSill(w: World, i: number) {
+  w.kind[i] = Kind.Floor
+  w.src[i] = SILL[0]
+  w.srcRow[i] = SILL[1]
+}
+
 function faceColumn(look: RoomLook, i: number): number {
   const sheet = look.wall
   if (look.wallDecor && i % 8 === 4) return sheet.picture
@@ -214,7 +223,7 @@ function carveDoors(w: World, plan: PlanView, reserved: Set<number>) {
         const y = Math.floor((lo + hi) / 2) - 1
         for (const yy of [y, y + 1]) {
           // 경계 벽은 오른쪽 방의 왼쪽 벽 한 줄
-          setFloor(w, at(w, right.x0, yy), right, right.x0, yy)
+          setSill(w, at(w, right.x0, yy))
           reserved.add(at(w, left.x1 - 1, yy))
           reserved.add(at(w, right.x0 + 1, yy))
         }
@@ -226,7 +235,7 @@ function carveDoors(w: World, plan: PlanView, reserved: Set<number>) {
         const x = Math.floor((lo + hi) / 2) - 1
         for (const xx of [x, x + 1]) {
           // 경계 벽은 아래쪽 방의 윗면 1칸 + 정면 2칸
-          setFloor(w, at(w, xx, bottom.y0), bottom, xx, bottom.y0)
+          setSill(w, at(w, xx, bottom.y0))
           for (const yy of [bottom.y0 + 1, bottom.y0 + 2]) w.kind[at(w, xx, yy)] = Kind.Doorway
           // 문 앞뒤는 비워 둔다
           for (const yy of [top.y1 - 2, top.y1 - 1, bottom.y0 + 3, bottom.y0 + 4]) {
