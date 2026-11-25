@@ -259,6 +259,25 @@ function placeLayout(w: World, box: RoomBox, pointIds: string[], reserved: Set<n
       return
     }
     const size = p.wall ? { w: p.wall.w, h: 2 } : sizeOf(p.sprite)
+    if (p.pass) {
+      // 지나갈 수 있는 장식: 그리기만 하고 자리를 차지하지 않는다
+      const fh = 1
+      w.things.push({
+        id: `${box.id}_${n}`,
+        kind: 'decor',
+        sprite: p.sprite,
+        room: box.id,
+        x,
+        y,
+        w: size.w,
+        h: size.h,
+        fx: x,
+        fy: y + size.h - fh,
+        fw: size.w,
+        fh,
+      })
+      return
+    }
     const thing: Thing = {
       id: p.point ?? `${box.id}_${n}`,
       kind: p.point ? 'point' : 'decor',

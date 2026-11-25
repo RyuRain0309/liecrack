@@ -163,7 +163,7 @@ public final class Game {
             text.append(": ").append(p.description()).append(' ')
                     .append(hints.isEmpty() ? "눈에 띄는 것은 없다." : hints);
         } else {
-            text.append(": ").append(hints.isEmpty() ? "더 찾을 것이 없다." : hints + " 지금은 그 이상 알 수 없다.");
+            text.append(": ").append(hints.isEmpty() ? "이미 조사했다. 지금은 더 얻을 정보가 없다." : hints + " 지금은 그 이상 알 수 없다.");
         }
         record(text.toString(), ids(found));
         return ids(found);

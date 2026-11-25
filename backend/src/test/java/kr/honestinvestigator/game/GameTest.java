@@ -92,7 +92,7 @@ class GameTest {
         assertThat(g.roomId()).isEqualTo("r_end");
         assertThat(g.notebook()).containsExactly("k_motive");
         assertThat(g.investigate("p_end")).isEmpty();
-        assertThat(g.log().getLast().text()).contains("더 찾을 것이 없다");
+        assertThat(g.log().getLast().text()).contains("이미 조사했다").contains("더 얻을 정보가 없다");
     }
 
     @Test

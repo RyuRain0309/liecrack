@@ -16,7 +16,8 @@ import {
 import { DETECTIVE_SPRITE, FLOOR_SHEET } from '../world/look'
 
 export type Dir = 'down' | 'up' | 'left' | 'right'
-export type Marker = '?' | '!'
+/** ? 처음 보는 곳·안 만난 사람, ! 새로 알아낼 것이 있음, · 이미 조사했고 지금은 더 없음 */
+export type Marker = '?' | '!' | '·'
 
 export interface Target {
   kind: 'point' | 'person'
@@ -48,16 +49,18 @@ const VIEW_TILES = 32
 const OVERVIEW = import.meta.env.DEV && new URLSearchParams(location.search).has("overview")
 
 const DIRS: Record<Dir, [number, number]> = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }
+/** 물리 키 위치(e.code)로 본다. 한글 입력 상태에서도 W·A·S·D가 그대로 동작한다. */
 const KEY_DIR: Record<string, Dir> = {
   ArrowDown: 'down',
   ArrowUp: 'up',
   ArrowLeft: 'left',
   ArrowRight: 'right',
-  s: 'down',
-  w: 'up',
-  a: 'left',
-  d: 'right',
+  KeyS: 'down',
+  KeyW: 'up',
+  KeyA: 'left',
+  KeyD: 'right',
 }
+const INTERACT_KEYS = new Set(['Space', 'Enter', 'NumpadEnter', 'KeyZ'])
 
 interface Walker {
   x: number
@@ -298,14 +301,20 @@ export function WorldCanvas(props: Props) {
       })
 
       // 앞뒤 가림: 바닥에 닿는 줄(아래쪽)이 위인 것부터
-      const sprites: { foot: number; x: number; drawIt: () => void }[] = []
+      // 발 줄이 같으면 탐정을 위에 그린다(의자 위를 지나갈 때)
+      const sprites: { foot: number; x: number; me?: boolean; drawIt: () => void }[] = []
       for (const t of world.things) {
         if (t.x * TILE > camX + viewW || (t.x + t.w) * TILE < camX) continue
         if (t.y * TILE > camY + viewH || (t.y + t.h) * TILE < camY) continue
         sprites.push({ foot: t.fy + t.fh, x: t.x, drawIt: () => drawThing(t, now) })
       }
-      sprites.push({ foot: me.fromY + (me.y - me.fromY) * me.progress + 1, x: me.x, drawIt: () => drawMe(px, py, now) })
-      sprites.sort((a, b) => a.foot - b.foot || a.x - b.x)
+      sprites.push({
+        foot: me.fromY + (me.y - me.fromY) * me.progress + 1,
+        x: me.x,
+        me: true,
+        drawIt: () => drawMe(px, py, now),
+      })
+      sprites.sort((a, b) => a.foot - b.foot || Number(!!a.me) - Number(!!b.me) || a.x - b.x)
       for (const s of sprites) s.drawIt()
 
       // 머리 위 표시와 이름(가장 위에)
@@ -372,8 +381,16 @@ export function WorldCanvas(props: Props) {
     }
 
     function drawMarker(t: Thing, mark: Marker, now: number) {
-      const bob = Math.round(Math.sin(now / 250) * 1)
       const cx = Math.round((t.x + t.w / 2) * TILE)
+      if (mark === '·') {
+        // 조사할 수 있는 곳이라는 것만 알려 주는 작은 점(움직이지 않는다)
+        ctx.fillStyle = 'rgba(28, 34, 48, 0.75)'
+        ctx.fillRect(cx - 2, t.y * TILE - 6, 5, 5)
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'
+        ctx.fillRect(cx - 1, t.y * TILE - 5, 3, 3)
+        return
+      }
+      const bob = Math.round(Math.sin(now / 250) * 1)
       const top = t.y * TILE - 11 + bob
       ctx.fillStyle = '#1c2230'
       ctx.fillRect(cx - 5, top - 1, 10, 11)
@@ -418,28 +435,26 @@ export function WorldCanvas(props: Props) {
     }
 
     function onKeyDown(e: KeyboardEvent) {
-      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
-      if (key === 'Tab') {
+      if (e.code === 'Tab') {
         e.preventDefault()
         propsRef.current.onNotebookKey()
         return
       }
       if (propsRef.current.paused) return
-      const dir = KEY_DIR[key]
+      const dir = KEY_DIR[e.code]
       if (dir) {
         e.preventDefault()
         if (!held.includes(dir)) held.push(dir)
         tapped = dir
-      } else if (key === ' ' || key === 'Enter' || key === 'z') {
+      } else if (INTERACT_KEYS.has(e.code)) {
         e.preventDefault()
         if (!me.moving) interact(faced())
       }
     }
 
     function onKeyUp(e: KeyboardEvent) {
-      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
-      const dir = KEY_DIR[key]
-      if (dir) held.splice(held.indexOf(dir), 1)
+      const dir = KEY_DIR[e.code]
+      if (dir && held.includes(dir)) held.splice(held.indexOf(dir), 1)
     }
 
     function onClick(ev: MouseEvent) {
