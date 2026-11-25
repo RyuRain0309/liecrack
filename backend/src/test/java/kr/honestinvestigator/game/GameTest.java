@@ -99,13 +99,20 @@ class GameTest {
     void 선행_단서를_얻으면_다시_볼_것이_생긴다() {
         Game g = newGame();
         assertThat(g.investigate("p_mid")).isEmpty();
-        assertThat(g.log().getLast().text()).contains("중간 지점 묘사");
+        // 처음엔 무엇인지 모르는 흔적만 보인다
+        assertThat(g.log().getLast().text()).contains("중간 지점 묘사").contains("흐릿한 자국이 있다")
+                .doesNotContain("k_trace 본문").doesNotContain("사인을 알고");
         assertThat(g.pointProgress("p_mid")).isEqualTo(Game.Progress.DONE);
+        g.investigate("p_mid");
+        assertThat(g.log().getLast().text()).contains("흐릿한 자국이 있다").contains("그 이상 알 수 없다");
 
         g.investigate("p_start");
         g.analyze("i_doc", "k_body");
         assertThat(g.pointProgress("p_mid")).isEqualTo(Game.Progress.NEW_LEAD);
         assertThat(g.investigate("p_mid")).containsExactly("k_trace");
+        // 다시 조사하면 발견 장면과 함께 얻는다. 얻은 뒤에는 모호한 문장이 사라진다
+        assertThat(g.log().getLast().text()).contains("다시 조사").contains("사인을 알고 다시 보니")
+                .contains("k_trace 본문").doesNotContain("흐릿한 자국");
         assertThat(g.pointProgress("p_mid")).isEqualTo(Game.Progress.DONE);
         assertThat(g.pointProgress("p_end")).isEqualTo(Game.Progress.NOT_YET);
     }

@@ -44,7 +44,8 @@ public enum IssueCode {
     CASE_CONTRADICTION_UNREACHABLE(ERROR, "증언이나 증거를 얻을 수 없어 깰 수 없는 모순"),
     CASE_REBUTTAL_UNREACHABLE(ERROR, "최후의 반론을 깰 단서를 하나도 얻을 수 없음"),
     CASE_CULPRIT_UNBREAKABLE(WARNING, "범인의 증언 중 깰 수 있는 모순이 하나도 없음"),
-    CASE_NPC_SILENT(WARNING, "인물에게서 얻을 수 있는 단서(대화/감정)가 하나도 없음");
+    CASE_NPC_SILENT(WARNING, "인물에게서 얻을 수 있는 단서(대화/감정)가 하나도 없음"),
+    CASE_POINT_TEXT_UNUSED(WARNING, "보일 일이 없는 before/found 문장(조사 지점 단서가 아니거나, 선행 단서 없이 before만 있음)");
 
     private final Severity severity;
     private final String description;

@@ -197,6 +197,17 @@ class CaseValidatorTest {
     }
 
     @Test
+    void 조사_지점이_아닌_단서에_before_found를_쓰면_경고() {
+        ObjectNode tree = tinyCaseTree();
+        clue(tree, "k_motive").put("before", "아무것도 아닌 것 같다");
+        clue(tree, "k_alibi").put("found", "그러고 보니");
+        List<ValidationIssue> issues = validate(tree);
+        assertThat(codes(issues)).containsExactly(IssueCode.CASE_POINT_TEXT_UNUSED);
+        assertThat(issues).extracting(ValidationIssue::path)
+                .containsExactlyInAnyOrder("clues[k_motive].before", "clues[k_alibi]");
+    }
+
+    @Test
     void 증언_자신을_증거로_쓰면_오류() {
         ObjectNode tree = tinyCaseTree();
         contradiction(tree, "x_alibi").set("evidence", strings("k_trace", "k_alibi"));

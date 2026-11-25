@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import kr.honestinvestigator.ai.VoiceReply;
 import kr.honestinvestigator.ai.VoiceRequest;
 import kr.honestinvestigator.scenario.model.CaseFile;
@@ -140,15 +141,31 @@ public final class Game {
         List<Clue> found = obtainable(c -> c.source().type() == SourceType.POINT
                 && pointId.equals(c.source().pointId()));
         reveal(found);
-        String text;
+        // 아직 얻을 수 없는 단서는 모호한 문장만 보인다(정보를 더 얻은 뒤 다시 오면 발견한다)
+        String hints = index.clues().values().stream()
+                .filter(c -> c.source().type() == SourceType.POINT && pointId.equals(c.source().pointId()))
+                .filter(c -> c.before() != null && !notebook.contains(c.clueId()))
+                .map(Clue::before)
+                .collect(Collectors.joining(" "));
+        StringBuilder text = new StringBuilder(p.name());
         if (!found.isEmpty()) {
-            text = p.name() + " 조사:" + bullets(found);
+            text.append(first ? " 조사:" : " 다시 조사:");
+            for (Clue c : found) {
+                if (c.found() != null) {
+                    text.append("\n").append(c.found());
+                }
+                text.append("\n· ").append(c.text());
+            }
+            if (!hints.isEmpty()) {
+                text.append("\n").append(hints);
+            }
         } else if (first) {
-            text = p.name() + ": " + p.description() + " 눈에 띄는 것은 없다.";
+            text.append(": ").append(p.description()).append(' ')
+                    .append(hints.isEmpty() ? "눈에 띄는 것은 없다." : hints);
         } else {
-            text = p.name() + ": 더 찾을 것이 없다.";
+            text.append(": ").append(hints.isEmpty() ? "더 찾을 것이 없다." : hints + " 지금은 그 이상 알 수 없다.");
         }
-        record(text, ids(found));
+        record(text.toString(), ids(found));
         return ids(found);
     }
 
@@ -722,12 +739,6 @@ public final class Game {
             throw new IllegalStateException("허용되지 않은 전이: %s → %s".formatted(phase, next));
         }
         phase = next;
-    }
-
-    private static String bullets(List<Clue> found) {
-        StringBuilder sb = new StringBuilder();
-        found.forEach(c -> sb.append("\n· ").append(c.text()));
-        return sb.toString();
     }
 
     private static List<String> ids(List<Clue> found) {

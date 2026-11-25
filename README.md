@@ -214,6 +214,8 @@ id는 모두 영문 소문자 snake_case (`^[a-z][a-z0-9_]*$`), 텍스트는 한
 | `text` | 본문. 증언은 따옴표 없이 인물의 말만 쓴다 |
 | `source` | 얻는 방법(아래) |
 | `requires` | 선택. 이 단서들을 모두 수첩에 가지고 있어야 얻을 수 있다 |
+| `before` | 선택, 조사 지점 단서만. 아직 얻을 수 없을 때 그곳을 조사하면 보이는 모호한 문장(예: "장갑 몇 켤레가 걸려 있다. 특별해 보이지는 않는다.") |
+| `found` | 선택, 조사 지점 단서만. 정보를 얻고 다시 조사해 발견할 때 본문 앞에 붙는 장면(왜 이제야 보이는지) |
 
 | `source.type` | 필드 | 얻는 때 |
 |---|---|---|
@@ -275,5 +277,6 @@ ERROR가 있으면 기동 실패, WARNING은 로그만 남긴다. 코드는 `Iss
 | `CASE_REBUTTAL_UNREACHABLE` | ERROR | 최후의 반론을 깰 단서를 하나도 얻을 수 없음 |
 | `CASE_CULPRIT_UNBREAKABLE` | WARNING | 범인의 증언 중 깰 수 있는 모순이 없음 |
 | `CASE_NPC_SILENT` | WARNING | 인물에게서 얻을 단서(대화/감정)가 하나도 없음 |
+| `CASE_POINT_TEXT_UNUSED` | WARNING | 보일 일이 없는 `before`/`found`(조사 지점 단서가 아니거나, `requires` 없이 `before`만 있음) |
 
 구조 검사(필수 필드·타입·형식)는 JSON Schema가, 참조·게임 규칙 검사는 Java 검증기가 맡는다. 스키마를 통과하지 못한 파일은 Java 검증을 건너뛴다.

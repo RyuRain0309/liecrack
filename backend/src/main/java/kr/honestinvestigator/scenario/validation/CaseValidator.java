@@ -114,6 +114,12 @@ public final class CaseValidator {
             for (Clue clue : c.clues()) {
                 String path = "clues[%s]".formatted(clue.clueId());
                 checkSource(clue, path + ".source");
+                if ((clue.before() != null || clue.found() != null) && clue.source().type() != SourceType.POINT) {
+                    out.add(IssueCode.CASE_POINT_TEXT_UNUSED, path, "before/found는 조사 지점 단서에만 쓴다");
+                } else if (clue.before() != null && clue.requires().isEmpty()) {
+                    out.add(IssueCode.CASE_POINT_TEXT_UNUSED, path + ".before",
+                            "선행 단서가 없으면 처음 조사할 때 바로 얻으므로 before가 보일 일이 없다");
+                }
                 for (String req : clue.requires()) {
                     if (index.clue(req).isEmpty()) {
                         out.add(IssueCode.CASE_UNKNOWN_CLUE, path + ".requires", "없는 단서 '%s'".formatted(req));
