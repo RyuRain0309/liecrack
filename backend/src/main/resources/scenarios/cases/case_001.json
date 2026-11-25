@@ -57,7 +57,7 @@
       "text": "외상은 없다. 잠옷 차림으로 침대에 누운 채 숨져 있다. 협탁에 위스키가 조금 남은 잔이 놓여 있다.",
       "source": { "type": "POINT", "pointId": "vip_suite_bed" } },
     { "clueId": "c1_two_glasses", "kind": "EVIDENCE", "title": "두 번째 위스키 잔",
-      "text": "거실 책상 위에 위스키 잔이 하나 더 있다. 바에서 쓰는 잔이 아니라 객실 비품 잔이고, 술은 거의 줄지 않았다. 누군가 함께 마시는 척만 했다.",
+      "text": "책상 위에 위스키 잔이 하나 더 있다. 바에서 쓰는 잔이 아니라 객실 비품 잔이고, 술은 거의 줄지 않았다. 누군가 함께 마시는 척만 했다.",
       "source": { "type": "POINT", "pointId": "vip_suite_desk" } },
     { "clueId": "c1_safe_open", "kind": "EVIDENCE", "title": "열린 금고",
       "text": "금고가 열려 있고 현금 봉투가 사라졌다. 금고 비밀번호를 아는 사람은 회장과 수행비서뿐이다.",
