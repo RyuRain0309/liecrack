@@ -66,6 +66,8 @@ const OFFICE = 'Office_Building/props'
 const HOTEL = 'Modern_Hotel/props'
 const CASINO = 'Modern_Casino/props'
 const FACTORY = 'Factory_&_Warehouse/props'
+/** scripts/compose-assets.py가 구매 에셋을 합쳐 만든 소품 */
+const CUSTOM = 'Custom/props'
 
 export const ROOM_LOOK: Record<string, RoomLook> = {
   // 34×4. 위쪽 벽이 바다가 보이는 난간이다.
@@ -80,10 +82,9 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${C}/deck/steamer_chair`, x: 7, y: -1, pass: true },
       { sprite: '', x: 10, y: -2, point: 'deck_railing', wall: { w: 2 } },
       { sprite: `${C}/deck/lifebuoy_post`, x: 13, y: -1 },
-      { sprite: `${C}/deck/deck_bench`, x: 14, y: 1, point: 'deck_bench' },
-      { sprite: `${C}/deck/deck_lantern`, x: 16, y: 0 },
-      { sprite: `${C}/deck/deck_umbrella`, x: 24, y: 0, pass: true },
-      { sprite: `${C}/deck/deck_table`, x: 24, y: 2 },
+      { sprite: `${CUSTOM}/deck/bench_ashtray`, x: 14, y: 0, point: 'deck_bench' },
+      { sprite: `${C}/deck/deck_lantern`, x: 18, y: 0 },
+      { sprite: `${CUSTOM}/deck/umbrella_table`, x: 24, y: 0 },
       { sprite: `${C}/deck/lifeboat`, x: 27, y: -1, point: 'deck_lifeboat_station' },
       { sprite: `${C}/deck/lifeboat`, x: 30, y: -1 },
       { sprite: `${C}/deck/lifejacket_box`, x: 30, y: 3 },
@@ -116,11 +117,7 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOTEL}/lounge/bar_m`, x: 8, y: 1, point: 'restaurant_bar' },
       { sprite: `${HOTEL}/lounge/bar_r`, x: 9, y: 1 },
       { sprite: `${HOTEL}/lounge/bar_stool_burgundy`, x: 7, y: 3, pass: true },
-      { sprite: `${C}/dining/dining_chair`, x: 2, y: 3, pass: true },
-      { sprite: `${C}/dining/dining_chair`, x: 3, y: 3, pass: true },
-      { sprite: `${C}/dining/captains_table`, x: 1, y: 4, point: 'restaurant_vip_table' },
-      { sprite: `${C}/dining/dining_chair`, x: 2, y: 6, pass: true },
-      { sprite: `${C}/dining/dining_chair`, x: 3, y: 6, pass: true },
+      { sprite: `${CUSTOM}/dining/banquet_table`, x: 1, y: 3, point: 'restaurant_vip_table' },
       { sprite: 'Modern_Restaurant/props/dining/round_table_laid', x: 6, y: 5 },
       { sprite: `${C}/dining/wine_rack`, x: 8, y: 6 },
     ],
@@ -197,7 +194,7 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
     layout: [
       { sprite: '', rug: [0, 5], x: 4, y: 1 },
       { sprite: `${C}/cabin/double_bed`, x: 0, y: -1, point: 'vip_suite_bed' },
-      { sprite: `${C}/cabin/nightstand`, x: 3, y: 0 },
+      { sprite: `${CUSTOM}/cabin/nightstand_lamp`, x: 3, y: -1 },
       { sprite: `${C}/cabin/minibar`, x: 4, y: -1 },
       { sprite: `${C}/cabin/cabin_desk`, x: 9, y: -1, point: 'vip_suite_desk' },
       { sprite: `${C}/cabin/armchair`, x: 9, y: 1, pass: true },
