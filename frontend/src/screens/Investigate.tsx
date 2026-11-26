@@ -196,10 +196,10 @@ export function Investigate(props: Props) {
       </div>
 
       <p className="muted small controls-help">
-        <kbd>방향키</kbd>·<kbd>WASD</kbd>로 걷고, <kbd>Space</kbd>나 <kbd>Enter</kbd>로 바라보는 사람·물건을 조사한다.
-        클릭하면 그곳까지 걸어간다. <kbd>Tab</kbd>은 수첩, <kbd>Esc</kbd>는 창 닫기. 머리 위{' '}
-        <span className="marker-sample">?</span>는 처음 보는 곳·안 만난 사람, 작은 점은 이미 조사한 곳이다. 새로 알아낸
-        것이 있으면 어디를 다시 볼지 떠올려 보자. 막히면 승무원에게 조언을 구한다.
+        <kbd>방향키</kbd>·<kbd>WASD</kbd> 걷기, <kbd>Space</kbd>·<kbd>Enter</kbd> 바라보는 사람·물건 조사, 클릭하면 그곳까지
+        걷기, <kbd>Tab</kbd> 수첩, <kbd>Esc</kbd> 창 닫기. 머리 위 <span className="marker-sample">?</span>는 처음 보는 곳·안
+        만난 사람, 작은 점은 조사한 곳. 새로 알아낸 것이 있으면 어디를 다시 볼지 떠올려 보고, 막히면 승무원에게 조언을
+        구한다.
       </p>
     </main>
   )
