@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Notebook } from '../components/Notebook'
 import { PersonDialog } from '../components/PersonDialog'
 import { WorldCanvas, type Marker, type Target } from '../components/WorldCanvas'
-import type { GameView, PlanPoint, Topic } from '../types'
+import type { TalkRequest } from '../api'
+import type { GameView, PlanPoint } from '../types'
 import { ASSET_URL, preload } from '../world/assets'
 import { buildWorld, type World } from '../world/build'
 import { personSprite, PIXEL_FONT } from '../world/look'
@@ -12,12 +13,8 @@ interface Props {
   busy: boolean
   onMove: (roomId: string) => void
   onInvestigate: (pointId: string) => void
-  onAsk: (npcId: string, topic: Topic) => void
-  onAskAbout: (npcId: string, clueId: string) => void
-  onChat: (npcId: string, message: string) => Promise<boolean>
+  onTalk: (req: TalkRequest) => Promise<boolean>
   onContradict: (statementId: string, evidenceId: string) => void
-  onAnalyze: (npcId: string, clueId: string) => void
-  onAdvise: (npcId: string) => void
   onAccuse: () => void
 }
 
@@ -133,7 +130,7 @@ export function Investigate(props: Props) {
         )}
 
         {person && (
-          <div className="dialog-wrap">
+          <div className="dialog-wrap side">
             <PersonDialog
               key={person.npcId}
               person={person}
@@ -141,12 +138,8 @@ export function Investigate(props: Props) {
               notes={view.notebook}
               aiEnabled={view.aiEnabled}
               busy={busy}
-              onAsk={(topic) => props.onAsk(person.npcId, topic)}
-              onAskAbout={(clueId) => props.onAskAbout(person.npcId, clueId)}
-              onChat={(message) => props.onChat(person.npcId, message)}
+              onTalk={(req) => props.onTalk({ npcId: person.npcId, ...req })}
               onContradict={props.onContradict}
-              onAnalyze={(clueId) => props.onAnalyze(person.npcId, clueId)}
-              onAdvise={() => props.onAdvise(person.npcId)}
               onClose={() => setDialog(null)}
             />
           </div>

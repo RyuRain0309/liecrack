@@ -1,4 +1,4 @@
-import type { CaseSummary, GameView, Topic } from './types'
+import type { CaseSummary, GameView } from './types'
 
 export class ApiError extends Error {
   readonly code: string
@@ -23,6 +23,17 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
   return data as T
 }
 
+/**
+ * 대화(채팅) 한 번. suggestion(추천 질문 id)이나 clueId(수첩 단서 첨부)가 있으면 사건 데이터로 답이 정해지고
+ * AI는 말투만 입힌다. 문장만 보내면 AI가 인물을 연기한다.
+ */
+export interface TalkRequest {
+  npcId: string
+  message?: string
+  suggestion?: string
+  clueId?: string
+}
+
 const game = (id: string, action: string, body?: unknown) =>
   request<GameView>('POST', `/games/${id}/${action}`, body ?? {})
 
@@ -33,11 +44,7 @@ export const api = {
   start: (id: string) => game(id, 'start'),
   move: (id: string, roomId: string) => game(id, 'move', { roomId }),
   investigate: (id: string, pointId: string) => game(id, 'investigate', { pointId }),
-  ask: (id: string, npcId: string, topic: Topic) => game(id, 'ask', { npcId, topic }),
-  askAbout: (id: string, npcId: string, clueId: string) => game(id, 'ask-about', { npcId, clueId }),
-  analyze: (id: string, npcId: string, clueId: string) => game(id, 'analyze', { npcId, clueId }),
-  advise: (id: string, npcId: string) => game(id, 'advise', { npcId }),
-  chat: (id: string, npcId: string, message: string) => game(id, 'chat', { npcId, message }),
+  talk: (id: string, req: TalkRequest) => game(id, 'talk', req),
   contradict: (id: string, statementId: string, evidenceId: string) =>
     game(id, 'contradict', { statementId, evidenceId }),
   beginAccusation: (id: string) => game(id, 'accusation/begin'),

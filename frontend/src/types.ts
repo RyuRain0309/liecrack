@@ -1,8 +1,6 @@
 // 백엔드 GameView / CaseSummary 와 같은 모양 (backend/.../game/view/GameView.java)
 
 export type Phase = 'CASE_INTRO' | 'INVESTIGATE' | 'ACCUSE' | 'CONFRONT' | 'REVEAL'
-// 용의자: ALIBI/VICTIM/NIGHT, 승무원: DUTY/PASSENGERS
-export type Topic = 'ALIBI' | 'VICTIM' | 'NIGHT' | 'DUTY' | 'PASSENGERS'
 export type ClueKind = 'EVIDENCE' | 'TESTIMONY'
 export type Mark = 'NONE' | 'BROKEN' | 'MISS'
 export type Ending = 'SOLVED' | 'WRONG_CULPRIT' | 'CREDIBILITY_LOST'
@@ -99,14 +97,16 @@ export interface Person {
   specialty: string | null
   /** 함정 용의자의 거짓말을 깨서 혐의가 풀렸는지 */
   cleared: boolean
-  topics: TopicView[]
+  /** 채팅 입력창 위의 추천 질문. 용의자: ALIBI/VICTIM/NIGHT, 승무원: DUTY/PASSENGERS/ADVICE(조언 구하기) */
+  suggestions: Suggestion[]
   lines: Line[]
 }
 
-export interface TopicView {
-  topic: Topic
-  label: string
-  /** 한 번이라도 물었는지 */
+export interface Suggestion {
+  id: string
+  /** 탐정이 하는 말(칩에 그대로 보인다) */
+  question: string
+  /** 한 번이라도 물었는지(화면에 따로 표시하지 않는다) */
   asked: boolean
 }
 

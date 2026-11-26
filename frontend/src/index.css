@@ -640,6 +640,144 @@ canvas.world:focus-visible {
   align-self: flex-start;
 }
 
+/* --- 인물과의 채팅: 맵 오른쪽에 붙는 창. 위에서부터 대화 기록, 힌트(추천 질문), 입력줄 --- */
+
+.dialog-wrap.side {
+  left: auto;
+  width: min(480px, calc(100% - 20px));
+}
+
+.dialog-wrap.side > .dialog.chat {
+  height: 100%;
+}
+
+.dialog.chat {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 12px 14px;
+}
+
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--line);
+}
+
+.chat-note {
+  align-self: center;
+  max-width: 90%;
+  text-align: center;
+}
+
+/* 말풍선: 인물은 왼쪽(밝은 면 + 갈색 픽셀 띠), 탐정은 오른쪽(어두운 면 + 옅은 띠) */
+.bubble {
+  align-self: flex-start;
+  max-width: 88%;
+  margin: 2px;
+  padding: 8px 10px;
+  background: var(--raised);
+  box-shadow:
+    0 -2px 0 var(--frame),
+    0 2px 0 var(--frame),
+    -2px 0 0 var(--frame),
+    2px 0 0 var(--frame);
+}
+
+.bubble.me {
+  align-self: flex-end;
+  background: var(--sunken);
+  box-shadow:
+    0 -2px 0 var(--line),
+    0 2px 0 var(--line),
+    -2px 0 0 var(--line),
+    2px 0 0 var(--line);
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.bubble .note-meta {
+  margin-top: 4px;
+}
+
+.bubble .mark-broken,
+.bubble .mark-miss {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.bubble.typing {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* 증언 말풍선의 모순 지적: 이 대화창에서 가장 중요한 행동이라 강조색 */
+.link.bubble-action {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--accent);
+}
+
+.chat-bottom {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.chat-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.hint-label {
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+/* 추천 질문 칩: 버튼과 같은 픽셀 띠, 문장이 길면 줄을 바꾼다 */
+.btn.chip {
+  white-space: normal;
+  text-align: left;
+  padding: 6px 10px 8px;
+}
+
+.chat-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-input .field {
+  flex: 0 0 132px;
+}
+
+.chat-input input {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-help {
+  margin: 6px 0 0;
+}
+
+.chat-contradict .inline-form {
+  margin-top: 4px;
+}
+
 /* 스프라이트(16×32)의 머리 부분을 4배로 */
 .face {
   flex: none;
@@ -906,7 +1044,8 @@ section > .btn.primary,
 }
 
 select,
-textarea {
+textarea,
+input[type='text'] {
   font: inherit;
   font-size: 15px;
   color: var(--ink);
@@ -919,7 +1058,8 @@ textarea {
 }
 
 select:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+input[type='text']:focus-visible {
   outline: none;
   border-color: var(--accent);
 }
@@ -929,7 +1069,8 @@ textarea {
 }
 
 select:disabled,
-textarea:disabled {
+textarea:disabled,
+input[type='text']:disabled {
   opacity: 0.6;
 }
 

@@ -122,12 +122,8 @@ function App() {
           busy={busy}
           onMove={(roomId) => run(() => api.move(id, roomId))}
           onInvestigate={(pointId) => run(() => api.investigate(id, pointId))}
-          onAsk={(npcId, topic) => run(() => api.ask(id, npcId, topic))}
-          onAskAbout={(npcId, clueId) => run(() => api.askAbout(id, npcId, clueId))}
-          onChat={(npcId, message) => run(() => api.chat(id, npcId, message))}
+          onTalk={(req) => run(() => api.talk(id, req))}
           onContradict={(statementId, evidenceId) => run(() => api.contradict(id, statementId, evidenceId))}
-          onAnalyze={(npcId, clueId) => run(() => api.analyze(id, npcId, clueId))}
-          onAdvise={(npcId) => run(() => api.advise(id, npcId))}
           onAccuse={() => run(() => api.beginAccusation(id))}
         />
       )
