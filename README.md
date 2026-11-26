@@ -25,7 +25,7 @@ backend/    Spring Boot 4 (Java 21, Gradle)
     maps/                  cruise_01.json
     cases/                 case_001.json, case_002.json
 frontend/   React + TypeScript + Vite
-  src/screens/             사건 선택, 소개, 조사(도트 맵 + 대사창), 범인 지목, 결과
+  src/screens/             타이틀(사건 파일), 소개, 조사(도트 맵 + 대사창), 범인 지목, 결과
   src/world/               도트 맵: look.ts(방마다 가구 배치·인물 자리·스프라이트), build.ts(타일 맵·충돌·경로),
                            assets.ts(쓰는 에셋 목록, scripts/gen-assets.py가 look.ts에서 생성)
   src/components/          WorldCanvas(Canvas 렌더러·이동·입력), PersonDialog(대화창), Notebook, CluePicker
@@ -55,7 +55,7 @@ assets/Cruise_Ship/  Modern_Hotel/  Modern_Hospital/  Modern_Restaurant/  Modern
 ### Docker (전체)
 ```bash
 docker compose up --build
-# http://localhost:3000  → 사건 선택 화면
+# http://localhost:3000  → 타이틀 화면(사건 파일)
 # http://localhost:8080/api/health
 ```
 

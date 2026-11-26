@@ -4,10 +4,10 @@
  *   강조색 하나(트렌치코트의 황갈색: 주요 버튼, 포커스, 신뢰도), 경고는 넥타이의 빨강을 밝게.
  *   글자 대비는 바탕·창 위에서 모두 5.5:1 이상.
  * - 글꼴: 제목·버튼·이름처럼 짧은 글은 도트 글꼴 갈무리(src/fonts, OFL), 오래 읽는 본문은 시스템 한글 글꼴.
- *   도트 글꼴은 설계 크기의 정수배로만 쓴다(Galmuri11: 12 / 24 / 36px, 맵 이름표 Galmuri7: 8px).
+ *   도트 글꼴은 설계 크기의 정수배로만 쓴다(Galmuri11: 12 / 24 / 36 / 48px, 맵 이름표 Galmuri7: 8px).
  * - 창: 맵 그림처럼 2px 단위 픽셀 테두리. 바깥 띠는 모서리 한 칸을 비워 계단식으로 둥글린다(box-shadow 네 개).
- *   창은 맵 위 대사창·수첩처럼 떠 있는 것에만 쓰고, 읽는 화면은 바탕 위에 간격과 가는 구분선으로 묶는다.
- * - 크기: 36 / 24 / 16 / 14 / 12px, 간격: 4 / 8 / 16 / 32 / 48px.
+ *   창은 맵 위 대사창·수첩과 타이틀의 사건 파일 메뉴에만 쓰고, 읽는 화면은 바탕 위에 간격과 가는 구분선으로 묶는다.
+ * - 크기: 48(게임 이름) / 36 / 24 / 16 / 14 / 12px, 간격: 4 / 8 / 16 / 32 / 48px.
  */
 @font-face {
   font-family: 'Galmuri11';
@@ -127,6 +127,115 @@ ol {
   margin: 0;
 }
 
+/* --- 타이틀 화면 --- */
+
+.page.title-page {
+  max-width: 760px;
+  padding-top: 64px;
+}
+
+.title-hero {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  margin-bottom: 48px;
+}
+
+.title-hero .lead {
+  margin: 0;
+}
+
+.game-title {
+  font-size: 48px;
+  line-height: 64px;
+}
+
+/* 스프라이트 시트(4프레임)를 --sx배로. 프레임은 steps로 넘겨 픽셀이 미끄러지지 않는다. */
+.sprite {
+  --sx: 6;
+  flex: none;
+  width: calc(16px * var(--sx));
+  height: calc(32px * var(--sx));
+  background-repeat: no-repeat;
+  background-size: calc(64px * var(--sx)) calc(32px * var(--sx));
+  image-rendering: pixelated;
+  animation: sprite-idle 1040ms steps(4) infinite;
+}
+
+@keyframes sprite-idle {
+  to {
+    background-position: calc(-64px * var(--sx)) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sprite {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .title-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .title-hero .sprite {
+    --sx: 4;
+  }
+
+  .game-title {
+    font-size: 36px;
+    line-height: 48px;
+  }
+}
+
+.case-files {
+  padding: 16px 24px 4px;
+}
+
+.window-label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+  margin: 0 0 4px;
+}
+
+.case-file {
+  padding: 16px 0 20px;
+}
+
+.case-file + .case-file {
+  border-top: 1px solid var(--line);
+}
+
+.case-file h3 {
+  font-family: var(--pixel);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  font-synthesis: none;
+  margin: 0 0 4px;
+}
+
+.case-meta {
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.case-meta .pips {
+  margin-left: 4px;
+  vertical-align: -1px;
+}
+
+.case-file .btn {
+  margin-top: 16px;
+}
+
 /* --- 상단 줄 --- */
 
 .topbar {
@@ -215,7 +324,8 @@ canvas.world:focus-visible {
   bottom: 10px;
 }
 
-/* 떠 있는 창: 바깥 갈색 띠(계단식 모서리) + 안쪽 검은 줄 */
+/* 창: 바깥 갈색 띠(계단식 모서리) + 안쪽 검은 줄. 맵 위 대사창·수첩과 타이틀의 사건 파일 메뉴 */
+.window,
 .dialog,
 .overlay {
   background: var(--surface);
@@ -226,6 +336,10 @@ canvas.world:focus-visible {
     -2px 0 0 var(--frame),
     2px 0 0 var(--frame);
   padding: 14px 18px;
+}
+
+.dialog,
+.overlay {
   max-height: calc(min(68vh, 640px) - 20px);
   overflow-y: auto;
 }
@@ -304,14 +418,6 @@ canvas.world:focus-visible {
 
 .rows > li > p {
   margin: 0;
-}
-
-.case-row h2 {
-  margin-top: 0;
-}
-
-.case-row .btn {
-  margin-top: 12px;
 }
 
 .notes > li {
