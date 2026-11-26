@@ -437,9 +437,9 @@ canvas.world:focus-visible {
   margin: 0 0 8px;
 }
 
-.dialog-talk {
+/* .talk(360px)보다 뒤에 와야 하므로 두 클래스로 묶는다: 대화창은 맵이 보이도록 낮게 */
+.talk.dialog-talk {
   max-height: 168px;
-  overflow-y: auto;
   margin-bottom: 12px;
 }
 
