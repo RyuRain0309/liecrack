@@ -5,7 +5,7 @@ import { WorldCanvas, type Marker, type Target } from '../components/WorldCanvas
 import type { GameView, PlanPoint, Topic } from '../types'
 import { ASSET_URL, preload } from '../world/assets'
 import { buildWorld, type World } from '../world/build'
-import { DEFAULT_PERSON_SPRITE, PERSON_SPRITE, PIXEL_FONT } from '../world/look'
+import { personSprite, PIXEL_FONT } from '../world/look'
 
 interface Props {
   view: GameView
@@ -98,8 +98,8 @@ export function Investigate(props: Props) {
   return (
     <main className="page wide">
       <header className="turnbar">
-        <p>
-          <span className="muted">지금 위치 · </span>
+        <p className="location">
+          <span className="muted">지금 위치</span>
           <strong>{here.name}</strong>
         </p>
         <div className="turnbar-actions">
@@ -137,7 +137,7 @@ export function Investigate(props: Props) {
             <PersonDialog
               key={person.npcId}
               person={person}
-              sprite={PERSON_SPRITE[person.npcId] ?? DEFAULT_PERSON_SPRITE}
+              sprite={personSprite(person.npcId)}
               notes={view.notebook}
               aiEnabled={view.aiEnabled}
               busy={busy}
@@ -196,9 +196,10 @@ export function Investigate(props: Props) {
       </div>
 
       <p className="muted small controls-help">
-        방향키·WASD로 걷고, Space나 Enter로 바라보는 사람·물건을 조사한다. 클릭하면 그곳까지 걸어간다. Tab은 수첩, Esc는
-        창 닫기. 머리 위 <strong>?</strong>는 처음 보는 곳·안 만난 사람, 작은 점은 이미 조사한 곳이다. 새로 알아낸 것이
-        있으면 어디를 다시 볼지 떠올려 보자. 막히면 승무원에게 조언을 구한다.
+        <kbd>방향키</kbd>·<kbd>WASD</kbd>로 걷고, <kbd>Space</kbd>나 <kbd>Enter</kbd>로 바라보는 사람·물건을 조사한다.
+        클릭하면 그곳까지 걸어간다. <kbd>Tab</kbd>은 수첩, <kbd>Esc</kbd>는 창 닫기. 머리 위{' '}
+        <span className="marker-sample">?</span>는 처음 보는 곳·안 만난 사람, 작은 점은 이미 조사한 곳이다. 새로 알아낸
+        것이 있으면 어디를 다시 볼지 떠올려 보자. 막히면 승무원에게 조언을 구한다.
       </p>
     </main>
   )

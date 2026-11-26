@@ -272,5 +272,8 @@ export const PERSON_SPOT: Record<string, [number, number]> = {
 export const DETECTIVE_SPRITE = cast('Roaring_Twenties', 'detective')
 export const DEFAULT_PERSON_SPRITE = cast('Cruise_Ship', 'first_officer')
 
+/** 인물의 걷기 스프라이트(배정이 없으면 기본 승무원) */
+export const personSprite = (npcId: string) => PERSON_SPRITE[npcId] ?? DEFAULT_PERSON_SPRITE
+
 /** 맵 위 머리 표시와 이름표 글꼴: 맵 1픽셀 = 글꼴 1픽셀(Galmuri7은 8px 설계). index.css의 @font-face와 같은 이름. */
 export const PIXEL_FONT = "8px 'Galmuri7', system-ui, sans-serif"

@@ -1,5 +1,7 @@
+import { Face } from '../components/Face'
 import { eulReul, ieotda } from '../josa'
 import type { Ending, GameView } from '../types'
+import { personSprite } from '../world/look'
 
 interface Props {
   view: GameView
@@ -14,6 +16,8 @@ const HEADLINE: Record<Ending, string> = {
 
 export function Reveal({ view, onNewGame }: Props) {
   const r = view.reveal!
+  // 결과 데이터에는 이름만 있어 인물 목록에서 얼굴을 찾는다
+  const culprit = view.people.find((p) => p.name === r.culpritName)
   return (
     <main className="page narrow">
       <h1>{HEADLINE[r.ending]}</h1>
@@ -27,7 +31,10 @@ export function Reveal({ view, onNewGame }: Props) {
       {r.confession && (
         <section>
           <h2>{r.culpritName}의 자백</h2>
-          <p className="log-text">{r.confession}</p>
+          <div className="confession">
+            {culprit && <Face sprite={personSprite(culprit.npcId)} />}
+            <p className="log-text">{r.confession}</p>
+          </div>
         </section>
       )}
 

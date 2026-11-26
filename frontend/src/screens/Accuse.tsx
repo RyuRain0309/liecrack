@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { CluePicker } from '../components/CluePicker'
+import { Face } from '../components/Face'
 import type { ConfrontView, GameView, Note } from '../types'
+import { personSprite } from '../world/look'
 
 interface Props {
   view: GameView
@@ -14,7 +16,17 @@ interface Props {
 export function Accuse({ view, busy, onAccuse, onRebut, onCancel }: Props) {
   const a = view.accusation!
   if (a.confront) {
-    return <Confront confront={a.confront} notes={view.notebook} busy={busy} onRebut={onRebut} />
+    // 대결 화면 데이터에는 이름만 있어 용의자 목록에서 얼굴을 찾는다
+    const accusedId = a.suspects.find((s) => s.name === a.confront?.accusedName)?.id
+    return (
+      <Confront
+        confront={a.confront}
+        sprite={accusedId ? personSprite(accusedId) : null}
+        notes={view.notebook}
+        busy={busy}
+        onRebut={onRebut}
+      />
+    )
   }
   return <PickCulprit view={view} busy={busy} onAccuse={onAccuse} onCancel={onCancel} />
 }
@@ -34,7 +46,7 @@ function PickCulprit({ view, busy, onAccuse, onCancel }: Omit<Props, 'onRebut'>)
       <fieldset>
         <legend>범인</legend>
         {a.suspects.map((s) => (
-          <label key={s.id} className="check-row">
+          <label key={s.id} className={s.cleared ? 'check-row suspect-pick cleared' : 'check-row suspect-pick'}>
             <input
               type="radio"
               name="culprit"
@@ -43,6 +55,7 @@ function PickCulprit({ view, busy, onAccuse, onCancel }: Omit<Props, 'onRebut'>)
               disabled={busy}
               onChange={() => setCulprit(s.id)}
             />
+            <Face sprite={personSprite(s.id)} small />
             <span className={s.cleared ? 'muted' : undefined}>
               {s.name}
               {s.cleared && ' · 혐의 풀림'}
@@ -65,12 +78,14 @@ function PickCulprit({ view, busy, onAccuse, onCancel }: Omit<Props, 'onRebut'>)
 
 interface ConfrontProps {
   confront: ConfrontView
+  /** 지목한 사람의 스프라이트(찾지 못하면 null) */
+  sprite: string | null
   notes: Note[]
   busy: boolean
   onRebut: (evidenceId: string) => void
 }
 
-function Confront({ confront: c, notes, busy, onRebut }: ConfrontProps) {
+function Confront({ confront: c, sprite, notes, busy, onRebut }: ConfrontProps) {
   const [evidenceId, setEvidenceId] = useState('')
   const evidence = c.missed.includes(evidenceId) ? '' : evidenceId
   const talkRef = useRef<HTMLOListElement>(null)
@@ -82,10 +97,15 @@ function Confront({ confront: c, notes, busy, onRebut }: ConfrontProps) {
 
   return (
     <main className="page narrow">
-      <h1>최후의 반론</h1>
-      <p className="lead">
-        {c.accusedName}의 반론 {c.number}/{c.total} · {c.label}
-      </p>
+      <header className="face-head">
+        {sprite && <Face sprite={sprite} />}
+        <div>
+          <h1>최후의 반론</h1>
+          <p className="lead">
+            {c.accusedName}의 반론 {c.number}/{c.total} · {c.label}
+          </p>
+        </div>
+      </header>
 
       <ol className="talk confront" ref={talkRef} aria-label="대결에서 주고받은 말">
         {c.lines.map((l, i) => (

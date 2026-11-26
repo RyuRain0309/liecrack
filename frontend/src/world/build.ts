@@ -1,11 +1,10 @@
 import type { Person, PlanView } from '../types'
 import { image } from './assets'
 import {
-  DEFAULT_PERSON_SPRITE,
   DEFAULT_POINT_SPRITE,
   DEFAULT_ROOM,
   PERSON_SPOT,
-  PERSON_SPRITE,
+  personSprite,
   ROOM_LOOK,
   type Place,
   type RoomLook,
@@ -346,7 +345,7 @@ function placePeople(w: World, box: RoomBox, people: Person[]) {
         addThing(w, {
           id: p.npcId,
           kind: 'person',
-          sprite: PERSON_SPRITE[p.npcId] ?? DEFAULT_PERSON_SPRITE,
+          sprite: personSprite(p.npcId),
           room: box.id,
           x,
           y: y - 1,

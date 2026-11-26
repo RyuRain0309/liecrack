@@ -1,5 +1,7 @@
+import { Face } from '../components/Face'
 import { ida } from '../josa'
 import type { GameView } from '../types'
+import { personSprite } from '../world/look'
 
 interface Props {
   view: GameView
@@ -28,11 +30,14 @@ export function Intro({ view, busy, onStart }: Props) {
         <h2>용의자</h2>
         <ul className="rows">
           {suspects.map((s) => (
-            <li key={s.npcId}>
-              <p>
-                <strong>{s.name}</strong> · {s.description}
-              </p>
-              <p className="muted small">지금 {s.roomName}에 있다.</p>
+            <li key={s.npcId} className="person-row">
+              <Face sprite={personSprite(s.npcId)} small />
+              <div>
+                <p>
+                  <strong>{s.name}</strong> · {s.description}
+                </p>
+                <p className="muted small">지금 {s.roomName}에 있다.</p>
+              </div>
             </li>
           ))}
         </ul>
@@ -42,11 +47,14 @@ export function Intro({ view, busy, onStart }: Props) {
         <h2>함께 조사하는 승무원</h2>
         <ul className="rows">
           {crew.map((p) => (
-            <li key={p.npcId}>
-              <p>
-                <strong>{p.name}</strong> · {p.title} · {p.roomName}
-              </p>
-              <p className="muted small">감정 분야: {p.specialty}</p>
+            <li key={p.npcId} className="person-row">
+              <Face sprite={personSprite(p.npcId)} small />
+              <div>
+                <p>
+                  <strong>{p.name}</strong> · {p.title} · {p.roomName}
+                </p>
+                <p className="muted small">감정 분야: {p.specialty}</p>
+              </div>
             </li>
           ))}
         </ul>
