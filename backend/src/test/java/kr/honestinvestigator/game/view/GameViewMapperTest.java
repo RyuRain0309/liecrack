@@ -139,6 +139,22 @@ class GameViewMapperTest {
         assertThat(c.number()).isEqualTo(1);
         assertThat(c.total()).isEqualTo(3);
         assertThat(c.lines()).extracting(GameView.LineView::text).containsExactly("범인의 기회 반론");
+        assertThat(v.confrontPaused()).isFalse();
+        LeakCheck.assertNoLeak(g, v);
+    }
+
+    @Test
+    void 대결에서_물러나면_조사_화면에_돌아갈_대결이_있다고_알린다() {
+        Game g = started();
+        g.beginAccusation();
+        g.accuse("n_culprit");
+        g.retreat();
+        GameView v = mapper.toView(g, false);
+        assertThat(v.phase()).isEqualTo(GamePhase.INVESTIGATE);
+        assertThat(v.plan()).isNotNull();
+        assertThat(v.accusation()).isNull();
+        assertThat(v.confrontPaused()).isTrue();
+        assertThat(v.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
         LeakCheck.assertNoLeak(g, v);
     }
 
@@ -158,10 +174,13 @@ class GameViewMapperTest {
         GameView.RevealView r = mapper.toView(g, false).reveal();
         assertThat(r.ending()).isEqualTo(Verdict.Ending.SOLVED);
         assertThat(r.culpritName()).isEqualTo("범인");
+        assertThat(r.culpritId()).isEqualTo("n_culprit");
+        assertThat(r.accusedId()).isEqualTo("n_culprit");
         assertThat(r.explanation()).isEqualTo("진상 설명 본문");
         assertThat(r.confession()).isEqualTo("범인의 최종 자백");
         assertThat(r.timeline()).hasSize(1);
         assertThat(r.timeline().getFirst().roomName()).isEqualTo("중간");
+        assertThat(r.timeline().getFirst().npcId()).isEqualTo("n_culprit");
         assertThat(r.rebuttals().get(0).claim()).isEqualTo("범인의 기회 반론");
         assertThat(r.rebuttals().get(0).titles()).containsExactly("범인의 자백", "흔적");
         assertThat(r.brokenCount()).isZero();

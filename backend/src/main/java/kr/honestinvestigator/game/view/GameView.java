@@ -11,9 +11,10 @@ import kr.honestinvestigator.scenario.model.Topic;
  * 클라이언트로 나가는 게임 화면 데이터. 플레이어가 알아도 되는 것만 담는다.
  * 진상, 모순 정답, 인물의 말투 설정, 아직 얻지 못한 단서는 결과 화면(REVEAL) 전까지 들어가지 않는다.
  *
- * @param plan       조사 중일 때만
- * @param accusation 최종 추궁 중일 때만
- * @param reveal     결과 화면에서만
+ * @param plan           조사 중일 때만
+ * @param accusation     최종 추궁 중일 때만
+ * @param confrontPaused 최후의 반론에서 물러나 조사 중(다시 지목하러 가면 대결로 바로 돌아간다)
+ * @param reveal         결과 화면에서만
  */
 public record GameView(
         String gameId,
@@ -27,6 +28,7 @@ public record GameView(
         List<PersonView> people,
         List<LogView> log,
         AccusationView accusation,
+        boolean confrontPaused,
         RevealView reveal) {
 
     public record CaseInfo(
@@ -137,12 +139,16 @@ public record GameView(
     }
 
     /**
+     * @param culpritId  범인 npcId(결과 화면에서 얼굴을 찾는 데 쓴다)
+     * @param accusedId  지목한 사람 npcId(지목하지 못하고 끝났으면 null)
      * @param missedLies 깨지 못한 거짓 증언과 그것을 깰 수 있었던 증거
      */
     public record RevealView(
             Verdict.Ending ending,
             boolean solved,
+            String culpritId,
             String culpritName,
+            String accusedId,
             String accusedName,
             String confession,
             String explanation,
@@ -153,7 +159,8 @@ public record GameView(
             List<MissedLie> missedLies) {
     }
 
-    public record TimelineView(String time, String roomName, String event) {
+    /** @param npcId 그 일을 한 인물(피해자나 여럿이 한 일이면 null) */
+    public record TimelineView(String time, String npcId, String roomName, String event) {
     }
 
     /** 결과 화면: 최후의 반론과 그것을 깰 수 있었던 단서 제목 */

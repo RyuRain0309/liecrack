@@ -108,8 +108,18 @@ public final class Game {
         record("조사를 시작한다. %s에 있다.".formatted(rooms.get(roomId).name()), List.of());
     }
 
+    /**
+     * 범인 지목 화면으로 간다. 대결에서 물러난 적이 있으면 범인을 다시 고르지 않고 대결로 바로 돌아가고,
+     * 범인이 지금 반론을 다시 늘어놓는다.
+     */
     public synchronized void beginAccusation() {
         requirePhase(GamePhase.INVESTIGATE);
+        if (rebuttalIndex >= 0) {
+            transition(GamePhase.CONFRONT);
+            confrontLines.add(Line.npc(currentRebuttal().claim()));
+            record("최후의 반론으로 돌아갔다.", List.of());
+            return;
+        }
         transition(GamePhase.ACCUSE);
     }
 
@@ -514,6 +524,25 @@ public final class Game {
         return Optional.empty();
     }
 
+    /**
+     * 대결에서 물러나 다시 조사한다. 신뢰도 1을 잃고, 깬 반론과 헛짚은 증거는 그대로 남는다.
+     * 다시 지목하러 가면 같은 범인의 지금 반론부터 이어 간다({@link #beginAccusation()}).
+     * 내밀 증거가 없어 대결이 막혔을 때 빠져나가는 길이다. 마지막 신뢰도였으면 수사에서 빠진다.
+     *
+     * @return 게임이 끝났으면 결과
+     */
+    public synchronized Optional<Verdict> retreat() {
+        requirePhase(GamePhase.CONFRONT);
+        credibility--;
+        confrontLines.add(Line.detective("…조금 더 알아보고 오겠습니다."));
+        record("최후의 반론에서 물러났다. 신뢰도 %d/%d".formatted(credibility, MAX_CREDIBILITY), List.of());
+        if (credibility <= 0) {
+            return Optional.of(end(Verdict.Ending.CREDIBILITY_LOST, caseFile.truth().culpritNpcId()));
+        }
+        transition(GamePhase.INVESTIGATE);
+        return Optional.empty();
+    }
+
     private Rebuttal currentRebuttal() {
         return caseFile.truth().rebuttals().get(rebuttalIndex);
     }
@@ -608,6 +637,11 @@ public final class Game {
     /** 대결 중 지금 반론 번호(0부터). 대결 전이면 -1, 다 깼으면 반론 수. */
     public synchronized int rebuttalIndex() {
         return rebuttalIndex;
+    }
+
+    /** 대결에서 물러나 조사 중인지(다시 지목하러 가면 대결로 바로 돌아간다). */
+    public synchronized boolean confrontPaused() {
+        return phase == GamePhase.INVESTIGATE && rebuttalIndex >= 0;
     }
 
     /** 대결 중 주고받은 말(복사본). */

@@ -373,7 +373,67 @@ class GameTest {
     }
 
     @Test
-    void 추궁은_용의자와_수첩의_단서로만_하고_대결은_되돌릴_수_없다() {
+    void 대결에서_물러나면_신뢰도를_내고_조사로_돌아가며_다시_지목하면_남은_반론부터() {
+        Game g = collected();
+        g.beginAccusation();
+        g.accuse("n_culprit");
+        g.rebut("k_trace");
+        assertThat(g.retreat()).isEmpty();
+        assertThat(g.phase()).isEqualTo(GamePhase.INVESTIGATE);
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
+        assertThat(g.confrontPaused()).isTrue();
+        g.investigate("p_start");
+
+        // 범인을 다시 고르지 않고 대결로 바로 돌아가, 깨지 않은 반론부터 다시 듣는다
+        g.beginAccusation();
+        assertThat(g.phase()).isEqualTo(GamePhase.CONFRONT);
+        assertThat(g.confrontPaused()).isFalse();
+        assertThat(g.rebuttalIndex()).isEqualTo(1);
+        assertThat(g.confrontLines().getLast().text()).isEqualTo("범인의 수단 반론");
+        g.rebut("k_cause");
+        Verdict v = g.rebut("k_motive").orElseThrow();
+        assertThat(v.solved()).isTrue();
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
+    }
+
+    @Test
+    void 물러날_때_헛짚은_증거는_그대로_남는다() {
+        Game g = collected();
+        g.beginAccusation();
+        g.accuse("n_culprit");
+        g.rebut("k_motive");
+        g.retreat();
+        g.beginAccusation();
+        assertThat(g.missedRebuttalEvidence()).containsExactly("k_motive");
+        assertRule(() -> g.rebut("k_motive"), RuleViolation.ALREADY_TRIED);
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 2);
+    }
+
+    @Test
+    void 마지막_신뢰도로_물러나면_수사에서_빠진다() {
+        Game g = collected();
+        g.beginAccusation();
+        g.accuse("n_culprit");
+        for (String wrong : List.of("k_motive", "k_body", "k_cause", "k_alibi")) {
+            g.rebut(wrong);
+        }
+        assertThat(g.credibility()).isEqualTo(1);
+        Verdict v = g.retreat().orElseThrow();
+        assertThat(v.ending()).isEqualTo(Verdict.Ending.CREDIBILITY_LOST);
+        assertThat(g.phase()).isEqualTo(GamePhase.REVEAL);
+    }
+
+    @Test
+    void 물러나기는_대결_중에만_된다() {
+        Game g = collected();
+        assertRule(g::retreat, RuleViolation.WRONG_PHASE);
+        g.beginAccusation();
+        assertRule(g::retreat, RuleViolation.WRONG_PHASE);
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY);
+    }
+
+    @Test
+    void 추궁은_용의자와_수첩의_단서로만_하고_대결은_취소할_수_없다() {
         Game g = collected();
         g.beginAccusation();
         assertRule(() -> g.accuse("i_doc"), RuleViolation.NOT_A_SUSPECT);

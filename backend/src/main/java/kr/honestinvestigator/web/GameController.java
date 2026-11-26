@@ -127,6 +127,12 @@ public class GameController {
         return games.act(id, g -> g.accuse(req.culpritNpcId()));
     }
 
+    /** 최후의 반론에서 물러나 다시 조사한다(신뢰도 -1). 다시 지목하러 가면 같은 범인의 남은 반론부터. */
+    @PostMapping("/{id}/accusation/retreat")
+    public GameView retreat(@PathVariable String id) {
+        return games.act(id, g -> g.retreat());
+    }
+
     /** 최후의 반론에 증거 내밀기. */
     @PostMapping("/{id}/rebut")
     public GameView rebut(@PathVariable String id, @RequestBody RebutRequest req) {

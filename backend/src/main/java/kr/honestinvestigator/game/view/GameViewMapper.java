@@ -54,6 +54,7 @@ public final class GameViewMapper {
                 people(g),
                 g.log().stream().map(GameViewMapper::log).toList(),
                 phase == GamePhase.ACCUSE || phase == GamePhase.CONFRONT ? accusation(g) : null,
+                g.confrontPaused(),
                 phase == GamePhase.REVEAL ? reveal(g) : null);
     }
 
@@ -147,7 +148,8 @@ public final class GameViewMapper {
         CaseIndex index = g.index();
         Verdict v = g.verdict();
         List<TimelineView> timeline = c.truth().timeline().stream()
-                .map(e -> new TimelineView(e.time(), e.roomId() == null ? null : roomName(g, e.roomId()), e.event()))
+                .map(e -> new TimelineView(e.time(), e.npcId(), e.roomId() == null ? null : roomName(g, e.roomId()),
+                        e.event()))
                 .toList();
         List<RebuttalView> rebuttals = c.truth().rebuttals().stream()
                 .map(r -> new RebuttalView(r.label(), r.claim(),
@@ -163,7 +165,8 @@ public final class GameViewMapper {
         }
         Map<String, Person> people = g.people();
         String accused = v.accusedNpcId() == null ? null : people.get(v.accusedNpcId()).name();
-        return new RevealView(v.ending(), v.solved(), people.get(c.truth().culpritNpcId()).name(), accused,
+        return new RevealView(v.ending(), v.solved(), c.truth().culpritNpcId(), people.get(c.truth().culpritNpcId()).name(),
+                v.accusedNpcId(), accused,
                 v.solved() ? c.truth().confession() : null, c.truth().explanation(), timeline, rebuttals, g.brokenContradictions().size(),
                 c.contradictions().size(), missed);
     }
