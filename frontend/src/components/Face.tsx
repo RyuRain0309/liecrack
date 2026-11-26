@@ -1,14 +1,14 @@
 import { ASSET_URL } from '../world/assets'
 
-/**
- * 인물의 얼굴: 걷기 스프라이트(16×32)의 머리 부분을 크게 잘라 보여 준다. 초상화 에셋은 없다.
- * 대화창은 4배(64px), 목록 속 작은 얼굴은 3배(48px).
- */
-export function Face({ sprite, small }: { sprite: string; small?: boolean }) {
+/** 4배(64px, 대화창·대결 머리), 3배(48px, 목록), 2배(32px, 결과 타임라인) */
+export type FaceSize = 'large' | 'small' | 'tiny'
+
+/** 인물의 얼굴: 걷기 스프라이트(16×32)의 머리 부분을 정수배로 잘라 보여 준다. 초상화 에셋은 없다. */
+export function Face({ sprite, size = 'large' }: { sprite: string; size?: FaceSize }) {
   const url = ASSET_URL[`${sprite}/idle_down`]
   return (
     <div
-      className={small ? 'face small' : 'face'}
+      className={size === 'large' ? 'face' : `face ${size}`}
       aria-hidden="true"
       style={url ? { backgroundImage: `url("${url}")` } : undefined}
     />

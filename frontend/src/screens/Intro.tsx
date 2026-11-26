@@ -106,7 +106,7 @@ export function Intro({ view, busy, onStart }: Props) {
 function PersonRow({ person, children }: { person: Person; children: ReactNode }) {
   return (
     <li className="person-row">
-      <Face sprite={personSprite(person.npcId)} small />
+      <Face sprite={personSprite(person.npcId)} size="small" />
       <div>{children}</div>
     </li>
   )

@@ -152,7 +152,7 @@ function App() {
 
   return (
     <>
-      <div className="topbar">
+      <div className={view.phase === 'REVEAL' ? 'topbar report-width' : 'topbar'}>
         <span className="topbar-title">{view.caseInfo.title}</span>
         {view.phase !== 'REVEAL' && <Credibility value={view.credibility} max={view.maxCredibility} />}
         <button className="link" onClick={newGame}>

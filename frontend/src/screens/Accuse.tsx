@@ -78,7 +78,7 @@ function PickCulprit({ view, busy, onAccuse, onCancel }: Omit<Props, 'onRebut' |
               disabled={busy}
               onChange={() => setCulprit(s.id)}
             />
-            <Face sprite={personSprite(s.id)} small />
+            <Face sprite={personSprite(s.id)} size="small" />
             <span className={s.cleared ? 'muted' : undefined}>
               {s.name}
               {s.cleared && ' · 혐의 풀림'}

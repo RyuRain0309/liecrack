@@ -414,6 +414,12 @@ ol {
   color: var(--muted);
 }
 
+/* 결과 화면은 보고서가 넓어서 상단 줄도 같은 폭으로 */
+.topbar.report-width {
+  max-width: 1440px;
+  padding: 0 24px;
+}
+
 .topbar-title {
   font-weight: 700;
   color: var(--ink);
@@ -588,10 +594,9 @@ canvas.world:focus-visible {
   background-position: 0 -30px;
 }
 
-/* 얼굴 + 글: 소개의 인물 목록, 대결 머리, 자백 */
+/* 얼굴 + 글: 소개의 인물 목록, 대결 머리 */
 .person-row,
-.face-head,
-.confession {
+.face-head {
   display: flex;
   align-items: flex-start;
   gap: 16px;
@@ -607,9 +612,6 @@ canvas.world:focus-visible {
   margin: 0;
 }
 
-.confession .log-text {
-  margin: 0;
-}
 
 .dialog-text {
   margin: 0 0 8px;
@@ -1017,20 +1019,199 @@ legend {
   color: var(--danger);
 }
 
-/* --- 결과 --- */
+/* --- 결과: 판정 한 줄 + 세 칸 보고서(진상 / 최후의 반론 / 실제로 일어난 일). PC에서는 한 화면 --- */
+
+/* 페이지는 창 높이에 고정하고, 내용이 많은 칸(예: 짚지 못한 거짓말이 많을 때)만 안에서 스크롤한다 */
+.page.report {
+  max-width: 1440px;
+  height: calc(100dvh - var(--topbar-h));
+  min-height: 560px;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px;
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.verdict-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.verdict h1 {
+  margin: 0;
+}
+
+.verdict .lead {
+  margin: 0;
+}
+
+.score {
+  display: flex;
+  gap: 32px;
+  margin: 0;
+}
+
+.score dt {
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.score dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* 타임라인 칸이 가장 길어서 넓게 */
+.report-cols {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.report-col {
+  min-height: 0;
+  overflow-y: auto;
+  margin: 2px;
+  padding: 16px 20px;
+}
+
+.report-col h2 {
+  margin: 0 0 12px;
+}
+
+.confession {
+  margin: 0 0 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.confession blockquote {
+  margin: 0;
+}
+
+.confession p {
+  margin: 0;
+}
+
+.confession figcaption {
+  margin-top: 6px;
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.explanation {
+  margin: 0;
+}
+
+.proof + .proof {
+  margin-top: 16px;
+}
+
+.proof.missed {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.proof h3 {
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  font-synthesis: none;
+  color: var(--muted);
+  margin: 0 0 6px;
+}
+
+.claim + .claim {
+  margin-top: 10px;
+}
+
+.claim p {
+  margin: 0;
+}
+
+.claim .note-meta {
+  margin-top: 2px;
+}
+
+.legend {
+  margin: -6px 0 8px;
+}
 
 .timeline > li {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 0;
+  grid-template-columns: 40px 32px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 8px 0;
   border-top: 1px solid var(--line);
+}
+
+.timeline p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 .time {
   font-family: var(--pixel);
   font-size: 12px;
-  line-height: 16px;
+  line-height: 22px;
   color: var(--muted);
+}
+
+/* 범인이 한 일: 시각을 강조색으로(칸 머리의 안내 한 줄이 뜻을 밝힌다) */
+.time.culprit-time {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.face.tiny {
+  width: 32px;
+  height: 32px;
+  background-size: 128px 64px;
+  background-position: 0 -20px;
+}
+
+.face-slot {
+  width: 32px;
+  height: 32px;
+}
+
+@media (max-width: 1100px) {
+  .page.report {
+    height: auto;
+  }
+
+  .report-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .report-col {
+    overflow: visible;
+  }
+
+  .verdict {
+    flex-wrap: wrap;
+  }
 }
