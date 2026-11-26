@@ -13,7 +13,7 @@ import {
   type Thing,
   type World,
 } from '../world/build'
-import { DETECTIVE_SPRITE, FLOOR_SHEET } from '../world/look'
+import { DETECTIVE_SPRITE, FLOOR_SHEET, PIXEL_FONT } from '../world/look'
 
 export type Dir = 'down' | 'up' | 'left' | 'right'
 /** ? 처음 보는 곳·안 만난 사람, · 이미 조사한 곳. 다시 볼 곳은 알려 주지 않는다(플레이어가 추리한다). */
@@ -480,26 +480,28 @@ export function WorldCanvas(props: Props) {
       ctx.fillRect(cx - 5, top - 1, 10, 11)
       ctx.fillStyle = '#f1e9dc'
       ctx.fillRect(cx - 4, top, 8, 9)
+      // 도트 글꼴은 맵 픽셀 칸에 맞춰 정수 좌표에 그린다(글자는 기준선 위 7픽셀, ?는 폭 4픽셀)
       ctx.fillStyle = '#1d150f'
-      ctx.font = 'bold 8px system-ui, sans-serif'
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(mark, cx, top + 5)
+      ctx.font = PIXEL_FONT
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'alphabetic'
+      ctx.fillText(mark, cx - 2, top + 8)
     }
 
     function drawName(t: Thing) {
       const name = propsRef.current.names[t.id]
       if (!name) return
-      ctx.font = '7px system-ui, sans-serif'
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      const cx = (t.x + t.w / 2) * TILE
-      const y = (t.y + t.h) * TILE + 6
-      const w = ctx.measureText(name).width + 6
+      ctx.font = PIXEL_FONT
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'alphabetic'
+      // 글자 높이 7 + 위아래 2픽셀. 글자 폭에는 오른쪽 1픽셀 간격이 들어 있다.
+      const w = Math.round(ctx.measureText(name).width) + 3
+      const left = Math.round((t.x + t.w / 2) * TILE - w / 2)
+      const top = (t.y + t.h) * TILE + 1
       ctx.fillStyle = 'rgba(23, 17, 12, 0.88)'
-      ctx.fillRect(Math.round(cx - w / 2), y - 5, Math.round(w), 10)
+      ctx.fillRect(left, top, w, 11)
       ctx.fillStyle = '#f1e9dc'
-      ctx.fillText(name, cx, y)
+      ctx.fillText(name, left + 2, top + 9)
     }
 
     function loop(now: number) {

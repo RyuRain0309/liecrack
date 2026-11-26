@@ -5,7 +5,7 @@ import { WorldCanvas, type Marker, type Target } from '../components/WorldCanvas
 import type { GameView, PlanPoint, Topic } from '../types'
 import { ASSET_URL, preload } from '../world/assets'
 import { buildWorld, type World } from '../world/build'
-import { DEFAULT_PERSON_SPRITE, PERSON_SPRITE } from '../world/look'
+import { DEFAULT_PERSON_SPRITE, PERSON_SPRITE, PIXEL_FONT } from '../world/look'
 
 interface Props {
   view: GameView
@@ -37,10 +37,12 @@ export function Investigate(props: Props) {
 
   // 소품 크기로 자리를 잡으므로 그림을 다 불러온 뒤 맵을 만든다.
   // 방의 배치와 인물은 판 내내 그대로이므로 판마다 한 번만 만든다.
+  // 캔버스는 글꼴을 스스로 내려받지 않으므로 이름표 글꼴도 미리 불러 둔다(실패하면 시스템 글꼴로 그린다).
   const gameId = view.gameId
   useEffect(() => {
     let alive = true
-    preload(Object.keys(ASSET_URL)).then(() => {
+    const font = document.fonts.load(PIXEL_FONT).catch(() => [])
+    Promise.all([preload(Object.keys(ASSET_URL)), font]).then(() => {
       if (alive) setWorld(buildWorld(viewRef.current.plan!, viewRef.current.people))
     })
     return () => {

@@ -271,3 +271,6 @@ export const PERSON_SPOT: Record<string, [number, number]> = {
 
 export const DETECTIVE_SPRITE = cast('Roaring_Twenties', 'detective')
 export const DEFAULT_PERSON_SPRITE = cast('Cruise_Ship', 'first_officer')
+
+/** 맵 위 머리 표시와 이름표 글꼴: 맵 1픽셀 = 글꼴 1픽셀(Galmuri7은 8px 설계). index.css의 @font-face와 같은 이름. */
+export const PIXEL_FONT = "8px 'Galmuri7', system-ui, sans-serif"

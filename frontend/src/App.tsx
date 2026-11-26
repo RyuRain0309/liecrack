@@ -152,7 +152,7 @@ function App() {
   return (
     <>
       <div className="topbar">
-        <span>{view.caseInfo.title}</span>
+        <span className="topbar-title">{view.caseInfo.title}</span>
         {view.phase !== 'REVEAL' && <Credibility value={view.credibility} max={view.maxCredibility} />}
         <button className="link" onClick={newGame}>
           다른 사건

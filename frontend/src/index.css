@@ -1,25 +1,55 @@
 /*
  * 탐정 추리 게임 화면. 어두운 호두나무 테마 하나만 쓴다(OS 밝기 설정과 상관없이).
- * - 글꼴: 한국어 본문을 오래 읽으므로 시스템 한글 글꼴. 웹폰트를 내려받지 않는다.
  * - 색: 탐정 스프라이트에서 가져온다. 바탕은 중절모보다 짙은 갈색, 글자는 셔츠의 흰색,
  *   강조색 하나(트렌치코트의 황갈색: 주요 버튼, 포커스, 신뢰도), 경고는 넥타이의 빨강을 밝게.
  *   글자 대비는 바탕·창 위에서 모두 5.5:1 이상.
- * - 면: 한 장의 평평한 배경. 카드/그림자 대신 간격과 가는 구분선으로 묶는다.
- * - 크기: 28 / 20 / 16 / 14px, 간격: 4 / 8 / 16 / 32 / 48px.
+ * - 글꼴: 제목·버튼·이름처럼 짧은 글은 도트 글꼴 갈무리(src/fonts, OFL), 오래 읽는 본문은 시스템 한글 글꼴.
+ *   도트 글꼴은 설계 크기의 정수배로만 쓴다(Galmuri11: 12 / 24 / 36px, 맵 이름표 Galmuri7: 8px).
+ * - 창: 맵 그림처럼 2px 단위 픽셀 테두리. 바깥 띠는 모서리 한 칸을 비워 계단식으로 둥글린다(box-shadow 네 개).
+ *   창은 맵 위 대사창·수첩처럼 떠 있는 것에만 쓰고, 읽는 화면은 바탕 위에 간격과 가는 구분선으로 묶는다.
+ * - 크기: 36 / 24 / 16 / 14 / 12px, 간격: 4 / 8 / 16 / 32 / 48px.
  */
+@font-face {
+  font-family: 'Galmuri11';
+  src: url('./fonts/Galmuri11.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Galmuri11';
+  src: url('./fonts/Galmuri11-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Galmuri7';
+  src: url('./fonts/Galmuri7.woff2') format('woff2');
+  font-display: swap;
+}
+
 :root {
   --bg: #17110c;
   --surface: #231a13;
+  --raised: #2e2219;
+  --raised-hover: #3a2b20;
+  --sunken: #120d09;
   --ink: #f1e9dc;
   --muted: #b3a38c;
   --line: #3d2e23;
+  --frame: #6b4c35;
+  --outline: #0b0806;
   --accent: #c4aa7a;
   --accent-hover: #d4bd92;
+  --accent-shade: #8f7650;
   --accent-ink: #1d150f;
   --danger: #e0806c;
-  --radius: 4px;
 
-  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --sans: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --pixel: 'Galmuri11', var(--sans);
+
+  font-family: var(--sans);
   font-size: 16px;
   line-height: 1.6;
   color: var(--ink);
@@ -38,27 +68,23 @@ body {
 
 h1,
 h2,
-h3 {
-  line-height: 1.3;
+legend {
+  font-family: var(--pixel);
+  font-weight: 700;
+  font-synthesis: none;
   margin: 0;
 }
 
 h1 {
-  font-size: 28px;
-  font-weight: 700;
-  margin-bottom: 8px;
+  font-size: 36px;
+  line-height: 48px;
+  margin-bottom: 16px;
 }
 
 h2 {
-  font-size: 20px;
-  font-weight: 600;
-  margin: 32px 0 8px;
-}
-
-h3 {
-  font-size: 16px;
-  font-weight: 600;
-  margin: 16px 0 4px;
+  font-size: 24px;
+  line-height: 32px;
+  margin: 40px 0 12px;
 }
 
 p {
@@ -83,7 +109,6 @@ ol {
 }
 
 .lead {
-  color: var(--ink);
   margin-bottom: 16px;
 }
 
@@ -112,30 +137,28 @@ ol {
   max-width: 1200px;
   margin: 0 auto;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  border-bottom: 2px solid var(--line);
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
   color: var(--muted);
+}
+
+.topbar-title {
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .turnbar {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 16px;
   margin-bottom: 16px;
 }
 
 .turnbar p {
   margin: 0;
-}
-
-.turnbar .ap {
-  margin-left: auto;
-}
-
-.ap strong {
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
 }
 
 /* --- 조사 화면: 도트 맵 --- */
@@ -148,12 +171,18 @@ ol {
 .turnbar-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
 }
 
-/* 맵 위에 대사창·수첩을 겹쳐 띄운다 */
+/* 맵 위에 대사창·수첩을 겹쳐 띄운다. 맵은 창과 같은 픽셀 띠로 두른다. */
 .stage {
   position: relative;
+  margin: 2px;
+  box-shadow:
+    0 -2px 0 var(--frame),
+    0 2px 0 var(--frame),
+    -2px 0 0 var(--frame),
+    2px 0 0 var(--frame);
 }
 
 canvas.world {
@@ -162,13 +191,14 @@ canvas.world {
   height: min(68vh, 640px);
   min-height: 320px;
   background: #100b08;
-  border-radius: var(--radius);
   image-rendering: pixelated;
   outline: none;
 }
 
+/* 키보드로 맵에 들어오면 띠 색이 바뀐다 */
 canvas.world:focus-visible {
-  box-shadow: 0 0 0 2px var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
 }
 
 .stage-loading {
@@ -180,24 +210,29 @@ canvas.world:focus-visible {
 
 .dialog-wrap {
   position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 8px;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
 }
 
+/* 떠 있는 창: 바깥 갈색 띠(계단식 모서리) + 안쪽 검은 줄 */
 .dialog,
 .overlay {
   background: var(--surface);
-  border: 2px solid var(--muted);
-  border-radius: var(--radius);
-  padding: 12px 16px;
-  max-height: calc(min(68vh, 640px) - 16px);
+  border: 2px solid var(--outline);
+  box-shadow:
+    0 -2px 0 var(--frame),
+    0 2px 0 var(--frame),
+    -2px 0 0 var(--frame),
+    2px 0 0 var(--frame);
+  padding: 14px 18px;
+  max-height: calc(min(68vh, 640px) - 20px);
   overflow-y: auto;
 }
 
 .overlay {
   position: absolute;
-  inset: 8px;
+  inset: 10px;
 }
 
 .dialog-head,
@@ -205,21 +240,22 @@ canvas.world:focus-visible {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 
 .dialog-head h2,
 .overlay-head h2 {
-  font-size: 20px;
+  margin: 0;
 }
 
 .dialog-head p {
   margin: 0;
 }
 
-.dialog-close,
+.dialog-head .dialog-close,
 .overlay-head .btn {
   margin-left: auto;
+  align-self: flex-start;
 }
 
 /* 스프라이트(16×32)의 머리 부분을 4배로 */
@@ -231,7 +267,7 @@ canvas.world:focus-visible {
   background-repeat: no-repeat;
   background-size: 256px 128px;
   background-position: 0 -40px;
-  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 2px var(--outline);
   image-rendering: pixelated;
 }
 
@@ -242,17 +278,17 @@ canvas.world:focus-visible {
 .dialog-talk {
   max-height: 168px;
   overflow-y: auto;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 
 .dialog-menu {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
 }
 
 .controls-help {
-  margin-top: 8px;
+  margin-top: 12px;
 }
 
 /* --- 목록 --- */
@@ -275,26 +311,8 @@ canvas.world:focus-visible {
 }
 
 .case-row .btn {
-  margin-top: 8px;
+  margin-top: 12px;
 }
-
-.action-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.action-row p {
-  margin: 2px 0 0;
-}
-
-.status {
-  margin-left: 8px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
 
 .notes > li {
   padding: 8px 0;
@@ -313,15 +331,6 @@ canvas.world:focus-visible {
   padding: 4px 0;
 }
 
-details {
-  margin-top: 32px;
-}
-
-summary {
-  cursor: pointer;
-  color: var(--muted);
-}
-
 .end-turn {
   display: flex;
   align-items: center;
@@ -332,11 +341,6 @@ summary {
 section > .btn.primary,
 .page > .btn.primary {
   margin-top: 32px;
-}
-
-.wrong {
-  color: var(--danger);
-  font-weight: 600;
 }
 
 /* --- 신뢰도 --- */
@@ -350,36 +354,25 @@ section > .btn.primary,
 
 .pips {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
 }
 
 .pip {
   width: 10px;
   height: 10px;
-  border: 1px solid var(--muted);
-  border-radius: 2px;
+  box-shadow: inset 0 0 0 2px var(--frame);
 }
 
 .pip.on {
   background: var(--accent);
-  border-color: var(--accent);
+  box-shadow: none;
 }
 
 .credibility-count {
   font-variant-numeric: tabular-nums;
 }
 
-/* --- 인물 패널 --- */
-
-.panel-part {
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-
-.panel-part h3 {
-  margin-top: 0;
-}
+/* --- 대화 --- */
 
 .talk {
   max-height: 360px;
@@ -397,12 +390,20 @@ section > .btn.primary,
 }
 
 .line p {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
+}
+
+.who,
+.mark-broken,
+.mark-miss {
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  font-synthesis: none;
 }
 
 .who {
-  font-size: 14px;
-  font-weight: 600;
   margin-right: 8px;
 }
 
@@ -412,29 +413,18 @@ section > .btn.primary,
 }
 
 .mark-broken {
-  font-size: 14px;
-  font-weight: 600;
   color: var(--accent);
 }
 
 .mark-miss {
-  font-size: 14px;
-  font-weight: 600;
   color: var(--danger);
-}
-
-.topics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
 }
 
 .inline-form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px;
+  gap: 12px;
   margin-top: 8px;
 }
 
@@ -447,7 +437,9 @@ section > .btn.primary,
 }
 
 .statements legend {
+  font-family: var(--sans);
   font-size: 14px;
+  line-height: 1.6;
   font-weight: 400;
   color: var(--muted);
 }
@@ -458,9 +450,15 @@ section > .btn.primary,
   margin-bottom: 8px;
 }
 
+.filters .link {
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+}
+
 .filters .link[aria-pressed='true'] {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -483,12 +481,18 @@ textarea {
   font: inherit;
   font-size: 15px;
   color: var(--ink);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  background: var(--sunken);
+  border: 2px solid var(--frame);
+  border-radius: 0;
   padding: 6px 8px;
   width: 100%;
   max-width: 100%;
+}
+
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
 }
 
 textarea {
@@ -529,41 +533,77 @@ fieldset {
 }
 
 legend {
-  font-size: 20px;
-  font-weight: 600;
-  margin-bottom: 4px;
+  font-size: 24px;
+  line-height: 32px;
+  margin-bottom: 8px;
 }
 
+/* 버튼: 픽셀 띠 + 아래쪽 그림자 줄. 누르면 그림자 줄이 위로 가서 눌린 것처럼 보인다. */
 .btn {
-  font: inherit;
-  font-size: 15px;
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  font-synthesis: none;
   color: var(--ink);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 6px 14px;
+  background: var(--raised);
+  border: 0;
+  border-radius: 0;
+  margin: 2px;
+  padding: 8px 12px 10px;
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+  box-shadow:
+    0 -2px 0 var(--frame),
+    0 2px 0 var(--frame),
+    -2px 0 0 var(--frame),
+    2px 0 0 var(--frame),
+    inset 0 -2px 0 var(--outline);
+  transition: background-color 120ms ease;
 }
 
 .btn:hover:not(:disabled) {
-  border-color: var(--muted);
+  background: var(--raised-hover);
+}
+
+.btn:active:not(:disabled) {
+  padding: 10px 12px 8px;
+  box-shadow:
+    0 -2px 0 var(--frame),
+    0 2px 0 var(--frame),
+    -2px 0 0 var(--frame),
+    2px 0 0 var(--frame),
+    inset 0 2px 0 var(--outline);
 }
 
 .btn.primary {
+  font-weight: 700;
   color: var(--accent-ink);
   background: var(--accent);
-  border-color: var(--accent);
-  font-weight: 600;
-  padding: 8px 18px;
+  box-shadow:
+    0 -2px 0 var(--accent),
+    0 2px 0 var(--accent),
+    -2px 0 0 var(--accent),
+    2px 0 0 var(--accent),
+    inset 0 -2px 0 var(--accent-shade);
 }
 
 .btn.primary:hover:not(:disabled) {
   background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  box-shadow:
+    0 -2px 0 var(--accent-hover),
+    0 2px 0 var(--accent-hover),
+    -2px 0 0 var(--accent-hover),
+    2px 0 0 var(--accent-hover),
+    inset 0 -2px 0 var(--accent-shade);
+}
+
+.btn.primary:active:not(:disabled) {
+  box-shadow:
+    0 -2px 0 var(--accent),
+    0 2px 0 var(--accent),
+    -2px 0 0 var(--accent),
+    2px 0 0 var(--accent),
+    inset 0 2px 0 var(--accent-shade);
 }
 
 .btn:disabled {
@@ -579,12 +619,22 @@ legend {
   padding: 0;
   /* 링크처럼 쓰는 버튼의 밑줄: 장식이 아니라 누를 수 있다는 표시 deslop-ignore-next-line 09 */
   text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
+}
+
+.link:hover {
+  color: var(--ink);
 }
 
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* 버튼은 픽셀 띠 바깥에 포커스 줄을 긋는다 */
+.btn:focus-visible {
+  outline-offset: 4px;
 }
 
 .error {
@@ -595,32 +645,6 @@ legend {
 }
 
 /* --- 결과 --- */
-
-.verdicts {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 16px 0;
-}
-
-.verdicts th,
-.verdicts td {
-  text-align: left;
-  padding: 8px 12px 8px 0;
-  border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-
-.verdicts th[scope='row'] {
-  white-space: nowrap;
-  width: 1%;
-  font-weight: 600;
-}
-
-.verdicts thead th {
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--muted);
-}
 
 .timeline > li {
   display: grid;

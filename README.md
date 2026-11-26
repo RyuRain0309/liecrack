@@ -29,6 +29,7 @@ frontend/   React + TypeScript + Vite
   src/world/               도트 맵: look.ts(방마다 가구 배치·인물 자리·스프라이트), build.ts(타일 맵·충돌·경로),
                            assets.ts(쓰는 에셋 목록, scripts/gen-assets.py가 look.ts에서 생성)
   src/components/          WorldCanvas(Canvas 렌더러·이동·입력), PersonDialog(대화창), Notebook, CluePicker
+  src/fonts/               도트 글꼴 갈무리(OFL, 한글·라틴만 남겨 줄인 파일, 만드는 법은 그 폴더 README)
 assets/     구매 에셋(저장소에 없음, 아래 "에셋 준비")
 docker-compose.yml
 ```
@@ -49,6 +50,7 @@ assets/Cruise_Ship/  Modern_Hotel/  Modern_Hospital/  Modern_Restaurant/  Modern
 - 방의 가구 배치·인물 자리·스프라이트는 `frontend/src/world/look.ts`에서 고친다. 고친 뒤 `cd frontend && python3 scripts/gen-assets.py`로
   `assets.ts` 목록을 다시 만든다(Vite는 `new URL(...)` 리터럴만 복사하므로 키마다 한 줄씩 적힌다).
 - 배치를 점검할 때는 개발 서버에서 `http://localhost:5173/?overview`로 열면 배 전체가 한 화면에 그려진다(개발 빌드에서만).
+- 화면 글꼴은 구매 에셋이 아니다. 제목·버튼·이름표의 도트 글꼴 갈무리는 OFL이라 `frontend/src/fonts/`에 들어 있고, 본문은 시스템 한글 글꼴을 쓴다.
 
 ### Docker (전체)
 ```bash
