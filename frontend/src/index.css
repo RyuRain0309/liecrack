@@ -255,7 +255,7 @@ ol {
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: 16px 48px;
   align-items: start;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .intro-head h1 {
@@ -277,15 +277,22 @@ ol {
 }
 
 .howto {
-  margin-top: 20px;
+  margin-top: 16px;
 }
 
 .howto-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
   margin-bottom: 8px;
+}
+
+.howto-head p {
+  margin: 0;
+}
+
+.howto-head .btn {
+  margin-left: auto;
 }
 
 .howto-head h2 {
@@ -320,6 +327,65 @@ ol {
 .steps p {
   font-size: 14px;
   margin: 0;
+}
+
+/* 조사 방법 그림: 맵 타일 8×3을 2배로(256×96), 맵과 같은 픽셀 띠 */
+.scene {
+  position: relative;
+  width: 256px;
+  height: 96px;
+  margin: 2px 2px 12px;
+  box-shadow:
+    0 -2px 0 var(--frame),
+    0 2px 0 var(--frame),
+    -2px 0 0 var(--frame),
+    2px 0 0 var(--frame);
+}
+
+.scene canvas {
+  display: block;
+  width: 256px;
+  height: 96px;
+  image-rendering: pixelated;
+}
+
+.scene-key {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+
+/* 그림 속 버튼: 대사창 메뉴 버튼을 줄인 모양(누를 수는 없다) */
+.scene-chip {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink);
+  background: var(--raised);
+  padding: 3px 8px 5px;
+  box-shadow:
+    0 -2px 0 var(--frame),
+    0 2px 0 var(--frame),
+    -2px 0 0 var(--frame),
+    2px 0 0 var(--frame),
+    inset 0 -2px 0 var(--outline);
+}
+
+/* 그림 속 표시: 대화 기록의 "반론을 깼다"와 같은 글자를 맵 이름표 바탕에 */
+.scene-mark {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(23, 17, 12, 0.88);
+  padding: 2px 6px;
 }
 
 @media (max-width: 960px) {

@@ -26,9 +26,10 @@ backend/    Spring Boot 4 (Java 21, Gradle)
     cases/                 case_001.json, case_002.json
 frontend/   React + TypeScript + Vite
   src/screens/             타이틀(사건 파일), 소개, 조사(도트 맵 + 대사창), 범인 지목, 결과
-  src/world/               도트 맵: look.ts(방마다 가구 배치·인물 자리·스프라이트), build.ts(타일 맵·충돌·경로),
+  src/world/               도트 맵: look.ts(방마다 가구 배치·인물 자리·스프라이트, 소개 화면 조사 방법 그림), build.ts(타일 맵·충돌·경로),
                            assets.ts(쓰는 에셋 목록, scripts/gen-assets.py가 look.ts에서 생성)
-  src/components/          WorldCanvas(Canvas 렌더러·이동·입력), PersonDialog(대화창), Notebook, CluePicker
+  src/components/          WorldCanvas(Canvas 렌더러·이동·입력), PersonDialog(대화창), Notebook, CluePicker,
+                           HowtoScene(맵 타일·인물 동작으로 그리는 조사 방법 그림), Face·Sprite(스프라이트 얼굴·전신)
   src/fonts/               도트 글꼴 갈무리(OFL, 한글·라틴만 남겨 줄인 파일, 만드는 법은 그 폴더 README)
 assets/     구매 에셋(저장소에 없음, 아래 "에셋 준비")
 docker-compose.yml

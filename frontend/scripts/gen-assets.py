@@ -29,7 +29,8 @@ for theme in re.findall(r"cruiseWall\('(\w+)'", src):
 for lit in re.findall(r"`([^`]*)`", src) + re.findall(r"'([^'\n]*)'", src):
     for name, val in consts.items():
         lit = lit.replace('${' + name + '}', val)
-    if re.match(r'^[A-Z][\w&]+/props/', lit):
+    # 소품, 그리고 소개 화면 그림처럼 동작을 직접 적은 인물 시트(예: .../animations/cast/detective/point_left)
+    if re.match(r'^[A-Z][\w&]+/props/', lit) or re.match(r'^[A-Z][\w&]+/animations/cast/\w+/\w+$', lit):
         add(lit)
 detective = re.search(r"DETECTIVE_SPRITE = cast\('(\w+)', '(\w+)'\)", src)
 for pack, name in re.findall(r"cast\('([\w&]+)', '(\w+)'\)", src):

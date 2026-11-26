@@ -277,3 +277,88 @@ export const personSprite = (npcId: string) => PERSON_SPRITE[npcId] ?? DEFAULT_P
 
 /** 맵 위 머리 표시와 이름표 글꼴: 맵 1픽셀 = 글꼴 1픽셀(Galmuri7은 8px 설계). index.css의 @font-face와 같은 이름. */
 export const PIXEL_FONT = "8px 'Galmuri7', system-ui, sans-serif"
+
+// ------------------------------------------------------------------ 소개 화면 "조사 방법" 그림
+
+const RT_CAST = 'Roaring_Twenties/animations/cast'
+const HOSP_CAST = 'Modern_Hospital/animations/cast'
+
+/** 장면 속 인물: 16×32 프레임을 가로로 늘어놓은 동작 시트 하나 */
+export interface SceneActor {
+  anim: string
+  /** 그림의 왼쪽 위(타일 단위, 소수 가능) */
+  x: number
+  y: number
+  /** 한 프레임 길이(ms). 맵의 제자리 동작과 같은 260이 기본 */
+  ms?: number
+}
+
+/**
+ * 조사 방법 그림 한 장: 맵과 같은 타일로 그린 가로 8 × 세로 3타일(위 두 줄은 벽 정면, 아래 한 줄은 바닥).
+ * 용의자로는 어느 사건에도 나오지 않는 인물(실크해트 신사 tycoon)을 써서 범인을 암시하지 않는다.
+ */
+export interface HowtoScene {
+  wall: WallSheet
+  floor: [number, number]
+  /** 소품: 그림의 왼쪽 위(타일 단위). 벽에 기대면 y = 3 - 높이 */
+  props: { sprite: string; x: number; y: number }[]
+  actors: SceneActor[]
+  /** 머리 위에 ?를 띄울 소품(props의 번호) */
+  marker?: number
+}
+
+export const HOWTO_SCENES = {
+  // 로비: ?가 뜬 괘종시계 앞에서 탐정이 살핀다
+  investigate: {
+    wall: WALLS.atrium,
+    floor: [4, 2],
+    // 오른쪽 아래 두 칸은 Space 키 자리로 비워 둔다
+    props: [
+      { sprite: `${C}/promenade/indoor_palm`, x: 0, y: 0 },
+      { sprite: `${C}/promenade/brochure_stand`, x: 2, y: 1 },
+      { sprite: `${HOTEL}/lobby/grand_clock`, x: 4, y: 1 },
+    ],
+    actors: [{ anim: `${RT_CAST}/detective/idle_left`, x: 5.25, y: 1 }],
+    marker: 2,
+  },
+  // 의무실: 선의와 마주 보고 감정을 맡긴다
+  analyze: {
+    wall: WALLS.galley,
+    floor: [0, 3],
+    props: [
+      { sprite: `${HOSP}/pharmacy/medicine_shelf_wide`, x: 0, y: 1 },
+      { sprite: `${HOSP}/pharmacy/glass_cabinet`, x: 2, y: 1 },
+      { sprite: `${HOSP}/pharmacy/vaccine_fridge`, x: 7, y: 1 },
+    ],
+    actors: [
+      { anim: `${HOSP_CAST}/doctor/idle_right`, x: 3.5, y: 1 },
+      { anim: `${RT_CAST}/detective/idle_left`, x: 4.75, y: 1 },
+    ],
+  },
+  // 객실: 증언과 맞지 않는 증거를 들고 용의자를 가리킨다
+  contradict: {
+    wall: WALLS.stateroom,
+    floor: [0, 1],
+    props: [
+      { sprite: `${HOTEL}/rooms/floor_lamp`, x: 0, y: 1 },
+      { sprite: `${HOTEL}/rooms/nightstand`, x: 7, y: 2 },
+    ],
+    actors: [
+      { anim: `${RT_CAST}/tycoon/idle_right`, x: 2.25, y: 1 },
+      { anim: `${RT_CAST}/detective/point_left`, x: 3.75, y: 1, ms: 120 },
+    ],
+  },
+  // 식당: 반론을 깨자 범인이 움찔한다
+  accuse: {
+    wall: WALLS.dining_room,
+    floor: [4, 1],
+    props: [
+      { sprite: `${C}/dining/wine_fridge`, x: 0, y: 1 },
+      { sprite: `${HOTEL}/lobby/plant_palm`, x: 7, y: 1 },
+    ],
+    actors: [
+      { anim: `${RT_CAST}/detective/point_right`, x: 2.5, y: 1, ms: 120 },
+      { anim: `${RT_CAST}/tycoon/hurt_left`, x: 4, y: 1, ms: 180 },
+    ],
+  },
+} satisfies Record<string, HowtoScene>

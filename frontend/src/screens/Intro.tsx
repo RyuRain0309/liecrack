@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { Face } from '../components/Face'
+import { HowtoScene } from '../components/HowtoScene'
 import { ida } from '../josa'
 import type { GameView, Person } from '../types'
-import { personSprite } from '../world/look'
+import { HOWTO_SCENES, personSprite } from '../world/look'
 
 interface Props {
   view: GameView
@@ -38,9 +39,9 @@ export function Intro({ view, busy, onStart }: Props) {
             {suspects.map((s) => (
               <PersonRow key={s.npcId} person={s}>
                 <p>
-                  <strong>{s.name}</strong> · {s.description}
+                  <strong>{s.name}</strong> <span className="muted small">지금 {s.roomName}</span>
                 </p>
-                <p className="muted small">지금 {s.roomName}에 있다.</p>
+                <p className="small">{s.description}</p>
               </PersonRow>
             ))}
           </ul>
@@ -51,9 +52,9 @@ export function Intro({ view, busy, onStart }: Props) {
             {crew.map((p) => (
               <PersonRow key={p.npcId} person={p}>
                 <p>
-                  <strong>{p.name}</strong> · {p.title} · {p.roomName}
+                  <strong>{p.name}</strong> <span className="muted small">{p.title} · {p.roomName}</span>
                 </p>
-                <p className="muted small">감정 분야: {p.specialty}</p>
+                <p className="small">감정 분야: {p.specialty}</p>
               </PersonRow>
             ))}
           </ul>
@@ -63,39 +64,41 @@ export function Intro({ view, busy, onStart }: Props) {
       <section className="howto">
         <div className="howto-head">
           <h2>조사 방법</h2>
+          <p className="muted small">
+            당신은 {ida(c.detectiveName)}.{view.aiEnabled && ' 버튼 말고 문장으로 직접 물어도 된다(AI가 인물을 연기한다).'}
+          </p>
           <button className="btn primary" disabled={busy} onClick={onStart}>
             조사 시작
           </button>
         </div>
         <ol className="steps">
           <li>
+            <HowtoScene scene={HOWTO_SCENES.investigate} label="탐정이 머리 위에 ?가 뜬 괘종시계 앞에서 Space를 누르는 그림">
+              <kbd className="scene-key">Space</kbd>
+            </HowtoScene>
             <h3>조사</h3>
-            <p>
-              당신은 {ida(c.detectiveName)}. {c.mapName} 안을 자유롭게 오가며 조사 지점을 살피고 사람들에게 묻는다.
-              이동·조사·질문에는 제한이 없다.
-              {view.aiEnabled && ' 문장으로 직접 물어도 된다(AI가 인물을 연기).'}
-            </p>
+            <p>?가 뜬 곳을 살피고 사람들에게 묻는다. 이동·조사·질문은 무제한.</p>
           </li>
           <li>
+            <HowtoScene scene={HOWTO_SCENES.analyze} label="탐정이 의무실에서 선의에게 감정을 맡기는 그림">
+              <span className="scene-chip">감정 의뢰</span>
+            </HowtoScene>
             <h3>감정</h3>
-            <p>
-              찾은 물건이나 기록은 맞는 승무원에게 감정을 맡긴다. 시신은 선의에게, 통신 기록은 통신사에게. 승무원에게는
-              근무 중 본 것과 승객 이야기를 묻고, 막히면 조언을 구한다.
-            </p>
+            <p>찾은 물건은 맞는 승무원에게 감정을 맡긴다. 막히면 조언을 구한다.</p>
           </li>
           <li>
+            <HowtoScene scene={HOWTO_SCENES.contradict} label="탐정이 용의자를 가리키며 모순을 지적하는 그림">
+              <span className="scene-chip">모순 지적</span>
+            </HowtoScene>
             <h3>모순 지적</h3>
-            <p>
-              용의자의 증언과 맞지 않는 단서를 내민다. 맞으면 숨기던 것을 털어놓고, 틀리면 신뢰도가 1 깎인다.{' '}
-              {view.maxCredibility}칸을 모두 잃으면 수사에서 빠진다.
-            </p>
+            <p>증언과 맞지 않는 증거를 내민다. 틀리면 신뢰도 -1, 0이 되면 실패.</p>
           </li>
           <li>
+            <HowtoScene scene={HOWTO_SCENES.accuse} label="탐정이 범인을 가리키자 범인이 움찔하는 그림">
+              <span className="scene-mark">반론을 깼다</span>
+            </HowtoScene>
             <h3>범인 지목</h3>
-            <p>
-              준비가 되면 범인을 지목한다. 반론마다 맞는 증거를 내밀어 모두 무너뜨리면 자백한다. 증거가 모자라면 신뢰도
-              1을 내고 물러나 더 조사할 수 있다.
-            </p>
+            <p>반론마다 증거를 내밀어 깨면 자백한다. 막히면 신뢰도 1을 내고 물러난다.</p>
           </li>
         </ol>
       </section>
