@@ -110,7 +110,7 @@ export function Investigate(props: Props) {
             기록
           </button>
           <button className="btn" disabled={busy} onClick={onAccuse}>
-            범인 지목하러 가기
+            {view.confrontPaused ? '최후의 반론으로 돌아가기' : '범인 지목하러 가기'}
           </button>
         </div>
       </header>

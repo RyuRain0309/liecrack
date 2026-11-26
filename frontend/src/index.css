@@ -357,6 +357,26 @@ ol {
   max-height: none;
 }
 
+/* 대결에서 물러나기: 주된 행동(증거 제시)과 떨어뜨려 왼쪽 칸 맨 아래에 둔다 */
+.retreat {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.retreat p {
+  margin: 0;
+}
+
+/* 막히기 쉬운 상황 알림: 상자 없이 굵은 앞말과 경고색 한 줄 */
+.warning {
+  color: var(--danger);
+  margin: 8px 0 0;
+}
+
 .notebook-panel {
   min-height: 0;
   overflow-y: auto;

@@ -28,6 +28,8 @@ export interface GameView {
   people: Person[]
   log: LogLine[]
   accusation: AccusationView | null
+  /** 최후의 반론에서 물러나 조사 중(다시 지목하러 가면 대결로 바로 돌아간다) */
+  confrontPaused: boolean
   reveal: RevealView | null
 }
 
@@ -140,12 +142,16 @@ export interface ConfrontView {
 export interface RevealView {
   ending: Ending
   solved: boolean
+  culpritId: string
   culpritName: string
+  /** 지목한 사람(지목하지 못하고 끝났으면 null) */
+  accusedId: string | null
   accusedName: string | null
   /** 해결했을 때 범인의 자백 */
   confession: string | null
   explanation: string
-  timeline: { time: string; roomName: string | null; event: string }[]
+  /** npcId: 그 일을 한 인물(피해자나 여럿이 한 일이면 null) */
+  timeline: { time: string; npcId: string | null; roomName: string | null; event: string }[]
   rebuttals: { label: string; claim: string; titles: string[] }[]
   brokenCount: number
   contradictionCount: number

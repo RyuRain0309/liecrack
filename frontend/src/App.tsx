@@ -140,6 +140,7 @@ function App() {
           busy={busy}
           onAccuse={(culprit) => run(() => api.accuse(id, culprit))}
           onRebut={(evidenceId) => run(() => api.rebut(id, evidenceId))}
+          onRetreat={() => run(() => api.retreat(id))}
           onCancel={() => run(() => api.cancelAccusation(id))}
         />
       )
