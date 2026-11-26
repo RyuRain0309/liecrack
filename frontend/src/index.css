@@ -1,19 +1,22 @@
 /*
- * 텍스트 추리 게임 화면.
+ * 탐정 추리 게임 화면. 어두운 호두나무 테마 하나만 쓴다(OS 밝기 설정과 상관없이).
  * - 글꼴: 한국어 본문을 오래 읽으므로 시스템 한글 글꼴. 웹폰트를 내려받지 않는다.
- * - 색: 중립 배경 + 강조색 하나(짙은 바다색: 주요 버튼, 포커스).
+ * - 색: 탐정 스프라이트에서 가져온다. 바탕은 중절모보다 짙은 갈색, 글자는 셔츠의 흰색,
+ *   강조색 하나(트렌치코트의 황갈색: 주요 버튼, 포커스, 신뢰도), 경고는 넥타이의 빨강을 밝게.
+ *   글자 대비는 바탕·창 위에서 모두 5.5:1 이상.
  * - 면: 한 장의 평평한 배경. 카드/그림자 대신 간격과 가는 구분선으로 묶는다.
  * - 크기: 28 / 20 / 16 / 14px, 간격: 4 / 8 / 16 / 32 / 48px.
  */
 :root {
-  --bg: #ffffff;
-  --ink: #1b1f24;
-  --muted: #5d6670;
-  --line: #dde1e5;
-  --accent: #1d5c7a;
-  --accent-hover: #164a63;
-  --accent-ink: #ffffff;
-  --danger: #a23b2c;
+  --bg: #17110c;
+  --surface: #231a13;
+  --ink: #f1e9dc;
+  --muted: #b3a38c;
+  --line: #3d2e23;
+  --accent: #c4aa7a;
+  --accent-hover: #d4bd92;
+  --accent-ink: #1d150f;
+  --danger: #e0806c;
   --radius: 4px;
 
   font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
@@ -21,21 +24,7 @@
   line-height: 1.6;
   color: var(--ink);
   background: var(--bg);
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #16191c;
-    --ink: #e4e7ea;
-    --muted: #9aa3ac;
-    --line: #30363c;
-    --accent: #7cb8d4;
-    --accent-hover: #9ccbe0;
-    --accent-ink: #0f1a20;
-    --danger: #e08a7b;
-    color-scheme: dark;
-  }
+  color-scheme: dark;
 }
 
 * {
@@ -172,7 +161,7 @@ canvas.world {
   width: 100%;
   height: min(68vh, 640px);
   min-height: 320px;
-  background: #0d1420;
+  background: #100b08;
   border-radius: var(--radius);
   image-rendering: pixelated;
   outline: none;
@@ -198,8 +187,8 @@ canvas.world:focus-visible {
 
 .dialog,
 .overlay {
-  background: var(--bg);
-  border: 2px solid var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--muted);
   border-radius: var(--radius);
   padding: 12px 16px;
   max-height: calc(min(68vh, 640px) - 16px);

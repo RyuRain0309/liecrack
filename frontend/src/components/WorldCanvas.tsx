@@ -324,7 +324,7 @@ export function WorldCanvas(props: Props) {
       const H = canvas.height
       ctx.imageSmoothingEnabled = false
       ctx.setTransform(1, 0, 0, 1, 0, 0)
-      ctx.fillStyle = '#0d1420'
+      ctx.fillStyle = '#100b08'
       ctx.fillRect(0, 0, W, H)
 
       const px = me.px
@@ -414,10 +414,10 @@ export function WorldCanvas(props: Props) {
     }
 
     function drawBorder(x: number, y: number, dx: number, dy: number) {
-      ctx.fillStyle = '#1c2230'
+      ctx.fillStyle = '#1d150f'
       ctx.fillRect(dx, dy, TILE, TILE)
       // 바닥·벽면과 맞닿은 쪽에 밝은 테두리
-      ctx.fillStyle = '#dfe4ec'
+      ctx.fillStyle = '#e6dccb'
       const open = (xx: number, yy: number) => {
         if (xx < 0 || yy < 0 || xx >= world.cols || yy >= world.rows) return false
         const k = world.kind[at(world, xx, yy)]
@@ -468,19 +468,19 @@ export function WorldCanvas(props: Props) {
       const cx = Math.round((t.x + t.w / 2) * TILE)
       if (mark === '·') {
         // 조사할 수 있는 곳이라는 것만 알려 주는 작은 점(움직이지 않는다)
-        ctx.fillStyle = 'rgba(28, 34, 48, 0.75)'
+        ctx.fillStyle = 'rgba(29, 21, 15, 0.75)'
         ctx.fillRect(cx - 2, t.y * TILE - 6, 5, 5)
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'
+        ctx.fillStyle = 'rgba(241, 233, 220, 0.85)'
         ctx.fillRect(cx - 1, t.y * TILE - 5, 3, 3)
         return
       }
       const bob = Math.round(Math.sin(now / 250) * 1)
       const top = t.y * TILE - 11 + bob
-      ctx.fillStyle = '#1c2230'
+      ctx.fillStyle = '#1d150f'
       ctx.fillRect(cx - 5, top - 1, 10, 11)
-      ctx.fillStyle = '#ffffff'
+      ctx.fillStyle = '#f1e9dc'
       ctx.fillRect(cx - 4, top, 8, 9)
-      ctx.fillStyle = '#1c2230'
+      ctx.fillStyle = '#1d150f'
       ctx.font = 'bold 8px system-ui, sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
@@ -496,9 +496,9 @@ export function WorldCanvas(props: Props) {
       const cx = (t.x + t.w / 2) * TILE
       const y = (t.y + t.h) * TILE + 6
       const w = ctx.measureText(name).width + 6
-      ctx.fillStyle = 'rgba(16, 20, 28, 0.85)'
+      ctx.fillStyle = 'rgba(23, 17, 12, 0.88)'
       ctx.fillRect(Math.round(cx - w / 2), y - 5, Math.round(w), 10)
-      ctx.fillStyle = '#ffffff'
+      ctx.fillStyle = '#f1e9dc'
       ctx.fillText(name, cx, y)
     }
 
