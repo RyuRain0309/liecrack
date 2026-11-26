@@ -89,13 +89,16 @@ class GameViewMapperTest {
         assertThat(culprit.roomName()).isEqualTo("중간");
         assertThat(culprit.lines()).hasSize(2);
         assertThat(culprit.lines().get(1).revealed()).containsExactly("k_alibi");
-        assertThat(culprit.topics()).extracting(GameView.TopicView::asked).containsExactly(true, false, false);
+        assertThat(culprit.suggestions()).extracting(GameView.SuggestionView::asked).containsExactly(true, false, false);
+        assertThat(culprit.suggestions().getFirst().question()).isEqualTo(Topic.ALIBI.question());
 
         PersonView doc = person(mapper.toView(g, false), "i_doc");
         assertThat(doc.title()).isEqualTo("선의");
-        assertThat(doc.topics()).extracting(GameView.TopicView::topic).containsExactly(Topic.DUTY, Topic.PASSENGERS);
-        assertThat(culprit.topics()).extracting(GameView.TopicView::topic)
-                .containsExactly(Topic.ALIBI, Topic.VICTIM, Topic.NIGHT);
+        // 승무원은 주제 두 개 뒤에 조언 구하기
+        assertThat(doc.suggestions()).extracting(GameView.SuggestionView::id).containsExactly("DUTY", "PASSENGERS", "ADVICE");
+        assertThat(doc.suggestions().getLast().question()).isEqualTo(Game.ADVICE_QUESTION);
+        assertThat(culprit.suggestions()).extracting(GameView.SuggestionView::id)
+                .containsExactly("ALIBI", "VICTIM", "NIGHT");
         assertThat(doc.specialty()).isEqualTo("시신 감정");
     }
 

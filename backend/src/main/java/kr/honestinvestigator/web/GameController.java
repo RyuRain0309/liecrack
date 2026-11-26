@@ -2,7 +2,6 @@ package kr.honestinvestigator.web;
 
 import kr.honestinvestigator.game.GameService;
 import kr.honestinvestigator.game.view.GameView;
-import kr.honestinvestigator.scenario.model.Topic;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,19 +31,15 @@ public class GameController {
     public record InvestigateRequest(String pointId) {
     }
 
-    public record AskRequest(String npcId, Topic topic) {
-    }
-
-    public record ClueRequest(String npcId, String clueId) {
-    }
-
     public record ContradictRequest(String statementId, String evidenceId) {
     }
 
-    public record ChatRequest(String npcId, String message) {
-    }
-
-    public record NpcRequest(String npcId) {
+    /**
+     * @param message    탐정이 쓴 말(추천 질문이면 비워도 된다)
+     * @param suggestion 추천 질문 id(주제 이름 또는 ADVICE)
+     * @param clueId     함께 내미는 수첩 단서
+     */
+    public record TalkRequest(String npcId, String message, String suggestion, String clueId) {
     }
 
     public record AccuseRequest(String culpritNpcId) {
@@ -79,36 +74,18 @@ public class GameController {
         return games.act(id, g -> g.investigate(req.pointId()));
     }
 
-    @PostMapping("/{id}/ask")
-    public GameView ask(@PathVariable String id, @RequestBody AskRequest req) {
-        return games.act(id, g -> g.ask(req.npcId(), req.topic()));
-    }
-
-    @PostMapping("/{id}/ask-about")
-    public GameView askAbout(@PathVariable String id, @RequestBody ClueRequest req) {
-        return games.act(id, g -> g.askAbout(req.npcId(), req.clueId()));
-    }
-
-    @PostMapping("/{id}/analyze")
-    public GameView analyze(@PathVariable String id, @RequestBody ClueRequest req) {
-        return games.act(id, g -> g.analyze(req.npcId(), req.clueId()));
+    /**
+     * 대화(채팅). 추천 질문이나 단서를 붙이면 사건 데이터로 답이 정해지고 AI는 말투만 입힌다.
+     * 문장만 보내면 AI가 인물을 연기한다(키가 없으면 AI_UNAVAILABLE).
+     */
+    @PostMapping("/{id}/talk")
+    public GameView talk(@PathVariable String id, @RequestBody TalkRequest req) {
+        return games.talk(id, req.npcId(), req.message(), req.suggestion(), req.clueId());
     }
 
     @PostMapping("/{id}/contradict")
     public GameView contradict(@PathVariable String id, @RequestBody ContradictRequest req) {
         return games.act(id, g -> g.contradict(req.statementId(), req.evidenceId()));
-    }
-
-    /** 승무원에게 조언 구하기(무료). 다음에 볼 방향만 짚는다. */
-    @PostMapping("/{id}/advise")
-    public GameView advise(@PathVariable String id, @RequestBody NpcRequest req) {
-        return games.act(id, g -> g.advise(req.npcId()));
-    }
-
-    /** 자유 질문(AI). 키가 없으면 AI_UNAVAILABLE. */
-    @PostMapping("/{id}/chat")
-    public GameView chat(@PathVariable String id, @RequestBody ChatRequest req) {
-        return games.chat(id, req.npcId(), req.message());
     }
 
     @PostMapping("/{id}/accusation/begin")

@@ -65,6 +65,41 @@ public class GameService {
     }
 
     /**
+     * 대화(채팅). 추천 질문(주제 이름 또는 {@link Game#ADVICE})이나 수첩 단서를 붙인 말은 사건 데이터로 답과
+     * 수첩 기록이 먼저 정해지고, AI가 쓸 수 있으면 그 대사에 인물의 말투만 입힌다. AI가 실패하거나 횟수를 다 쓰면
+     * 대본 대사를 그대로 둔다(게임이 막히지 않는다). 문장만 보내면 {@link #chat} 자유 질문이다.
+     */
+    public GameView talk(String gameId, String npcId, String message, String suggestion, String clueId) {
+        if (suggestion == null && clueId == null) {
+            return chat(gameId, npcId, message);
+        }
+        if (message != null && message.strip().length() > limits.maxMessageLength()) {
+            throw new GameRuleException(RuleViolation.BAD_MESSAGE,
+                    "질문은 %d자까지 쓸 수 있다".formatted(limits.maxMessageLength()));
+        }
+        Game game = find(gameId);
+        Game.TalkTurn turn;
+        VoiceRequest request = null;
+        synchronized (game) {
+            turn = game.scriptedTalk(npcId, suggestion, clueId, message);
+            if (voice.available()) {
+                request = game.prepareVoice(turn, limits);
+            }
+        }
+        if (request != null) {
+            try {
+                VoiceReply reply = voice.reply(request);
+                synchronized (game) {
+                    game.applyVoice(turn, reply);
+                }
+            } catch (RuntimeException e) {
+                log.warn("말투 입히기 실패, 대본 대사로 둔다 (game {}, npc {}): {}", gameId, npcId, e.getMessage());
+            }
+        }
+        return view(game);
+    }
+
+    /**
      * 자유 질문. AI 호출은 게임 잠금 밖에서 하므로 기다리는 동안에도 화면 조회는 막히지 않는다.
      * AI가 실패하면 횟수를 차감하지 않고 AI_ERROR로 알린다.
      */
@@ -101,7 +136,8 @@ public class GameService {
         }
     }
 
-    private Game find(String gameId) {
+    /** 패키지 안(테스트)에서도 게임을 직접 확인한다. */
+    Game find(String gameId) {
         Game game = games.get(gameId);
         if (game == null) {
             throw new NotFoundException("없는 게임: " + gameId);

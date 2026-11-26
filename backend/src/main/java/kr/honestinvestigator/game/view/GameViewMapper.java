@@ -26,7 +26,7 @@ import kr.honestinvestigator.game.view.GameView.RebuttalView;
 import kr.honestinvestigator.game.view.GameView.ConfrontView;
 import kr.honestinvestigator.game.view.GameView.RevealView;
 import kr.honestinvestigator.game.view.GameView.TimelineView;
-import kr.honestinvestigator.game.view.GameView.TopicView;
+import kr.honestinvestigator.game.view.GameView.SuggestionView;
 import kr.honestinvestigator.scenario.model.CaseFile;
 import kr.honestinvestigator.scenario.model.CaseIndex;
 import kr.honestinvestigator.scenario.model.Clue;
@@ -115,13 +115,17 @@ public final class GameViewMapper {
     private List<PersonView> people(Game g) {
         List<PersonView> out = new ArrayList<>();
         for (Person p : g.people().values()) {
-            List<TopicView> topics = new ArrayList<>();
+            List<SuggestionView> suggestions = new ArrayList<>();
             for (Topic t : Topic.forPerson(p.suspect())) {
-                topics.add(new TopicView(t, t.label(), g.topicProgress(p.npcId(), t) != Game.Progress.NOT_YET));
+                suggestions.add(new SuggestionView(t.name(), t.question(),
+                        g.topicProgress(p.npcId(), t) != Game.Progress.NOT_YET));
+            }
+            if (!p.suspect()) {
+                suggestions.add(new SuggestionView(Game.ADVICE, Game.ADVICE_QUESTION, false));
             }
             List<LineView> lines = g.conversation(p.npcId()).stream().map(GameViewMapper::line).toList();
             out.add(new PersonView(p.npcId(), p.name(), p.title(), p.description(), p.roomId(),
-                    roomName(g, p.roomId()), p.suspect(), p.specialty(), g.isCleared(p.npcId()), topics, lines));
+                    roomName(g, p.roomId()), p.suspect(), p.specialty(), g.isCleared(p.npcId()), suggestions, lines));
         }
         return out;
     }

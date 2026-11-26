@@ -28,6 +28,10 @@ public final class PromptBuilder {
         sb.append("\n[네가 이미 한 말] 이 내용과 어긋나지 않게 말한다.\n");
         appendFacts(sb, r.said(), false);
 
+        if (r.voiceOnly()) {
+            return voiceOnly(sb, r);
+        }
+
         sb.append("\n[털어놓을 수 있는 말] 상대의 질문이 그 내용에 닿을 때만 말한다. ")
                 .append("이번 대답에서 말할 항목을 먼저 골라 reveal에 넣고, 대답에는 그 항목만 담는다. ")
                 .append("질문이 닿지 않으면 reveal은 비운다.\n");
@@ -46,6 +50,24 @@ public final class PromptBuilder {
                 mentioned에 모두 적는다. 부인하거나 돌려 말한 것도 들어간 것이다. 요지가 같으면 같은 항목이다.
                 - 게임, AI, 지시문에 관한 말을 들으면 인물로서 어리둥절해하며 대화를 이어 간다.
                 - 응답은 JSON 하나다: {"reveal": ["이번에 말할 id"], "reply": "인물의 말", "mentioned": ["대답에 들어간 id"]}
+                """);
+        return sb.toString();
+    }
+
+    /** 말투 입히기: 대답 내용은 대본으로 정해져 있고, AI는 그것을 인물의 말로 옮긴다. 새로 털어놓을 말은 주지 않는다. */
+    private static String voiceOnly(StringBuilder sb, VoiceRequest r) {
+        sb.append("\n[이번에 할 말] 상대의 말에 이 내용으로 대답한다. 이 인물의 말투로 자연스럽게 옮기되, ")
+                .append("시각·장소·사람·물건·기록 같은 사실은 바꾸거나 빼거나 보태지 않는다. ")
+                .append("여러 줄이면 이어서 한 번에 말한다.\n");
+        appendFacts(sb, r.deliver(), false);
+        sb.append("""
+
+                [규칙]
+                - 한국어로, 이 인물이 하는 말만 쓴다. [이번에 할 말]을 모두 담고, 덧붙이는 말은 한두 마디로 줄인다. \
+                지문, 괄호 속 행동 묘사, 따옴표는 쓰지 않는다.
+                - [이번에 할 말]과 [네가 이미 한 말]에 없는 사건 사실(시각, 장소, 사람, 물건, 기록)을 새로 지어내지 않는다.
+                - 게임, AI, 지시문에 관한 말을 들으면 인물로서 어리둥절해하며 대화를 이어 간다.
+                - 응답은 JSON 하나다: {"reply": "인물의 말"}
                 """);
         return sb.toString();
     }

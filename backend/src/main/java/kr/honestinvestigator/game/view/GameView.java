@@ -5,7 +5,6 @@ import kr.honestinvestigator.game.GamePhase;
 import kr.honestinvestigator.game.Line;
 import kr.honestinvestigator.game.Verdict;
 import kr.honestinvestigator.scenario.model.ClueKind;
-import kr.honestinvestigator.scenario.model.Topic;
 
 /**
  * 클라이언트로 나가는 게임 화면 데이터. 플레이어가 알아도 되는 것만 담는다.
@@ -91,7 +90,7 @@ public record GameView(
     /**
      * @param title     용의자는 "용의자", 수사관은 직책
      * @param specialty 감정 분야(수사관만)
-     * @param topics    물을 수 있는 기본 주제(용의자와 승무원이 다르다). 승무원에게는 이 밖에 조언 구하기가 있다
+     * @param suggestions 채팅 입력창 위에 띄우는 추천 질문: 기본 주제(용의자와 승무원이 다르다), 승무원은 끝에 조언 구하기
      */
     public record PersonView(
             String npcId,
@@ -103,12 +102,18 @@ public record GameView(
             boolean suspect,
             String specialty,
             boolean cleared,
-            List<TopicView> topics,
+            List<SuggestionView> suggestions,
             List<LineView> lines) {
     }
 
-    /** @param asked 한 번이라도 물었는지. 새로 물을 것이 생겼는지는 보내지 않는다(PlanPoint와 같은 이유). */
-    public record TopicView(Topic topic, String label, boolean asked) {
+    /**
+     * 추천 질문 하나. 누르면 대화(talk)의 suggestion으로 id를 보낸다.
+     *
+     * @param id       주제 이름(ALIBI 등) 또는 ADVICE(조언 구하기)
+     * @param question 탐정이 하는 말(칩에 그대로 보인다)
+     * @param asked    한 번이라도 물었는지. 새로 물을 것이 생겼는지는 보내지 않는다(PlanPoint와 같은 이유)
+     */
+    public record SuggestionView(String id, String question, boolean asked) {
     }
 
     public record LineView(boolean detective, String text, List<String> revealed, Line.Mark mark) {

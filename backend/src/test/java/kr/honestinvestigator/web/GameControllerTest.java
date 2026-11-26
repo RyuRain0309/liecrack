@@ -67,23 +67,26 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.plan.currentRoomId").value("vip_suite"))
                 .andExpect(jsonPath("$.notebook[0].clueId").value("c1_body"));
 
-        act(id, "analyze", "{\"npcId\":\"ship_doctor\",\"clueId\":\"c1_body\"}")
+        // 승무원에게 단서를 붙여 말하면 감정 의뢰
+        act(id, "talk", "{\"npcId\":\"ship_doctor\",\"clueId\":\"c1_body\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.notebook[1].clueId").value("c1_cause_of_death"))
                 .andExpect(jsonPath("$.notebook[1].source").value("문소영(선의)의 감정"));
 
-        act(id, "ask", "{\"npcId\":\"jeong_taeo\",\"topic\":\"ALIBI\"}")
+        // 추천 질문(주제)
+        act(id, "talk", "{\"npcId\":\"jeong_taeo\",\"suggestion\":\"ALIBI\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.plan.currentRoomId").value("deck"))
                 .andExpect(jsonPath("$.notebook[2].clueId").value("c1_jeong_alibi"))
-                .andExpect(jsonPath("$.notebook[2].statement").value(true));
+                .andExpect(jsonPath("$.notebook[2].statement").value(true))
+                .andExpect(jsonPath("$.people[?(@.npcId=='jeong_taeo')].suggestions[0].id").value("ALIBI"));
     }
 
     @Test
     void 모순을_지적하고_헛짚으면_신뢰도가_깎인다() throws Exception {
         String id = createGame();
         mvc.perform(post("/api/games/" + id + "/start"));
-        act(id, "ask", "{\"npcId\":\"jeong_taeo\",\"topic\":\"ALIBI\"}");
+        act(id, "talk", "{\"npcId\":\"jeong_taeo\",\"suggestion\":\"ALIBI\"}");
         act(id, "investigate", "{\"pointId\":\"restaurant_bar\"}");
 
         act(id, "contradict", "{\"statementId\":\"c1_jeong_alibi\",\"evidenceId\":\"c1_bar_order\"}")
@@ -140,18 +143,19 @@ class GameControllerTest {
         mvc.perform(post("/api/games/" + id + "/start"));
         act(id, "move", "{\"roomId\":\"nowhere\"}")
                 .andExpect(jsonPath("$.code").value("UNKNOWN_ROOM"));
-        act(id, "ask", "{\"npcId\":\"jeong_taeo\",\"topic\":\"WEATHER\"}")
+        act(id, "talk", "{\"npcId\":\"jeong_taeo\",\"suggestion\":\"WEATHER\"}")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
-        act(id, "analyze", "{\"npcId\":\"jeong_taeo\",\"clueId\":\"c1_body\"}")
-                .andExpect(jsonPath("$.code").value("NOT_AN_INVESTIGATOR"));
-        act(id, "ask", "{\"npcId\":\"ship_doctor\",\"topic\":\"ALIBI\"}")
                 .andExpect(jsonPath("$.code").value("WRONG_TOPIC"));
-        act(id, "advise", "{\"npcId\":\"ship_doctor\"}")
+        act(id, "talk", "{\"npcId\":\"jeong_taeo\",\"clueId\":\"c1_body\"}")
+                .andExpect(jsonPath("$.code").value("CLUE_NOT_IN_NOTEBOOK"));
+        act(id, "talk", "{\"npcId\":\"ship_doctor\",\"suggestion\":\"ALIBI\"}")
+                .andExpect(jsonPath("$.code").value("WRONG_TOPIC"));
+        act(id, "talk", "{\"npcId\":\"ship_doctor\",\"suggestion\":\"ADVICE\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.people[?(@.npcId=='ship_doctor')].lines[1].text")
                         .value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.containsString("현장"))));
-        act(id, "chat", "{\"npcId\":\"jeong_taeo\",\"message\":\"어디 계셨습니까?\"}")
+        // 문장만 보내면 AI 자유 질문(키가 없으면 쓸 수 없다)
+        act(id, "talk", "{\"npcId\":\"jeong_taeo\",\"message\":\"어디 계셨습니까?\"}")
                 .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
         mvc.perform(get("/api/games/nope")).andExpect(status().isNotFound());
         mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON).content("{\"caseId\":\"nope\"}"))

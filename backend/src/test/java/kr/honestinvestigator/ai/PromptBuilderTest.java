@@ -86,6 +86,25 @@ class PromptBuilderTest {
     }
 
     @Test
+    void 말투_입히기_프롬프트에는_이번에_할_말과_이미_한_말만_있고_털어놓을_목록은_없다() {
+        Game g = case001();
+        g.scriptedTalk("jeong_taeo", "ALIBI", null, null);
+        Game.TalkTurn turn = g.scriptedTalk("jeong_taeo", "NIGHT", null, null);
+        VoiceRequest r = g.prepareVoice(turn, LIMITS);
+        String prompt = PromptBuilder.system(r);
+        CaseFile c = g.caseFile();
+
+        assertThat(prompt).contains("[이번에 할 말]", turn.lines().get(1).text(), "{\"reply\": \"인물의 말\"}");
+        assertThat(prompt).doesNotContain("[털어놓을 수 있는 말]", "reveal", "범인", c.truth().explanation());
+        // 아직 얻지 않은 정태오의 증언(피해자와의 관계)도 들어가지 않는다
+        Clue victim = c.clues().stream().filter(x -> x.clueId().equals("c1_jeong_victim")).findFirst().orElseThrow();
+        assertThat(prompt).doesNotContain(victim.text());
+        for (Contradiction x : c.contradictions()) {
+            assertThat(prompt).doesNotContain(x.reaction());
+        }
+    }
+
+    @Test
     void 메시지는_탐정부터_번갈아_나오고_같은_쪽_말은_합친다() {
         VoiceRequest r = new VoiceRequest("A", "용의자", "-", "-", true, "-", "탐정", List.of(), List.of(),
                 List.of(new Turn(false, "앞선 인물 말"), new Turn(true, "질문1"), new Turn(false, "대답1"),

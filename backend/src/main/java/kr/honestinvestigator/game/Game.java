@@ -42,6 +42,12 @@ public final class Game {
 
     public static final int MAX_CREDIBILITY = 5;
 
+    /** 채팅의 추천 질문 중 조언 구하기(승무원)의 id. 나머지 추천 질문 id는 주제({@link Topic}) 이름이다. */
+    public static final String ADVICE = "ADVICE";
+
+    /** 조언을 구할 때 탐정이 하는 말. */
+    public static final String ADVICE_QUESTION = "지금 무엇부터 보는 게 좋을까요?";
+
     /** 진척 표시: 아직 안 함 / 했음 / 했는데 지금 다시 하면 새로 나올 것이 있음. */
     public enum Progress {
         NOT_YET,
@@ -243,7 +249,7 @@ public final class Game {
             throw new GameRuleException(RuleViolation.NOT_AN_INVESTIGATOR, who.name() + "에게는 조언을 구할 수 없다");
         }
         walkTo(who.roomId());
-        talk(npcId).add(Line.detective("지금 무엇부터 보는 게 좋을까요?"));
+        talk(npcId).add(Line.detective(ADVICE_QUESTION));
         String hint = hint(who);
         talk(npcId).add(Line.npc(hint));
         return hint;
@@ -344,6 +350,152 @@ public final class Game {
         return List.of();
     }
 
+    // ------------------------------------------------------------------ 채팅: 대본으로 답이 정해진 말
+
+    /**
+     * 채팅 한 차례: 그 인물과의 대화 기록에서 [from, from + lines.size())에 남긴 말(첫 줄은 탐정의 말).
+     * AI가 말투를 입힐 때 이 범위가 그대로인지 확인한다.
+     */
+    public record TalkTurn(String npcId, int from, List<Line> lines) {
+
+        public TalkTurn {
+            lines = List.copyOf(lines);
+        }
+
+        int to() {
+            return from + lines.size();
+        }
+    }
+
+    /**
+     * 채팅에서 답이 사건 데이터로 정해진 말: 추천 질문(주제 이름 또는 {@link #ADVICE})이나 수첩 단서를 붙인 말.
+     * 얻을 단서를 바로 수첩에 기록하고 대본 대사를 남긴다. 단서를 붙이면 용의자에게는 보여 주며 묻기,
+     * 승무원에게는 감정 의뢰와 그 단서에 대한 증언을 함께 확인한다.
+     * AI가 쓸 수 있으면 {@link #prepareVoice}·{@link #applyVoice}로 대본 대사에 인물의 말투를 입힌다.
+     * 대본 대사가 먼저 남아 있으므로 AI가 실패해도 게임은 그대로 이어진다.
+     *
+     * @param message 단서를 붙여 보낼 때 탐정이 직접 쓴 말(비면 기본 질문). 추천 질문에는 쓰지 않는다
+     */
+    public synchronized TalkTurn scriptedTalk(String npcId, String suggestion, String clueId, String message) {
+        requirePhase(GamePhase.INVESTIGATE);
+        Person who = person(npcId);
+        int from = talk(npcId).size();
+        if (clueId != null) {
+            show(who, clueId, message);
+        } else if (ADVICE.equals(suggestion)) {
+            advise(npcId);
+        } else if (suggestion != null) {
+            ask(npcId, topicOf(suggestion));
+        } else {
+            throw new GameRuleException(RuleViolation.BAD_MESSAGE, "추천 질문이나 단서를 골라야 한다");
+        }
+        List<Line> lines = talk(npcId);
+        return new TalkTurn(npcId, from, lines.subList(from, lines.size()));
+    }
+
+    private static Topic topicOf(String suggestion) {
+        try {
+            return Topic.valueOf(suggestion);
+        } catch (IllegalArgumentException e) {
+            throw new GameRuleException(RuleViolation.WRONG_TOPIC, "없는 질문이다: " + suggestion);
+        }
+    }
+
+    /** 단서를 보여 주며 묻는다. 승무원이면 감정 결과와 그 단서에 대한 증언을, 용의자면 증언만 확인한다. */
+    private List<String> show(Person who, String clueId, String message) {
+        Clue about = inNotebook(clueId);
+        String npcId = who.npcId();
+        walkTo(who.roomId());
+        String ask = message == null || message.isBlank()
+                ? (who.suspect() ? "이것에 대해 아시는 게 있습니까?" : "이것 좀 봐 주시겠습니까?")
+                : message.strip();
+        talk(npcId).add(Line.detective("%s (%s)".formatted(ask, about.title())));
+        Predicate<Clue> told = c -> c.source().type() == SourceType.TALK && npcId.equals(c.source().npcId())
+                && clueId.equals(c.source().about());
+        if (who.suspect()) {
+            return answer(who, told);
+        }
+        Predicate<Clue> match = told.or(c -> c.source().type() == SourceType.ANALYSIS
+                && npcId.equals(c.source().npcId()) && clueId.equals(c.source().input()));
+        if (index.clues().values().stream().noneMatch(match)) {
+            talk(npcId).add(Line.npc("그건 제가 볼 수 있는 게 아니네요. 제 분야는 %s입니다.".formatted(who.specialty())));
+            return List.of();
+        }
+        List<String> found = answer(who, match);
+        boolean analyzed = found.stream()
+                .anyMatch(id -> index.clue(id).orElseThrow().source().type() == SourceType.ANALYSIS);
+        if (analyzed) {
+            record("%s의 감정 결과를 받았다.".formatted(who.name()), found);
+        }
+        return found;
+    }
+
+    /**
+     * 대본 대사에 AI가 말투를 입힐 재료. 이번 차례가 그대로이고 AI 횟수가 남았을 때만 만든다(아니면 null).
+     * 이번에 할 말(대본 대사)과 이미 한 말만 넣는다. 새로 털어놓을 수 있는 말은 넣지 않아 AI가 단서를 더 꺼낼 수 없다.
+     */
+    public synchronized VoiceRequest prepareVoice(TalkTurn turn, ChatLimits limits) {
+        if (phase != GamePhase.INVESTIGATE || chatCalls >= limits.maxCallsPerGame() || !unchanged(turn)) {
+            return null;
+        }
+        List<Line> replies = turn.lines().subList(1, turn.lines().size());
+        if (replies.isEmpty()) {
+            return null;
+        }
+        Person who = person(turn.npcId());
+        Set<String> now = new HashSet<>();
+        replies.forEach(l -> now.addAll(l.revealed()));
+        List<VoiceRequest.Fact> deliver = replies.stream()
+                .map(l -> new VoiceRequest.Fact(l.revealed().isEmpty() ? "" : l.revealed().getFirst(), "", l.text(), null))
+                .toList();
+        List<VoiceRequest.Fact> said = saidFacts(turn.npcId()).stream().filter(f -> !now.contains(f.id())).toList();
+        List<Line> lines = talk(turn.npcId());
+        List<VoiceRequest.Turn> history = lines.subList(Math.max(0, turn.from() - limits.historyLines()), turn.from())
+                .stream().map(l -> new VoiceRequest.Turn(l.detective(), l.text())).toList();
+        return new VoiceRequest(who.name(), who.title(), who.description(), who.persona(), who.suspect(),
+                map.name() + ". " + caseFile.intro(), map.detective().name(), said, List.of(), history,
+                turn.lines().getFirst().text(), deliver);
+    }
+
+    /**
+     * AI가 말투를 입힌 대답으로 이번 차례의 대본 대사를 바꾼다(얻은 단서 표시는 그대로).
+     * 그사이 대화가 바뀌었거나 게임이 끝났으면 대본 대사를 그대로 둔다. AI를 부른 횟수에 들어간다.
+     *
+     * @return 바꿨는지
+     */
+    public synchronized boolean applyVoice(TalkTurn turn, VoiceReply reply) {
+        if (phase != GamePhase.INVESTIGATE || !unchanged(turn)) {
+            return false;
+        }
+        chatCalls++;
+        List<String> ids = new ArrayList<>();
+        turn.lines().stream().skip(1).forEach(l -> ids.addAll(l.revealed()));
+        List<Line> lines = talk(turn.npcId());
+        lines.subList(turn.from() + 1, turn.to()).clear();
+        lines.add(Line.npc(reply.text(), ids, Line.Mark.NONE));
+        return true;
+    }
+
+    private boolean unchanged(TalkTurn turn) {
+        List<Line> lines = talk(turn.npcId());
+        return lines.size() == turn.to() && lines.subList(turn.from(), turn.to()).equals(turn.lines());
+    }
+
+    /** 그 인물이 이미 한 말: 수첩에 있는 그 인물의 증언과 감정 결과. */
+    private List<VoiceRequest.Fact> saidFacts(String npcId) {
+        List<VoiceRequest.Fact> said = new ArrayList<>();
+        for (String id : notebook) {
+            Clue c = index.clue(id).orElseThrow();
+            boolean mine = index.speaker(id).filter(npcId::equals).isPresent()
+                    || (c.source().type() == SourceType.ANALYSIS && npcId.equals(c.source().npcId()));
+            if (mine) {
+                String note = isBroken(id) ? "증거로 반박당해 번복한 말" : null;
+                said.add(new VoiceRequest.Fact(id, c.title(), c.text(), note));
+            }
+        }
+        return said;
+    }
+
     // ------------------------------------------------------------------ 자유 질문(AI)
 
     /**
@@ -364,16 +516,7 @@ public final class Game {
         }
         walkTo(who.roomId());
 
-        List<VoiceRequest.Fact> said = new ArrayList<>();
-        for (String id : notebook) {
-            Clue c = index.clue(id).orElseThrow();
-            boolean mine = index.speaker(id).filter(npcId::equals).isPresent()
-                    || (c.source().type() == SourceType.ANALYSIS && npcId.equals(c.source().npcId()));
-            if (mine) {
-                String note = isBroken(id) ? "증거로 반박당해 번복한 말" : null;
-                said.add(new VoiceRequest.Fact(id, c.title(), c.text(), note));
-            }
-        }
+        List<VoiceRequest.Fact> said = saidFacts(npcId);
         List<VoiceRequest.Fact> revealable = chatRevealable(npcId).stream()
                 .map(c -> new VoiceRequest.Fact(c.clueId(), c.title(), c.text(), null))
                 .toList();
