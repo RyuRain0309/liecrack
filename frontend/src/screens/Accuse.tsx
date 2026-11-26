@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CluePicker } from '../components/CluePicker'
 import { Face } from '../components/Face'
+import { Notebook } from '../components/Notebook'
 import type { ConfrontView, GameView, Note } from '../types'
 import { personSprite } from '../world/look'
 
@@ -12,30 +13,44 @@ interface Props {
   onCancel: () => void
 }
 
-/** 범인 지목: 범인을 고르고, 맞으면 최후의 반론을 증거로 하나씩 깬다. */
+/**
+ * 범인 지목: 범인을 고르고, 맞으면 최후의 반론을 증거로 하나씩 깬다.
+ * PC에서는 오른쪽에 수첩을 펴 두어 단서 본문을 읽으며 고른다(한 화면, 수첩만 안에서 스크롤).
+ */
 export function Accuse({ view, busy, onAccuse, onRebut, onCancel }: Props) {
   const a = view.accusation!
-  if (a.confront) {
-    // 대결 화면 데이터에는 이름만 있어 용의자 목록에서 얼굴을 찾는다
-    const accusedId = a.suspects.find((s) => s.name === a.confront?.accusedName)?.id
-    return (
-      <Confront
-        confront={a.confront}
-        sprite={accusedId ? personSprite(accusedId) : null}
-        notes={view.notebook}
-        busy={busy}
-        onRebut={onRebut}
-      />
-    )
-  }
-  return <PickCulprit view={view} busy={busy} onAccuse={onAccuse} onCancel={onCancel} />
+  // 대결 화면 데이터에는 이름만 있어 용의자 목록에서 얼굴을 찾는다
+  const accusedId = a.confront && a.suspects.find((s) => s.name === a.confront?.accusedName)?.id
+  return (
+    <main className="page accuse">
+      <div className="accuse-main">
+        {a.confront ? (
+          <Confront
+            confront={a.confront}
+            sprite={accusedId ? personSprite(accusedId) : null}
+            notes={view.notebook}
+            busy={busy}
+            onRebut={onRebut}
+          />
+        ) : (
+          <PickCulprit view={view} busy={busy} onAccuse={onAccuse} onCancel={onCancel} />
+        )}
+      </div>
+      <aside className="window notebook-panel" aria-labelledby="notebook-panel-title">
+        <h2 id="notebook-panel-title" className="window-label">
+          수첩 {view.notebook.length}
+        </h2>
+        <Notebook notes={view.notebook} />
+      </aside>
+    </main>
+  )
 }
 
 function PickCulprit({ view, busy, onAccuse, onCancel }: Omit<Props, 'onRebut'>) {
   const a = view.accusation!
   const [culprit, setCulprit] = useState('')
   return (
-    <main className="page narrow">
+    <>
       <h1>범인 지목</h1>
       <p className="lead">범인을 고른다. 지목당한 사람은 마지막까지 반론을 늘어놓는다.</p>
       <p className="muted small">
@@ -72,7 +87,7 @@ function PickCulprit({ view, busy, onAccuse, onCancel }: Omit<Props, 'onRebut'>)
           조사로 돌아가기
         </button>
       </div>
-    </main>
+    </>
   )
 }
 
@@ -96,7 +111,7 @@ function Confront({ confront: c, sprite, notes, busy, onRebut }: ConfrontProps) 
   }, [c.lines.length])
 
   return (
-    <main className="page narrow">
+    <>
       <header className="face-head">
         {sprite && <Face sprite={sprite} />}
         <div>
@@ -140,6 +155,6 @@ function Confront({ confront: c, sprite, notes, busy, onRebut }: ConfrontProps) 
         </button>
       </div>
       <p className="muted small">틀린 증거는 신뢰도를 1 깎는다. 한 번 헛짚은 증거는 같은 반론에 다시 낼 수 없다.</p>
-    </main>
+    </>
   )
 }

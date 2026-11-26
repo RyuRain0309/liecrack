@@ -333,6 +333,49 @@ ol {
   }
 }
 
+/* --- 범인 지목·최후의 반론: 왼쪽에서 고르고 오른쪽 수첩을 읽는다. 한 화면 높이, 대화와 수첩만 안에서 스크롤 --- */
+
+.page.accuse {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  gap: 40px;
+  height: calc(100dvh - var(--topbar-h));
+  min-height: 520px;
+  padding-top: 24px;
+  padding-bottom: 16px;
+}
+
+.accuse-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.accuse-main .talk {
+  flex: 0 1 auto;
+  min-height: 96px;
+  max-height: none;
+}
+
+.notebook-panel {
+  min-height: 0;
+  overflow-y: auto;
+  margin: 2px;
+  padding: 12px 18px;
+}
+
+@media (max-width: 960px) {
+  .page.accuse {
+    display: block;
+    height: auto;
+  }
+
+  .notebook-panel {
+    max-height: 60vh;
+    margin-top: 32px;
+  }
+}
+
 /* --- 상단 줄 --- */
 
 .topbar {
