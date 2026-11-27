@@ -2,7 +2,8 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import type { TalkRequest } from '../api'
 import { eulReul, gwaWa, iGa } from '../josa'
 import type { Note, Person } from '../types'
-import { CluePicker } from './CluePicker'
+import { ClueCard, CluePickerPanel } from './ClueCard'
+import { ClueImage } from './ClueImage'
 import { Face } from './Face'
 
 type Say = Omit<TalkRequest, 'npcId'>
@@ -11,6 +12,8 @@ interface Props {
   person: Person
   sprite: string
   notes: Note[]
+  /** 시신 자리(단서 그림에서 그 자리를 시신 그림으로 보여 준다) */
+  victimPointId?: string
   aiEnabled: boolean
   busy: boolean
   /** @returns 보냈는지(실패하면 입력을 그대로 둔다) */
@@ -21,18 +24,22 @@ interface Props {
 
 const MAX_MESSAGE = 300
 
+/** 단서 고르기 창이 열린 까닭: 말에 첨부하거나, 고른 증언에 맞지 않는 증거를 내밀거나 */
+type Picking = { kind: 'attach' } | { kind: 'contradict'; statementId: string }
+
 /**
- * 인물과의 채팅: 위에서부터 대화 기록, 추천 질문(힌트), 입력줄(단서 첨부 + 문장).
+ * 인물과의 채팅: 위에서부터 대화 기록, 추천 질문(오른쪽 정렬, 탐정이 할 말), 입력줄(단서 첨부 + 문장).
  * 추천 질문과 단서를 붙인 말은 사건 데이터로 답이 정해지고(AI가 있으면 말투만 입힌다), 문장만 보내면 AI가 인물을 연기한다.
- * 용의자의 증언 말풍선에서 바로 모순을 지적한다. 맞고 틀림은 서버가 판정한다.
+ * 단서는 그림 카드로 골라 붙이고, 용의자의 증언 말풍선에서 바로 모순을 지적한다. 맞고 틀림은 서버가 판정한다.
  */
 export function PersonDialog(props: Props) {
-  const { person, notes, busy, aiEnabled } = props
+  const { person, notes, busy, aiEnabled, victimPointId } = props
   const [text, setText] = useState('')
   const [attach, setAttach] = useState('')
   const [waiting, setWaiting] = useState(false)
-  /** 모순을 지적하려고 고른 증언 id */
-  const [target, setTarget] = useState<string | null>(null)
+  const [picking, setPicking] = useState<Picking | null>(null)
+  /** 모순 지적: 고른 증언과 증거(증거를 고르면 확인 줄이 뜬다) */
+  const [accusation, setAccusation] = useState<{ statementId: string; evidenceId: string } | null>(null)
   const logRef = useRef<HTMLOListElement>(null)
 
   useEffect(() => {
@@ -75,13 +82,20 @@ export function PersonDialog(props: Props) {
     }
   }
 
+  function pick(clueId: string) {
+    if (picking?.kind === 'contradict') setAccusation({ statementId: picking.statementId, evidenceId: clueId })
+    else setAttach(clueId)
+    setPicking(null)
+  }
+
   const disabled = busy || waiting
   // 문장만 보내려면 AI가 있어야 한다. 단서를 붙이면 대본으로 답하므로 AI 없이도 된다.
   const canSend = !disabled && (attach !== '' || (aiEnabled && text.trim() !== ''))
-  const statement = target ? noteOf(target) : undefined
   const role = person.suspect ? (person.cleared ? '용의자 · 혐의 풀림' : '용의자') : person.title
   // 자기소개를 듣기 전에는 이름도 직함도 모른다
   const name = person.met ? person.name : '처음 보는 사람'
+  const attached = attach ? noteOf(attach) : undefined
+  const pickingStatement = picking?.kind === 'contradict' ? noteOf(picking.statementId) : undefined
 
   return (
     <section className="dialog chat" aria-label={`${gwaWa(name)} 대화`}>
@@ -105,7 +119,12 @@ export function PersonDialog(props: Props) {
             {l.revealed.length > 0 && <p className="note-meta">수첩에 기록: {l.revealed.map(titleOf).join(', ')}</p>}
             {!l.detective &&
               l.revealed.filter(contradictable).map((id) => (
-                <button key={id} className="link bubble-action" disabled={disabled} onClick={() => setTarget(id)}>
+                <button
+                  key={id}
+                  className="link bubble-action"
+                  disabled={disabled}
+                  onClick={() => setPicking({ kind: 'contradict', statementId: id })}
+                >
                   이 증언에 모순 지적
                 </button>
               ))}
@@ -114,42 +133,53 @@ export function PersonDialog(props: Props) {
         {waiting && <li className="bubble typing">{iGa(name)} 대답을 고르는 중…</li>}
       </ol>
 
-      {statement ? (
-        <ContradictBar
-          key={statement.clueId}
-          statement={statement}
-          notes={notes}
+      {accusation ? (
+        <ContradictConfirm
+          statement={noteOf(accusation.statementId)!}
+          evidence={noteOf(accusation.evidenceId)!}
+          victimPointId={victimPointId}
           busy={disabled}
-          onSubmit={(evidenceId) => {
-            props.onContradict(statement.clueId, evidenceId)
-            setTarget(null)
+          onSubmit={() => {
+            props.onContradict(accusation.statementId, accusation.evidenceId)
+            setAccusation(null)
           }}
-          onCancel={() => setTarget(null)}
+          onRepick={() => {
+            setPicking({ kind: 'contradict', statementId: accusation.statementId })
+            setAccusation(null)
+          }}
+          onCancel={() => setAccusation(null)}
         />
       ) : (
         <div className="chat-bottom">
+          {/* 추천 질문: 탐정이 할 말이라 탐정 말풍선처럼 오른쪽에 */}
           <div className="chat-hints" role="group" aria-label="추천 질문">
-            <span className="hint-label">힌트</span>
             {person.suggestions.map((s) => (
               <button key={s.id} className="btn chip" disabled={disabled} onClick={() => say({ suggestion: s.id })}>
                 {s.question}
               </button>
             ))}
           </div>
+          {attached && (
+            <div className="attachment">
+              <ClueImage note={attached} victimPointId={victimPointId} />
+              <span>
+                <span className="note-meta">첨부한 단서</span>
+                <span className="clue-title">{attached.title}</span>
+              </span>
+              <button className="link" disabled={disabled} onClick={() => setAttach('')} aria-label="첨부 빼기">
+                빼기
+              </button>
+            </div>
+          )}
           <form className="chat-input" onSubmit={submit}>
-            {/* 수첩이 비어 있으면 붙일 것이 없으니 숨긴다 */}
-            {notes.length > 0 && (
-              <CluePicker
-                id={`attach-${person.npcId}`}
-                label={person.suspect ? '보여 줄 단서' : '감정을 맡기거나 보여 줄 단서'}
-                hideLabel
-                placeholder="단서 첨부"
-                notes={notes}
-                value={attach}
-                onChange={setAttach}
-                disabled={disabled}
-              />
-            )}
+            <button
+              type="button"
+              className="btn"
+              disabled={disabled || notes.length === 0}
+              onClick={() => setPicking({ kind: 'attach' })}
+            >
+              단서 첨부
+            </button>
             <label className="sr-only" htmlFor={`say-${person.npcId}`}>
               {name}에게 할 말
             </label>
@@ -176,46 +206,58 @@ export function PersonDialog(props: Props) {
             {!person.met
               ? '처음 보는 사람이다. 먼저 누구인지 물어보자.'
               : person.suspect
-                ? '단서를 붙여 보내면 보여 주며 묻는다. 증언 말풍선에서 모순을 지적한다.'
-                : `단서를 붙여 보내면 감정을 맡긴다. 분야: ${person.specialty ?? '-'}`}
+                ? '단서를 첨부해 보내면 보여 주며 묻는다. 증언 말풍선에서 모순을 지적한다.'
+                : `단서를 첨부해 보내면 감정을 맡긴다. 분야: ${person.specialty ?? '-'}`}
             {aiEnabled && ` AI가 ${eulReul(name)} 연기한다.`}
           </p>
         </div>
+      )}
+
+      {picking && (
+        <CluePickerPanel
+          title={picking.kind === 'attach' ? '첨부할 단서 고르기' : '맞지 않는 증거 고르기'}
+          note={
+            picking.kind === 'attach'
+              ? person.suspect
+                ? '보여 주며 물을 단서를 고른다.'
+                : '감정을 맡기거나 보여 줄 단서를 고른다.'
+              : `증언: ${pickingStatement?.title ?? ''}`
+          }
+          notes={notes}
+          exclude={pickingStatement ? [pickingStatement.clueId, ...pickingStatement.missed] : []}
+          victimPointId={victimPointId}
+          onPick={pick}
+          onCancel={() => setPicking(null)}
+        />
       )}
     </section>
   )
 }
 
-interface ContradictProps {
+interface ConfirmProps {
   statement: Note
-  notes: Note[]
+  evidence: Note
+  victimPointId?: string
   busy: boolean
-  onSubmit: (evidenceId: string) => void
+  onSubmit: () => void
+  onRepick: () => void
   onCancel: () => void
 }
 
-/** 말풍선에서 고른 증언에 맞지 않는 증거를 내민다. 틀리면 신뢰도가 깎인다. */
-function ContradictBar({ statement, notes, busy, onSubmit, onCancel }: ContradictProps) {
-  const [evidenceId, setEvidenceId] = useState('')
-  // 헛짚은 증거는 목록에서 빠지므로 고른 값도 비운 것으로 본다
-  const evidence = statement.missed.includes(evidenceId) ? '' : evidenceId
+/** 모순 지적 확인: 고른 증언과 증거를 보여 주고 지적한다. 틀리면 신뢰도가 깎이므로 한 번 더 확인한다. */
+function ContradictConfirm({ statement, evidence, victimPointId, busy, onSubmit, onRepick, onCancel }: ConfirmProps) {
   return (
     <div className="chat-bottom chat-contradict">
       <p className="small">
         <strong>모순 지적</strong> · {statement.title}
       </p>
+      <ClueCard note={evidence} victimPointId={victimPointId} />
       <div className="inline-form">
-        <CluePicker
-          id={`evidence-${statement.clueId}`}
-          label="이 증언과 맞지 않는 증거"
-          notes={notes}
-          value={evidence}
-          onChange={setEvidenceId}
-          exclude={[statement.clueId, ...statement.missed]}
-          disabled={busy}
-        />
-        <button className="btn primary" disabled={busy || !evidence} onClick={() => onSubmit(evidence)}>
-          지적하기
+        <button className="btn primary" disabled={busy} onClick={onSubmit}>
+          이 증거로 지적하기
+        </button>
+        <button className="btn" disabled={busy} onClick={onRepick}>
+          다른 증거
         </button>
         <button className="btn" disabled={busy} onClick={onCancel}>
           취소

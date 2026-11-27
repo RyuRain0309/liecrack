@@ -281,6 +281,21 @@ export const VICTIM_LOOK: Record<string, string> = {
   engine_stairs: `${CUSTOM}/bridge/steel_ladder_victim`,
 }
 
+/**
+ * 조사 지점의 그림 재료(단서 그림에 쓴다): 그 방의 생김새와 소품. 시신 자리면 시신 그림으로 바꾼다.
+ * 배치에 없는 지점(새 맵 등)은 기본 방과 기본 소품.
+ */
+export function pointLook(pointId: string, victimPointId?: string): { room: RoomLook; place: Place } {
+  for (const room of Object.values(ROOM_LOOK)) {
+    const place = room.layout.find((p) => p.point === pointId)
+    if (place) {
+      const sprite = pointId === victimPointId && VICTIM_LOOK[pointId] ? VICTIM_LOOK[pointId] : place.sprite
+      return { room, place: { ...place, sprite } }
+    }
+  }
+  return { room: DEFAULT_ROOM, place: { sprite: DEFAULT_POINT_SPRITE, x: 0, y: 0 } }
+}
+
 export const DETECTIVE_SPRITE = cast('Roaring_Twenties', 'detective')
 export const DEFAULT_PERSON_SPRITE = cast('Cruise_Ship', 'first_officer')
 

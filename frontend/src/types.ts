@@ -2,6 +2,8 @@
 
 export type Phase = 'CASE_INTRO' | 'INVESTIGATE' | 'ACCUSE' | 'CONFRONT' | 'REVEAL'
 export type ClueKind = 'EVIDENCE' | 'TESTIMONY'
+/** 단서를 얻은 방법: 조사 지점, 대화, 감정, 모순을 깨서 털어놓음 */
+export type SourceType = 'POINT' | 'TALK' | 'ANALYSIS' | 'BREAK'
 export type Mark = 'NONE' | 'BROKEN' | 'MISS'
 export type Ending = 'SOLVED' | 'WRONG_CULPRIT' | 'CREDIBILITY_LOST'
 
@@ -80,6 +82,11 @@ export interface Note {
   title: string
   text: string
   source: string
+  sourceType: SourceType
+  /** 조사 지점에서 얻었으면 그 지점(단서 그림은 그 자리) */
+  pointId: string | null
+  /** 대화·감정·자백이면 그 말을 한 사람(단서 그림은 그 얼굴) */
+  npcId: string | null
   speakerNpcId: string | null
   /** 모순을 지적할 수 있는 용의자 증언 */
   statement: boolean

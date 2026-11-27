@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CluePicker } from '../components/CluePicker'
+import { ClueCard, CluePickerPanel } from '../components/ClueCard'
 import { Face } from '../components/Face'
 import { Notebook } from '../components/Notebook'
 import type { ConfrontView, GameView, Note } from '../types'
@@ -30,6 +30,7 @@ export function Accuse({ view, busy, onAccuse, onRebut, onRetreat, onCancel }: P
             confront={a.confront}
             sprite={accusedId ? personSprite(accusedId) : null}
             notes={view.notebook}
+            victimPointId={view.caseInfo.victimPointId}
             credibility={view.credibility}
             busy={busy}
             onRebut={onRebut}
@@ -106,15 +107,18 @@ interface ConfrontProps {
   /** 지목한 사람의 스프라이트(찾지 못하면 null) */
   sprite: string | null
   notes: Note[]
+  victimPointId: string
   credibility: number
   busy: boolean
   onRebut: (evidenceId: string) => void
   onRetreat: () => void
 }
 
-function Confront({ confront: c, sprite, notes, credibility, busy, onRebut, onRetreat }: ConfrontProps) {
+function Confront({ confront: c, sprite, notes, victimPointId, credibility, busy, onRebut, onRetreat }: ConfrontProps) {
   const [evidenceId, setEvidenceId] = useState('')
+  const [picking, setPicking] = useState(false)
   const evidence = c.missed.includes(evidenceId) ? '' : evidenceId
+  const chosen = evidence ? notes.find((n) => n.clueId === evidence) : undefined
   // 수첩이 비었거나 남은 증거를 모두 헛짚었으면 물러나는 것 말고는 할 수 있는 게 없다
   const usable = notes.filter((n) => !c.missed.includes(n.clueId)).length
   const talkRef = useRef<HTMLOListElement>(null)
@@ -147,27 +151,45 @@ function Confront({ confront: c, sprite, notes, credibility, busy, onRebut, onRe
         ))}
       </ol>
 
-      <div className="inline-form">
-        <CluePicker
-          id="rebut-evidence"
-          label="반론을 깨는 증거"
-          notes={notes}
-          value={evidence}
-          onChange={setEvidenceId}
-          exclude={c.missed}
-          disabled={busy}
-        />
-        <button
-          className="btn primary"
-          disabled={busy || !evidence}
-          onClick={() => {
-            onRebut(evidence)
-            setEvidenceId('')
-          }}
-        >
-          증거 제시
-        </button>
+      {/* 반론을 깨는 증거: 수첩 카드에서 고르고, 고른 카드를 보며 내민다 */}
+      <div className="rebut">
+        {chosen ? (
+          <ClueCard note={chosen} victimPointId={victimPointId} />
+        ) : (
+          <p className="muted small">반론을 깨는 증거를 수첩에서 고른다.</p>
+        )}
+        <div className="inline-form">
+          <button className="btn" disabled={busy || usable === 0} onClick={() => setPicking(true)}>
+            {chosen ? '다른 증거 고르기' : '증거 고르기'}
+          </button>
+          <button
+            className="btn primary"
+            disabled={busy || !chosen}
+            onClick={() => {
+              onRebut(evidence)
+              setEvidenceId('')
+            }}
+          >
+            증거 제시
+          </button>
+        </div>
       </div>
+      {picking && (
+        <div className="picker-modal" role="dialog" aria-modal="true" aria-label="반론을 깨는 증거 고르기">
+          <CluePickerPanel
+            title="반론을 깨는 증거 고르기"
+            note={`${c.accusedName}의 반론 ${c.number}/${c.total} · ${c.label}`}
+            notes={notes}
+            exclude={c.missed}
+            victimPointId={victimPointId}
+            onPick={(id) => {
+              setEvidenceId(id)
+              setPicking(false)
+            }}
+            onCancel={() => setPicking(false)}
+          />
+        </div>
+      )}
       {usable === 0 ? (
         <p className="warning">
           <strong>낼 증거가 남지 않았다.</strong> 아래에서 물러나 더 조사하고 오자.

@@ -1,16 +1,10 @@
 import { type ReactNode, useState } from 'react'
-import type { CaseInfo, ClueKind, Note, Person } from '../types'
+import type { CaseInfo, Note, Person } from '../types'
 import { personSprite } from '../world/look'
+import { ClueList } from './ClueCard'
 import { Face } from './Face'
 
 type Tab = 'CASE' | 'PEOPLE' | 'CLUES'
-type Filter = 'ALL' | ClueKind
-
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'ALL', label: '전체' },
-  { value: 'EVIDENCE', label: '물증' },
-  { value: 'TESTIMONY', label: '증언' },
-]
 
 interface Props {
   caseInfo: CaseInfo
@@ -46,7 +40,7 @@ export function Notebook({ caseInfo: c, people, notes }: Props) {
       <div role="tabpanel">
         {tab === 'CASE' && <CaseTab caseInfo={c} notes={notes} />}
         {tab === 'PEOPLE' && <PeopleTab people={met} />}
-        {tab === 'CLUES' && <ClueTab notes={notes} />}
+        {tab === 'CLUES' && <ClueTab notes={notes} victimPointId={c.victimPointId} />}
       </div>
     </>
   )
@@ -125,36 +119,14 @@ function PeopleTab({ people }: { people: Person[] }) {
   )
 }
 
-/** 단서: 얻은 순서대로. 깨진 증언은 표시한다. */
-function ClueTab({ notes }: { notes: Note[] }) {
-  const [filter, setFilter] = useState<Filter>('ALL')
-  if (notes.length === 0) {
-    return <p className="muted">아직 단서가 없다. 조사 지점을 살피거나 사람들에게 물어보자.</p>
-  }
-  const shown = filter === 'ALL' ? notes : notes.filter((n) => n.kind === filter)
+/** 단서: 얻은 순서대로 그림 카드로(찾은 자리 또는 말한 사람). 깨진 증언은 표시한다. */
+function ClueTab({ notes, victimPointId }: { notes: Note[]; victimPointId: string }) {
   return (
-    <>
-      <div className="filters" role="group" aria-label="단서 거르기">
-        {FILTERS.map((f) => (
-          <button key={f.value} className="link" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
-            {f.label}
-          </button>
-        ))}
-      </div>
-      <ol className="notes">
-        {shown.map((n) => (
-          <li key={n.clueId}>
-            <p>
-              <strong>{n.title}</strong>
-            </p>
-            <p>{n.text}</p>
-            <p className="note-meta">
-              {n.kind === 'EVIDENCE' ? '물증' : '증언'} · {n.source}
-              {n.broken && <span className="mark-broken"> · 모순을 짚음</span>}
-            </p>
-          </li>
-        ))}
-      </ol>
-    </>
+    <ClueList
+      notes={notes}
+      victimPointId={victimPointId}
+      full
+      empty="아직 단서가 없다. 조사 지점을 살피거나 사람들에게 물어보자."
+    />
   )
 }
