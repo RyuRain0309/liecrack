@@ -210,7 +210,6 @@ export function Investigate(props: Props) {
               </button>
             </div>
             <HowtoGuide
-              maxCredibility={view.maxCredibility}
               aiEnabled={view.aiEnabled}
               onClose={() => setDialog(null)}
             />

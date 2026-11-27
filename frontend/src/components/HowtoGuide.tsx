@@ -13,34 +13,35 @@ interface Step {
   text: ReactNode
 }
 
-/** 한 판의 순서대로 다섯 단계: 조사 → 대화 → 감정 → 모순 지적 → 범인 지목 */
-function steps(maxCredibility: number, aiEnabled: boolean): Step[] {
+/**
+ * 한 판의 순서대로 여섯 단계. 단계마다 한두 문장으로 꼭 알아야 하는 것만 쓴다.
+ * 키·버튼처럼 화면에 보이는 것, 자기소개처럼 저절로 알게 되는 것은 쓰지 않는다.
+ */
+function steps(aiEnabled: boolean): Step[] {
   return [
     {
       title: '조사',
       scene: HOWTO_SCENES.investigate,
       label: '탐정이 머리 위에 ?가 뜬 괘종시계 앞에서 Space를 누르는 그림',
       overlay: <kbd className="scene-key">Space</kbd>,
-      text: (
-        <>
-          방향키·WASD로 배를 걸어 다니며(Shift를 누르고 있으면 달린다), 머리 위에 ?가 뜬 곳을 바라보고 Space나 Enter를
-          누른다. 클릭하면 그곳까지 걸어가
-          살핀다. 먼저 시신부터 살펴보자. 찾은 단서는 Space로 한 장씩 넘겨 보고, 수첩(Tab, 칸은 Q·E)에 남는다. 이동·조사·질문에는
-          제한이 없다.
-        </>
-      ),
+      text: <>?가 뜬 곳을 바라보고 Space를 누르면 조사한다. 먼저 시신부터 살펴보자.</>,
+    },
+    {
+      title: '다시 보기',
+      scene: HOWTO_SCENES.revisit,
+      label: '이미 조사한 책상을 다시 살피자 새 단서가 나오는 그림',
+      overlay: <span className="scene-chip">새 단서</span>,
+      text: <>새로 알게 된 것이 있으면 이미 조사한 곳도 다시 살펴보자. 처음엔 없던 단서가 나올 수 있다.</>,
     },
     {
       title: '대화',
       scene: HOWTO_SCENES.talk,
-      label: '탐정이 모자를 들어 인사하자 이름이 ???인 사람이 자기를 소개하는 그림',
+      label: '탐정이 모자를 들어 인사하자 처음 보는 사람이 자기를 소개하는 그림',
       overlay: <span className="scene-chip">누구신가요?</span>,
       text: (
         <>
-          사람에게 말을 걸면 채팅 창이 열린다. 이름이 ???인 사람은 먼저 자기를 소개하고, 그때 이름과 용의자인지
-          승무원인지 알게 된다. 입력창 위의 추천 질문을 누르거나
-          {aiEnabled ? ' 문장으로 직접 묻는다(AI가 인물을 연기한다).' : ' 수첩의 단서를 첨부해 묻는다.'} 털어놓은 증언은
-          수첩에 남는다.
+          {aiEnabled ? '말을 걸어 추천 질문이나 직접 쓴 문장으로 묻는다.' : '말을 걸어 추천 질문으로 묻는다.'} 수첩의 단서를
+          첨부하면 그 단서를 보여 주며 묻는다.
         </>
       ),
     },
@@ -49,42 +50,26 @@ function steps(maxCredibility: number, aiEnabled: boolean): Step[] {
       scene: HOWTO_SCENES.analyze,
       label: '탐정이 의무실에서 선상 의사에게 감정을 맡기는 그림',
       overlay: <span className="scene-chip">감정 의뢰</span>,
-      text: (
-        <>
-          찾은 단서를 채팅에 첨부해 승무원에게 보내면 감정을 맡긴다. 분야가 맞으면 감정 결과가 새 단서가 된다(시신은
-          선상 의사, 통신 기록은 통신 담당). 분야가 아니면 거절할 뿐 벌점은 없다. 막히면 승무원에게 조언을 구한다.
-        </>
-      ),
+      text: <>승무원에게 단서를 첨부해 보내면 감정해 준다. 막히면 승무원에게 조언을 구하자.</>,
     },
     {
       title: '모순 지적',
       scene: HOWTO_SCENES.contradict,
       label: '탐정이 용의자를 가리키며 모순을 지적하는 그림',
       overlay: <span className="scene-chip">모순 지적</span>,
-      text: (
-        <>
-          용의자의 증언과 맞지 않는 증거를 찾으면, 채팅에서 그 증언 말풍선의 "이 증언에 모순 지적"을 누르고 증거를 고른다.
-          맞으면 숨기던 것을 털어놓고, 틀리면 신뢰도가 1 깎인다. {maxCredibility}칸을 모두 잃으면 수사에서 빠진다.
-        </>
-      ),
+      text: <>증언과 맞지 않는 증거를 찾으면 그 증언에 모순을 지적한다. 틀리면 신뢰도가 1 깎이고, 모두 잃으면 수사에서 빠진다.</>,
     },
     {
       title: '범인 지목',
       scene: HOWTO_SCENES.accuse,
       label: '탐정이 범인을 가리키자 범인이 움찔하는 그림',
       overlay: <span className="scene-mark">반론을 깼다</span>,
-      text: (
-        <>
-          준비가 되면 "범인 지목하러 가기"로 범인을 고른다. 범인은 기회·수단·동기를 차례로 반론하고, 반론마다 수첩의
-          증거를 내밀어 모두 깨면 자백한다. 증거가 모자라면 신뢰도 1을 내고 물러나 더 조사할 수 있다.
-        </>
-      ),
+      text: <>범인을 지목하면 반론이 이어진다. 반론마다 맞는 증거를 내밀어 모두 깨면 자백한다.</>,
     },
   ]
 }
 
 interface Props {
-  maxCredibility: number
   aiEnabled: boolean
   /** 마지막 단계에서 닫고 조사를 이어 간다 */
   onClose: () => void
@@ -94,8 +79,8 @@ interface Props {
  * 조사 방법: 한 단계씩 크게 보여 주고 이전·다음(←/→ 키)으로 넘긴다. 위의 단계 칸을 누르면 바로 간다.
  * 그림은 창 크기에 맞춰 맵 1픽셀 = 2~6px의 정수배로 키운다.
  */
-export function HowtoGuide({ maxCredibility, aiEnabled, onClose }: Props) {
-  const all = steps(maxCredibility, aiEnabled)
+export function HowtoGuide({ aiEnabled, onClose }: Props) {
+  const all = steps(aiEnabled)
   const [index, setIndex] = useState(0)
   const [zoom, setZoom] = useState(4)
   const boxRef = useRef<HTMLDivElement>(null)

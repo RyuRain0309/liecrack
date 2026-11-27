@@ -72,8 +72,17 @@ export function HowtoScene({ scene, label, zoom = 2, children }: Props) {
         ctx.drawImage(img, frame * TILE, 0, TILE, 32, Math.round(a.x * TILE), Math.round(a.y * TILE), TILE, 32)
       }
 
-      // 맵과 같은 머리 위 ? 표시
-      if (scene.marker !== undefined) {
+      // 맵과 같은 머리 위 표시: ?(처음 보는 곳) 또는 작은 점(이미 조사한 곳)
+      if (scene.marker !== undefined && scene.visited) {
+        const p = scene.props[scene.marker]
+        const img = image(p.sprite)
+        const cx = Math.round(p.x * TILE + (img ? img.width : TILE) / 2)
+        const top = Math.round(p.y * TILE)
+        ctx.fillStyle = 'rgba(29, 21, 15, 0.75)'
+        ctx.fillRect(cx - 2, top - 6, 5, 5)
+        ctx.fillStyle = 'rgba(241, 233, 220, 0.85)'
+        ctx.fillRect(cx - 1, top - 5, 3, 3)
+      } else if (scene.marker !== undefined) {
         const p = scene.props[scene.marker]
         const img = image(p.sprite)
         const cx = Math.round(p.x * TILE + (img ? img.width : TILE) / 2)

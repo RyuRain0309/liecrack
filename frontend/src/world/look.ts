@@ -156,7 +156,8 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
   },
   // 14×17. 위·아래 통로를 잇는 가운데 길(5~9열)은 막지 않는다.
   // 왼쪽 위: 출입카드 기록 단말과 열쇠 보관함 / 왼쪽: 화이트보드와 한 칸 띄운 세로 회의 탁자(양옆 의자)
-  // 오른쪽 위: CCTV 벽 화면에 붙인 관제 책상과 요원 의자(강도진은 그 옆) / 오른쪽: 관제석 두 줄(책상·의자 넷)과 그 아래 사물함 구역.
+  // 오른쪽 위: CCTV 벽 화면에 붙인 관제 책상과 요원 의자 / 오른쪽: 관제석 두 줄(책상·의자 넷)과 그 아래 사물함 구역.
+  // 강도진은 방 가운데.
   security_office: {
     floor: [8, 3],
     wall: WALLS.terminal,
@@ -297,8 +298,8 @@ export const PERSON_SPOT: Record<string, [number, number]> = {
   seo_haneul: [5, 3],
   ma_yujin: [7, 6],
   gong_taesik: [26, 3],
-  // CCTV 관제 책상 왼쪽 앞(가운데 길을 막지 않고, 머리 위 표시가 책상에 겹치지 않게)
-  security_chief: [10, 2],
+  // 보안실 가운데(화이트보드와 관제석 사이). 가운데 길은 넓어 양옆으로 지나간다
+  security_chief: [7, 7],
   ship_doctor: [6, 0],
   purser: [13, 0],
   // 머리 위 표시가 레이더 콘솔에 겹치지 않게 한 줄 띄운다
@@ -368,6 +369,8 @@ export interface HowtoScene {
   actors: SceneActor[]
   /** 머리 위에 ?를 띄울 소품(props의 번호) */
   marker?: number
+  /** 머리 위 표시를 이미 조사한 곳의 작은 점으로 */
+  visited?: boolean
 }
 
 export const HOWTO_SCENES = {
@@ -383,6 +386,19 @@ export const HOWTO_SCENES = {
     ],
     actors: [{ anim: `${RT_CAST}/detective/idle_left`, x: 5.25, y: 1 }],
     marker: 2,
+  },
+  // VIP 스위트: 이미 조사한(점이 뜬) 책상을 다시 살피자 새 단서가 나온다
+  revisit: {
+    wall: WALLS.stateroom,
+    floor: [0, 1],
+    props: [
+      { sprite: `${HOTEL}/rooms/floor_lamp`, x: 0.5, y: 1 },
+      { sprite: `${HOTEL}/rooms/writing_desk_laptop`, x: 2.5, y: 2 },
+      { sprite: `${HOTEL}/rooms/wardrobe`, x: 6, y: 1 },
+    ],
+    actors: [{ anim: `${RT_CAST}/detective/idle_left`, x: 4.75, y: 1 }],
+    marker: 1,
+    visited: true,
   },
   // 로비: 처음 보는 사람에게 모자를 들어 인사하고, 그 사람이 자기를 소개한다
   talk: {
