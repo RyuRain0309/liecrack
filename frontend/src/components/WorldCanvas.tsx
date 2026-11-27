@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { CONFIRM_KEYS } from '../keys'
 import { image } from '../world/assets'
 import {
   approachTiles,
@@ -66,7 +67,6 @@ const KEY_DIR: Record<string, Dir> = {
   KeyA: 'left',
   KeyD: 'right',
 }
-const INTERACT_KEYS = new Set(['Space', 'Enter', 'NumpadEnter', 'KeyZ'])
 
 /** 탐정. 좌표는 픽셀이고 (px, py)는 발끝 가운데다. 칸에 묶이지 않고 8방향으로 걷는다. */
 interface Walker {
@@ -531,7 +531,9 @@ export function WorldCanvas(props: Props) {
       if (dir) {
         e.preventDefault()
         if (!held.includes(dir)) held.push(dir)
-      } else if (INTERACT_KEYS.has(e.code)) {
+      } else if (CONFIRM_KEYS.has(e.code)) {
+        // 누르고 있는 반복은 받지 않는다(결과 창을 닫자마자 같은 곳을 다시 조사하지 않게)
+        if (e.repeat) return
         e.preventDefault()
         interact(faced())
       }

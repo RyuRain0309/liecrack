@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { CONFIRM_KEYS, ignoreKey } from '../keys'
 import { HOWTO_SCENES, type HowtoScene as Scene } from '../world/look'
 import { HowtoScene } from './HowtoScene'
 
@@ -23,7 +24,8 @@ function steps(maxCredibility: number, aiEnabled: boolean): Step[] {
       text: (
         <>
           방향키·WASD로 배를 걸어 다니며, 머리 위에 ?가 뜬 곳을 바라보고 Space나 Enter를 누른다. 클릭하면 그곳까지 걸어가
-          살핀다. 먼저 시신부터 살펴보자. 알아낸 것은 수첩(Tab)에 남고, 이동·조사·질문에는 제한이 없다.
+          살핀다. 먼저 시신부터 살펴보자. 찾은 단서는 Space로 한 장씩 넘겨 보고, 수첩(Tab, 칸은 Q·E)에 남는다. 이동·조사·질문에는
+          제한이 없다.
         </>
       ),
     },
@@ -35,7 +37,7 @@ function steps(maxCredibility: number, aiEnabled: boolean): Step[] {
       text: (
         <>
           사람에게 말을 걸면 채팅 창이 열린다. 처음 보는 사람은 먼저 자기를 소개하고, 그때 용의자인지 승무원인지 알게
-          된다. 입력창 위 힌트의 추천 질문을 누르거나
+          된다. 입력창 위의 추천 질문을 누르거나
           {aiEnabled ? ' 문장으로 직접 묻는다(AI가 인물을 연기한다).' : ' 수첩의 단서를 첨부해 묻는다.'} 털어놓은 증언은
           수첩에 남는다.
         </>
@@ -112,14 +114,22 @@ export function HowtoGuide({ maxCredibility, aiEnabled, onClose }: Props) {
     return () => ro.disconnect()
   }, [])
 
+  // ←/→로 오가고, Space·Enter는 조사 결과 창처럼 다음으로 넘기다가 마지막에 닫는다
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (ignoreKey(e)) return
       if (e.key === 'ArrowRight') setIndex((n) => Math.min(all.length - 1, n + 1))
       else if (e.key === 'ArrowLeft') setIndex((n) => Math.max(0, n - 1))
+      else if (CONFIRM_KEYS.has(e.code)) {
+        e.preventDefault()
+        if (e.repeat) return
+        if (index >= all.length - 1) onClose()
+        else setIndex(index + 1)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [all.length])
+  }, [all.length, index, onClose])
 
   const step = all[index]
   const last = index === all.length - 1
@@ -150,7 +160,7 @@ export function HowtoGuide({ maxCredibility, aiEnabled, onClose }: Props) {
           이전
         </button>
         <span className="muted small">
-          {index + 1} / {all.length} · ←/→ 키로도 넘긴다
+          {index + 1} / {all.length} · Space·←/→ 키로도 넘긴다
         </span>
         {last ? (
           <button className="btn primary" onClick={onClose}>

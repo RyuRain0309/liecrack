@@ -835,6 +835,33 @@ canvas.world:focus-visible {
   margin-bottom: 12px;
 }
 
+/* 조사 결과 창: 새 단서는 그림 카드로 한 장씩, 아래에 다음·닫기(Space) */
+.found-label {
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  font-synthesis: none;
+  color: var(--accent);
+  margin: 0;
+}
+
+.found-clue .clue-card {
+  padding: 8px 0 4px;
+}
+
+.dialog-next {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.dialog-next kbd {
+  margin-left: 6px;
+}
+
 .dialog-menu {
   display: flex;
   flex-wrap: wrap;
@@ -1022,6 +1049,7 @@ section > .btn.primary,
 /* 수첩 칸(개요·인물·단서): 작은 픽셀 버튼, 고른 칸은 강조색 */
 .tabs {
   display: flex;
+  align-items: center;
   gap: 12px;
   margin: 2px 2px 14px;
 }

@@ -1,10 +1,14 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
+import { ignoreKey } from '../keys'
 import type { CaseInfo, Note, Person } from '../types'
 import { personSprite } from '../world/look'
 import { ClueList } from './ClueCard'
 import { Face } from './Face'
 
 type Tab = 'CASE' | 'PEOPLE' | 'CLUES'
+
+/** Q·E로 오가는 순서 */
+const TABS: Tab[] = ['CASE', 'PEOPLE', 'CLUES']
 
 interface Props {
   caseInfo: CaseInfo
@@ -24,9 +28,23 @@ function victimSeen(caseInfo: CaseInfo, notes: Note[]): boolean {
 export function Notebook({ caseInfo: c, people, notes }: Props) {
   const [tab, setTab] = useState<Tab>('CLUES')
   const met = people.filter((p) => p.met)
+
+  // Q는 왼쪽 칸, E는 오른쪽 칸(끝에서는 반대쪽 끝으로). 입력칸에 쓰는 중이면 쓰지 않는다
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.repeat || ignoreKey(e)) return
+      const step = e.code === 'KeyQ' ? -1 : e.code === 'KeyE' ? 1 : 0
+      if (!step) return
+      e.preventDefault()
+      setTab((t) => TABS[(TABS.indexOf(t) + step + TABS.length) % TABS.length])
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   return (
     <>
-      <div className="tabs" role="tablist" aria-label="수첩 칸">
+      <div className="tabs" role="tablist" aria-label="수첩 칸(Q·E로 이동)">
+        <kbd aria-hidden="true">Q</kbd>
         <Tab id="CASE" current={tab} onSelect={setTab}>
           개요
         </Tab>
@@ -36,6 +54,7 @@ export function Notebook({ caseInfo: c, people, notes }: Props) {
         <Tab id="CLUES" current={tab} onSelect={setTab}>
           단서 {notes.length}
         </Tab>
+        <kbd aria-hidden="true">E</kbd>
       </div>
       <div role="tabpanel">
         {tab === 'CASE' && <CaseTab caseInfo={c} notes={notes} />}

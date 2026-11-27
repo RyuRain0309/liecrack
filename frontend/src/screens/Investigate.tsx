@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HowtoGuide } from '../components/HowtoGuide'
 import { Notebook } from '../components/Notebook'
+import { PointDialog } from '../components/PointDialog'
 import { PersonDialog } from '../components/PersonDialog'
 import { WorldCanvas, type Marker, type Target } from '../components/WorldCanvas'
 import type { TalkRequest } from '../api'
@@ -176,10 +177,12 @@ export function Investigate(props: Props) {
         {point && dialog?.kind === 'point' && (
           <div className="dialog-wrap">
             <PointDialog
+              key={`${dialog.id}-${dialog.from}`}
               point={point}
               name={pointName(point, caseInfo)}
               lines={view.log.slice(dialog.from).filter((l) => !l.text.endsWith('이동했다.'))}
-              titleOf={(id) => view.notebook.find((n) => n.clueId === id)?.title ?? id}
+              notes={view.notebook}
+              victimPointId={caseInfo.victimPointId}
               busy={busy}
               onClose={() => setDialog(null)}
             />
@@ -234,9 +237,9 @@ export function Investigate(props: Props) {
       </div>
 
       <p className="muted small controls-help">
-        <kbd>방향키</kbd>·<kbd>WASD</kbd> 걷기, <kbd>Space</kbd>·<kbd>Enter</kbd> 조사·말 걸기, <kbd>Tab</kbd> 수첩,{' '}
-        <kbd>Esc</kbd> 창 닫기. 머리 위 <span className="marker-sample">?</span>는 처음 보는 곳·처음 보는 사람, 작은 점은
-        살펴본 곳. 새로 알아낸 것이 있으면 어디를 다시 볼지 떠올려 보고, 막히면 승무원에게 조언을 구한다.
+        <kbd>방향키</kbd>·<kbd>WASD</kbd> 걷기, <kbd>Space</kbd>·<kbd>Enter</kbd> 조사·말 걸기·다음, <kbd>Tab</kbd> 수첩(
+        <kbd>Q</kbd>·<kbd>E</kbd> 칸 이동), <kbd>Esc</kbd> 창 닫기. 머리 위 <span className="marker-sample">?</span>는 처음
+        보는 곳·처음 보는 사람, 작은 점은 살펴본 곳. 막히면 승무원에게 조언을 구한다.
       </p>
     </main>
   )
@@ -245,39 +248,6 @@ export function Investigate(props: Props) {
 /** 시신이 있는 조사 지점은 "○○의 시신"으로 부른다(사건마다 자리가 다르다) */
 function pointName(p: PlanPoint, c: CaseInfo): string {
   return p.pointId === c.victimPointId ? `${c.victimName}의 시신` : p.name
-}
-
-interface PointDialogProps {
-  point: PlanPoint
-  name: string
-  lines: { text: string; clueIds: string[] }[]
-  titleOf: (clueId: string) => string
-  busy: boolean
-  onClose: () => void
-}
-
-function PointDialog({ point, name, lines, titleOf, busy, onClose }: PointDialogProps) {
-  const found = lines.flatMap((l) => l.clueIds)
-  return (
-    <section className="dialog" aria-label={name}>
-      <div className="dialog-head">
-        <h2>{name}</h2>
-        <button className="btn dialog-close" onClick={onClose} aria-label="닫기">
-          닫기
-        </button>
-      </div>
-      {lines.length === 0 ? (
-        <p className="dialog-text muted">{busy ? '살펴보는 중…' : point.description}</p>
-      ) : (
-        lines.map((l, i) => (
-          <p key={i} className="dialog-text log-text">
-            {l.text}
-          </p>
-        ))
-      )}
-      {found.length > 0 && <p className="note-meta">수첩에 기록: {found.map(titleOf).join(', ')}</p>}
-    </section>
-  )
 }
 
 function findPoint(points: PlanPoint[], id: string): PlanPoint | null {
