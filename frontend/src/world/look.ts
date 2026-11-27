@@ -155,17 +155,16 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
     ],
   },
   // 14×17. 위·아래 통로를 잇는 가운데 길(5~9열)은 막지 않는다.
-  // 왼쪽 위: 출입카드 기록 단말과 그 옆 열쇠 보관함 / 왼쪽: 화이트보드와 한 칸 띄운 세로 회의 탁자(양옆 의자)
-  // 오른쪽 위: CCTV 벽 화면에 붙인 관제 책상과 요원 의자(강도진은 그 앞) / 오른쪽 벽: 사물함과 벤치
-  // 오른쪽 아래: 모니터 여러 대 관제석.
+  // 왼쪽 위: 출입카드 기록 단말과 열쇠 보관함 / 왼쪽: 화이트보드와 한 칸 띄운 세로 회의 탁자(양옆 의자)
+  // 오른쪽 위: CCTV 벽 화면에 붙인 관제 책상과 요원 의자(강도진은 그 옆) / 오른쪽: 관제석 두 줄(책상·의자 넷)과 그 아래 사물함 구역.
   security_office: {
     floor: [8, 3],
     wall: WALLS.terminal,
     wallDecor: false,
     layout: [
       { sprite: `${CUSTOM}/office/card_terminal`, x: 0, y: 0, point: 'security_card_log' },
-      // 출입카드 단말 옆에 열쇠 보관함(출입·열쇠 관리 자리)
-      { sprite: `${CASINO}/security/key_cabinet`, x: 4, y: -1, point: 'security_key_box' },
+      // 출입카드 단말에서 한 칸 띄운 열쇠 보관함(벽 정면에 겹치지 않게 바닥에 세운다)
+      { sprite: `${CASINO}/security/key_cabinet`, x: 5, y: 0, point: 'security_key_box' },
       // CCTV 벽 화면 앞에 붙인 관제 책상(조사 지점 'CCTV 모니터'), 그 앞에 요원 의자
       { sprite: `${CASINO}/security/cctv_wall`, x: 10, y: -2, pass: true },
       { sprite: `${CASINO}/security/surveillance_desk`, x: 11, y: -1, point: 'security_cctv_monitor' },
@@ -173,9 +172,11 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       // 화이트보드와 탁자 사이를 한 칸 띄운다(화이트보드 앞에 설 수 있다)
       { sprite: `${CUSTOM}/office/meeting_whiteboard`, x: 1, y: 6 },
       { sprite: `${CUSTOM}/office/meeting_table`, x: 1, y: 9 },
-      { sprite: `${CUSTOM}/office/lockers_bench`, x: 12, y: 4 },
-      // 오른쪽 아래 관제석: 모니터 두 대 책상 둘과 의자
-      { sprite: `${CUSTOM}/office/monitor_bank`, x: 10, y: 12 },
+      // 오른쪽: 관제석 두 줄(모니터 두 대 책상과 의자 넷), 그 아래 사물함 구역
+      { sprite: `${CUSTOM}/office/monitor_bank`, x: 10, y: 3 },
+      { sprite: `${CUSTOM}/office/monitor_bank`, x: 10, y: 7 },
+      { sprite: `${CUSTOM}/office/lockers_bench`, x: 10, y: 11 },
+      { sprite: `${CUSTOM}/office/lockers_bench`, x: 12, y: 11 },
     ],
   },
   // 15×5. 위쪽 벽: 약장·유리장·백신 냉장고, 진료 책상(선상 의사는 책상 뒤, 왼쪽으로 들어갈 수 있다), 벽에 건 엑스레이 판독기,
@@ -296,8 +297,8 @@ export const PERSON_SPOT: Record<string, [number, number]> = {
   seo_haneul: [5, 3],
   ma_yujin: [7, 6],
   gong_taesik: [26, 3],
-  // CCTV 관제 책상 앞 트인 자리(가운데 길을 막지 않고, 머리 위 표시가 책상에 겹치지 않게)
-  security_chief: [10, 4],
+  // CCTV 관제 책상 왼쪽 앞(가운데 길을 막지 않고, 머리 위 표시가 책상에 겹치지 않게)
+  security_chief: [10, 2],
   ship_doctor: [6, 0],
   purser: [13, 0],
   // 머리 위 표시가 레이더 콘솔에 겹치지 않게 한 줄 띄운다

@@ -505,12 +505,11 @@ export function WorldCanvas(props: Props) {
     function drawBorder(x: number, y: number, dx: number, dy: number) {
       ctx.fillStyle = '#1d150f'
       ctx.fillRect(dx, dy, TILE, TILE)
-      // 바닥·벽면과 맞닿은 쪽에 밝은 테두리
+      // 바닥과 맞닿은 쪽에만 밝은 테두리. 벽 정면과 맞닿은 쪽에 그으면 벽 윗면과 정면 사이가 한 줄 비어 보여서 긋지 않는다
       ctx.fillStyle = '#e6dccb'
       const open = (xx: number, yy: number) => {
         if (xx < 0 || yy < 0 || xx >= world.cols || yy >= world.rows) return false
-        const k = world.kind[at(world, xx, yy)]
-        return k === Kind.Floor || k === Kind.Face
+        return world.kind[at(world, xx, yy)] === Kind.Floor
       }
       if (open(x, y - 1)) ctx.fillRect(dx, dy, TILE, 2)
       if (open(x, y + 1)) ctx.fillRect(dx, dy + TILE - 2, TILE, 2)
