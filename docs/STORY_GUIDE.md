@@ -140,7 +140,7 @@
 - [ ] `./gradlew test`: 검증 오류·경고 0, 풀이기로 신뢰도 손실 없이 해결, 유출 검사 통과.
 - [ ] 화면: 시신 자리(`victim.foundAtPointId`)의 그림을 `look.ts`의 `VICTIM_LOOK`에 정한다(`scripts/compose-assets.py`로 소품과 쓰러진 인물을 합성, 피는 그리지 않는다). 없으면 원래 소품만 보인다.
 - [ ] 화면: 새 인물은 `frontend/src/world/look.ts`의 `PERSON_SPRITE`·`PERSON_SPOT`(역할에 맞는 자리: 바텐더는 카운터 뒤 등)에,
-      새 맵의 방은 `ROOM_LOOK`에 바닥·벽과 가구 배치(조사 지점은 `point`)를 정한다. 없으면 자동 배치된다.
+      새 맵의 방은 `ROOM_LOOK`에 바닥·벽과 가구 배치(조사 지점은 `point`)를 정한다. 없으면 자동 배치된다. 배치·소품 기준은 [DESIGN_NOTES.md](DESIGN_NOTES.md).
       `python3 scripts/gen-assets.py`로 에셋 목록을 다시 만들고 `?overview`로 겹침·문 막힘을 확인한다(콘솔 경고). `?overview&hitbox`로 충돌 모양이 그림과 맞는지(투명 벽이 없는지)도 본다.
       데이터에 성별이 없으면 역할에 맞춰 고른다.
 

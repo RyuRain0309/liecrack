@@ -53,6 +53,7 @@ assets/Cruise_Ship/  Modern_Hotel/  Modern_Hospital/  Modern_Restaurant/  Modern
   `assets.ts` 목록을 다시 만든다(Vite는 `new URL(...)` 리터럴만 복사하므로 키마다 한 줄씩 적힌다).
 - 배치를 점검할 때는 개발 서버에서 `http://localhost:5173/?overview`로 열면 배 전체가 한 화면에 그려진다(개발 빌드에서만).
   `?overview&hitbox`면 걸을 때 부딪히는 모양이 빨갛게 겹쳐 그려진다(투명 벽·숨는 자리 점검).
+- 방·소품·화면을 바꿀 때는 [docs/DESIGN_NOTES.md](docs/DESIGN_NOTES.md)(디자인 참고사항: 플레이하며 나온 배치·소품·벽·안내 의견과 새 방 확인 순서)를 먼저 본다.
 - 화면 글꼴은 구매 에셋이 아니다. 제목·버튼·이름표의 도트 글꼴 갈무리는 OFL이라 `frontend/src/fonts/`에 들어 있고, 본문은 시스템 한글 글꼴을 쓴다.
 
 ### Docker (전체)
