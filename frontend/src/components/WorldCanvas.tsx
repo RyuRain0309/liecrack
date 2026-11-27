@@ -50,6 +50,8 @@ interface Props {
 
 /** 걷는 속도(픽셀/초). 한 타일은 16픽셀 */
 const SPEED = 84
+/** Shift를 누르고 있으면 이만큼 빨리 달린다(걷는 그림도 그만큼 빨리 넘긴다) */
+const RUN = 1.8
 /**
  * 발 충돌 상자: 발끝(py)에서 좌우로 FOOT_HW.
  * 벽에는 위로 WALL_H(12): 위쪽 벽 앞에서 발이 바닥 칸 아래쪽에 서서 머리가 벽 정면을 한 칸만 덮는다.
@@ -122,7 +124,7 @@ function savePos(key: string, w: Walker) {
 /** 칸 가운데의 발끝 위치 */
 const tileFoot = (x: number, y: number) => ({ x: x * TILE + 8, y: y * TILE + 12 })
 
-/** 탑뷰 도트 맵. 방향키·WASD로 걷고 Space/Enter로 조사·대화, 클릭하면 그곳까지 걸어간다. */
+/** 탑뷰 도트 맵. 방향키·WASD로 걷고(Shift를 누르고 있으면 달린다) Space/Enter로 조사·대화, 클릭하면 그곳까지 걸어간다. */
 export function WorldCanvas(props: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const propsRef = useRef(props)
@@ -197,6 +199,8 @@ export function WorldCanvas(props: Props) {
     let currentRoom = roomAt(world, tile().x, tile().y)
     /** 한 번이라도 걸었는지(그 전까지 머리 위에 방향키를 띄운다) */
     let walked = false
+    /** Shift를 누르고 있는지(달리기) */
+    let running = false
     const held: Dir[] = []
     let saveTick = 0
     const facing = new Map<string, Dir>()
@@ -324,7 +328,7 @@ export function WorldCanvas(props: Props) {
       const len = Math.hypot(vx, vy)
       let moved = false
       if (len > 0) {
-        const step = (SPEED * dt) / 1000
+        const step = (SPEED * (running ? RUN : 1) * dt) / 1000
         const sx = (vx / len) * step
         const sy = (vy / len) * step
         const beforeX = me.px
@@ -538,7 +542,7 @@ export function WorldCanvas(props: Props) {
     function drawMe(px: number, py: number, now: number) {
       const anim = me.moving ? 'walk' : 'idle'
       const img = image(`${DETECTIVE_SPRITE}/${anim}_${me.dir}`)
-      const frame = me.moving ? Math.floor(me.walkTime / 110) % 4 : Math.floor(now / 260) % 4
+      const frame = me.moving ? Math.floor(me.walkTime / (running ? 110 / RUN : 110)) % 4 : Math.floor(now / 260) % 4
       // 발끝(py)이 그림 아래쪽에서 4픽셀 위에 오도록
       const x = Math.round(px - 8)
       const y = Math.round(py + 4 - 32)
@@ -644,6 +648,8 @@ export function WorldCanvas(props: Props) {
     }
 
     function onKeyDown(e: KeyboardEvent) {
+      running = e.shiftKey
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') return
       if (e.code === 'Tab') {
         e.preventDefault()
         propsRef.current.onNotebookKey()
@@ -663,6 +669,7 @@ export function WorldCanvas(props: Props) {
     }
 
     function onKeyUp(e: KeyboardEvent) {
+      running = e.shiftKey
       const dir = KEY_DIR[e.code]
       if (dir && held.includes(dir)) held.splice(held.indexOf(dir), 1)
     }
@@ -679,6 +686,7 @@ export function WorldCanvas(props: Props) {
 
     function onClick(ev: MouseEvent) {
       canvas.focus()
+      running = ev.shiftKey
       if (propsRef.current.paused) return
       const { x, y } = tileAt(ev)
       const t = thingAt(world, x, y)
@@ -702,6 +710,7 @@ export function WorldCanvas(props: Props) {
 
     function onBlur() {
       held.length = 0
+      running = false
     }
 
     resize()
@@ -740,7 +749,7 @@ export function WorldCanvas(props: Props) {
       ref={canvasRef}
       className="world"
       tabIndex={0}
-      aria-label="배 안. 방향키나 WASD로 걷고, Space나 Enter로 바라보는 사람·물건을 조사한다. 클릭하면 그곳까지 걸어간다."
+      aria-label="배 안. 방향키나 WASD로 걷고(Shift를 누르면 달린다), Space나 Enter로 바라보는 사람·물건을 조사한다. 클릭하면 그곳까지 걸어간다."
     />
   )
 }

@@ -336,57 +336,15 @@ def bed_bench_wide():
     save(img, 'rooms/bed_bench_wide')
 
 
-def key_station():
-    """보안실 열쇠 보관함(48×32): 문을 연 철제 함 안 고리마다 금색 열쇠와 색 꼬리표, 옆에 대여 장부를 펼친 작은 탁자와 펜.
-    팩의 열쇠함은 회색 판에 점만 찍힌 것처럼 보여 열쇠로 읽히지 않았다. 출입카드 단말 옆 위쪽 벽 앞에 둔다."""
-    body=(176,184,200,255); body_dk=(140,148,166,255); body_hi=(206,212,224,255)
-    inside=(70,76,96,255); hook=(150,156,172,255)
-    gold=(232,196,110,255); gold_dk=(176,138,68,255)
-    tags=[(214,92,80,255),(98,150,214,255),(112,184,120,255),(232,196,110,255)]
-    wood=(150,112,82,255); wood_dk=(112,82,62,255); wood_hi=(184,146,108,255)
-    paper=(244,242,234,255); line=(170,170,186,255); shadow=(143,142,160,255)
-    img=canvas(48,32); d=ImageDraw.Draw(img)
-    # 보관함 몸통(앞면이 열린 함): 바깥 테, 안쪽 어두운 판
-    x0,y0,x1,y1=2,1,25,27
-    d.rectangle((x0,y0,x1,y1),fill=OUTLINE)
-    d.rectangle((x0+1,y0+1,x1-1,y0+2),fill=body_hi)          # 윗면
-    d.rectangle((x0+1,y0+3,x1-1,y1-1),fill=body)
-    d.rectangle((x0+3,y0+5,x1-3,y1-3),fill=OUTLINE)
-    d.rectangle((x0+4,y0+6,x1-4,y1-4),fill=inside)            # 안쪽 판
-    # 고리 줄 셋, 줄마다 열쇠 넷: 금색 머리(고리) + 몸통 + 아래 색 꼬리표
-    rows=[y0+7, y0+13, y0+19]
-    for r,yy in enumerate(rows):
-        d.line((x0+5,yy,x1-5,yy),fill=hook)
-        for k in range(4):
-            kx=x0+6+k*4
-            d.point((kx,yy+1),fill=gold); d.point((kx+1,yy+1),fill=gold)
-            d.point((kx,yy+2),fill=gold_dk); d.point((kx+1,yy+2),fill=gold)
-            d.point((kx,yy+3),fill=gold)                         # 열쇠 몸통
-            d.point((kx+1,yy+4),fill=tags[(k+r)%4])               # 꼬리표
-            d.point((kx,yy+4),fill=tags[(k+r)%4])
-    # 오른쪽으로 연 문(얇은 판)
-    d.rectangle((x1,y0+2,x1+3,y1-1),fill=OUTLINE)
-    d.rectangle((x1+1,y0+3,x1+2,y1-2),fill=body_dk)
-    d.point((x1+2,y0+13),fill=gold)                            # 손잡이
-    d.rectangle((x0+1,y1,x1-1,y1),fill=shadow)
-    # 대여 장부 거치대: 작은 나무 탁자 위에 펼친 장부와 펜
-    tx0,ty0,tx1,ty1=31,14,46,27
-    d.rectangle((tx0,ty0,tx1,ty1-4),fill=OUTLINE)
-    d.rectangle((tx0+1,ty0+1,tx1-1,ty0+1),fill=wood_hi)
-    d.rectangle((tx0+1,ty0+2,tx1-1,ty1-5),fill=wood)
-    d.rectangle((tx0+1,ty1-5,tx1-1,ty1-5),fill=wood_dk)
-    for lx in (tx0+1,tx1-2):                                   # 다리
-        d.rectangle((lx,ty1-4,lx+1,ty1),fill=OUTLINE)
-        d.point((lx+(1 if lx==tx0+1 else 0),ty1-4),fill=wood_dk)
-    d.rectangle((tx0+2,ty0-3,tx1-2,ty0+2),fill=OUTLINE)       # 펼친 장부
-    d.rectangle((tx0+3,ty0-2,tx0+6,ty0+1),fill=paper)
-    d.rectangle((tx0+8,ty0-2,tx1-3,ty0+1),fill=paper)
-    d.point((tx0+7,ty0-2),fill=line)
-    for ly in (ty0-1,ty0+1):
-        d.line((tx0+3,ly,tx0+6,ly),fill=line); d.line((tx0+8,ly,tx1-3,ly),fill=line)
-    d.line((tx1-4,ty0-4,tx1-1,ty0-1),fill=(98,150,214,255))   # 펜
-    d.rectangle((tx0+1,ty1+1,tx1,ty1+1),fill=shadow)
-    save(img, 'office/key_station')
+def monitor_bank():
+    """보안실 관제석(64×48): 모니터 두 대 책상 둘을 나란히, 앞에 등을 보인 사무 의자 둘(모니터를 보고 앉는다)."""
+    img = canvas(64, 48)
+    desk = load('Office_Building/props/office/dual_monitor_desk')
+    chair = load('Modern_Hotel/props/lounge/office_chair_up')
+    for x in (0, 32):
+        img.alpha_composite(desk, (x, 0))
+        img.alpha_composite(chair, (x + 8, 27))
+    save(img, 'office/monitor_bank')
 
 
 def lifeboat():
@@ -519,8 +477,8 @@ if __name__ == '__main__':
     doctor_desk()
     seats_back()
     coffee_table_square()
-    key_station()
     lifeboat()
+    monitor_bank()
     desk_with_chair()
     bed_bench_wide()
     server_racks_back()

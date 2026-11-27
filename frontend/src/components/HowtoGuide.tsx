@@ -23,7 +23,8 @@ function steps(maxCredibility: number, aiEnabled: boolean): Step[] {
       overlay: <kbd className="scene-key">Space</kbd>,
       text: (
         <>
-          방향키·WASD로 배를 걸어 다니며, 머리 위에 ?가 뜬 곳을 바라보고 Space나 Enter를 누른다. 클릭하면 그곳까지 걸어가
+          방향키·WASD로 배를 걸어 다니며(Shift를 누르고 있으면 달린다), 머리 위에 ?가 뜬 곳을 바라보고 Space나 Enter를
+          누른다. 클릭하면 그곳까지 걸어가
           살핀다. 먼저 시신부터 살펴보자. 찾은 단서는 Space로 한 장씩 넘겨 보고, 수첩(Tab, 칸은 Q·E)에 남는다. 이동·조사·질문에는
           제한이 없다.
         </>
