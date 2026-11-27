@@ -201,6 +201,7 @@ export function buildWorld(plan: PlanView, people: Person[], victimPointId?: str
       box,
       r.people.map((id) => people.find((p) => p.npcId === id)).filter((p): p is Person => !!p),
     )
+    closeStaffRows(w)
   }
   return w
 }
@@ -278,6 +279,19 @@ function fits(w: World, x: number, y: number, fw: number, fh: number, reserved: 
   return true
 }
 
+/** 직원 카운터: 사람을 세운 뒤 맨 위 줄(직원 자리)의 남은 칸을 막는다(탐정이 카운터 안쪽으로 들어가지 않게) */
+const staffRows: Thing[] = []
+
+function closeStaffRows(w: World) {
+  for (const t of staffRows.splice(0)) {
+    const y = t.fy - 1
+    for (let x = t.fx; x < t.fx + t.fw; x++) {
+      const i = at(w, x, y)
+      if (w.kind[i] === Kind.Floor && !w.occupied.has(i)) w.occupied.set(i, t)
+    }
+  }
+}
+
 /** look.ts에 손으로 짠 배치. 이 방의 사건에 없는 조사 지점은 건너뛴다. */
 function placeLayout(w: World, box: RoomBox, pointIds: string[], reserved: Set<number>, victimPointId?: string) {
   // 바닥 좌표 (0, 0) = 바닥 왼쪽 위 칸
@@ -331,11 +345,14 @@ function placeLayout(w: World, box: RoomBox, pointIds: string[], reserved: Set<n
       fh: size.h,
     }
     if (!p.wall) {
-      // 바닥에 닿는 부분: 아래쪽 줄(높이 2 이상이면 맨 위 한 줄은 뒤로 넘어간 부분), 벽 정면에 걸친 줄은 뺀다
+      // 바닥에 닿는 부분: 그림이 덮는 바닥 줄 전부. 벽 정면에 걸친 줄과 위쪽의 투명한 줄은 뺀다.
+      // 맨 위 줄을 밟게 두면 가구 그림 뒤로 들어가 몸이 가려진다. 직원 카운터(staff)는 맨 위 줄을 직원 자리로 비운다.
       const bottom = y + size.h
-      const top = Math.max(size.h >= 2 ? y + 1 : y, oy)
+      const visible = y + Math.floor((thing.inset ?? 0) / TILE)
+      const top = Math.max(p.staff ? y + 1 : visible, oy)
       thing.fy = top
       thing.fh = Math.max(1, bottom - top)
+      if (p.staff) staffRows.push(thing)
       if (!fits(w, thing.fx, thing.fy, thing.fw, thing.fh, reserved)) {
         console.warn(`배치가 겹치거나 문을 막는다: ${box.id} ${p.point ?? p.sprite} (${p.x}, ${p.y})`)
       }

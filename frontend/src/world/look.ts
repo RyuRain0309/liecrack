@@ -5,7 +5,8 @@
  * (scripts/gen-assets.py가 이 파일의 키를 모아 assets.ts를 만든다).
  *
  * 좌표는 방 바닥의 왼쪽 위 칸이 (0, 0)이다. 벽 정면은 y = -2, -1.
- * 가구의 (x, y)는 그림의 왼쪽 위. 밟을 수 없는 부분은 그림의 아래쪽 줄(높이 2 이상이면 맨 위 한 줄을 뺀 나머지).
+ * 가구의 (x, y)는 그림의 왼쪽 위. 밟을 수 없는 부분은 그림이 덮는 바닥 줄 전부(벽 정면에 걸친 줄과 위쪽의 투명한 줄은 뺀다).
+ * 그래서 가구 그림 뒤로 들어가 몸이 가려지는 일이 없다. 직원이 뒤에 서는 카운터만 staff로 맨 위 한 줄을 직원 자리로 둔다.
  * 벽에 기대 세우려면 y = 1 - 높이(바닥 첫 줄에 발이 닿는다).
  *
  * 보는 쪽: 쓰는 사람이 보는 쪽이 맞게 둔다. 위쪽 벽에 붙인 것은 앞모습(아래를 본다), 아래쪽 벽 앞의 의자·장비는
@@ -53,6 +54,8 @@ export interface Place {
   rug?: [number, number]
   /** 바닥을 차지하지 않는 것(벽에 건 그림 등). 길 위의 물건을 통과하게 하면 어색하므로 바닥 물건에는 쓰지 않는다 */
   pass?: boolean
+  /** 직원이 뒤에 서는 카운터: 그림 맨 위 한 줄은 직원 자리(PERSON_SPOT)로 비우고, 남은 칸은 사람을 세운 뒤 막는다 */
+  staff?: boolean
 }
 
 export interface RoomLook {
@@ -122,7 +125,7 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
     layout: [
       { sprite: `${CUSTOM}/dining/piano_bench`, x: 0, y: -2 },
       { sprite: `${HOTEL}/lounge/back_bar`, x: 7, y: -1 },
-      { sprite: `${CUSTOM}/dining/bar_counter`, x: 7, y: 1, point: 'restaurant_bar' },
+      { sprite: `${CUSTOM}/dining/bar_counter`, x: 7, y: 1, point: 'restaurant_bar', staff: true },
       { sprite: `${C}/dining/wine_fridge`, x: 10, y: -1 },
       { sprite: `${CUSTOM}/dining/banquet_table`, x: 1, y: 4, point: 'restaurant_vip_table' },
       { sprite: `${CUSTOM}/dining/round_table_chairs`, x: 6, y: 6 },
@@ -140,7 +143,7 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${C}/promenade/indoor_palm`, x: 5, y: -2 },
       { sprite: `${CUSTOM}/promenade/lounge_set`, x: 1, y: 3 },
       // 객실 매니저가 데스크 뒤에 서므로 모니터는 직원 쪽을 본다(손님 쪽에서는 뒷면)
-      { sprite: `${CUSTOM}/promenade/guest_desk_back`, x: 12, y: 0, point: 'lobby_front_desk' },
+      { sprite: `${CUSTOM}/promenade/guest_desk_back`, x: 12, y: 0, point: 'lobby_front_desk', staff: true },
       { sprite: `${C}/promenade/brochure_stand`, x: 16, y: -1 },
       { sprite: 'Roaring_Twenties/props/street/phone_booth', x: 17, y: -2, point: 'lobby_phone_booth' },
       { sprite: `${HOTEL}/lobby/luggage_cart`, x: 16, y: 1 },
@@ -176,7 +179,7 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOSP}/pharmacy/glass_cabinet`, x: 2, y: -1 },
       { sprite: `${HOSP}/pharmacy/vaccine_fridge`, x: 3, y: -1 },
       // 의사가 책상 뒤에 서므로 모니터 화면과 서랍은 의사 쪽(환자 쪽에서는 뒷면)
-      { sprite: `${CUSTOM}/medical/doctor_desk`, x: 5, y: 0, point: 'infirmary_logbook' },
+      { sprite: `${CUSTOM}/medical/doctor_desk`, x: 5, y: 0, point: 'infirmary_logbook', staff: true },
       { sprite: `${CUSTOM}/medical/exam_corner`, x: 7, y: -1 },
       // 아래쪽 벽 앞의 대기 의자는 방 안(위)을 본다(뒷모습)
       { sprite: `${CUSTOM}/medical/seats_blue_2_back`, x: 0, y: 3 },
@@ -264,7 +267,7 @@ export const PERSON_SPRITE: Record<string, string> = {
 /**
  * 인물이 서 있는 자리(자기 방 바닥 좌표). 없으면 방 아래쪽에 자동으로 선다.
  * 카운터·책상 바로 위 칸에 세우면 손님은 카운터 앞에서 올려다보고 말을 건다(build.ts acrossCounter).
- * 그 카운터가 조사 지점이면 너머에 사람이 없는 칸을 남겨 그 앞에서 조사할 수 있게 한다.
+ * 그 카운터에는 staff를 붙여 맨 위 줄을 직원 자리로 비운다. 조사 지점이면 너머에 사람이 없는 칸을 남겨 그 앞에서 조사할 수 있게 한다.
  */
 export const PERSON_SPOT: Record<string, [number, number]> = {
   jeong_taeo: [12, 2],
