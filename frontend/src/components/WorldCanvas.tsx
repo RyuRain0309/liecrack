@@ -48,6 +48,8 @@ interface Props {
   onNotebookKey: () => void
 }
 
+/** 짙은 벽의 밝은 테두리 색 */
+const BORDER_LINE = '#e6dccb'
 /** 걷는 속도(픽셀/초). 한 타일은 16픽셀 */
 const SPEED = 84
 /** Shift를 누르고 있으면 이만큼 빨리 달린다(걷는 그림도 그만큼 빨리 넘긴다) */
@@ -418,6 +420,11 @@ export function WorldCanvas(props: Props) {
               ctx.fillStyle = '#c9c3b5'
               ctx.fillRect(dx, dy, TILE, TILE)
             }
+            // 벽 그림 맨 윗줄은 짙은 테두리라, 위 벽의 밝은 테두리와 사이에 한 줄 빈틈처럼 보인다: 같은 밝은 색으로 덮는다
+            if (y > 0 && world.kind[i - world.cols] === Kind.Border) {
+              ctx.fillStyle = BORDER_LINE
+              ctx.fillRect(dx, dy, TILE, 1)
+            }
             // 통로와 맞닿은 벽 정면 모서리에 그림자: 벽 두께가 있는 출입구로 보이게
             ctx.fillStyle = 'rgba(0, 0, 0, 0.28)'
             if (x > 0 && world.kind[i - 1] === Kind.Floor) ctx.fillRect(dx, dy, 3, TILE)
@@ -505,11 +512,11 @@ export function WorldCanvas(props: Props) {
     function drawBorder(x: number, y: number, dx: number, dy: number) {
       ctx.fillStyle = '#1d150f'
       ctx.fillRect(dx, dy, TILE, TILE)
-      // 바닥과 맞닿은 쪽에만 밝은 테두리. 벽 정면과 맞닿은 쪽에 그으면 벽 윗면과 정면 사이가 한 줄 비어 보여서 긋지 않는다
-      ctx.fillStyle = '#e6dccb'
+      // 짙은 벽(위에서 본 벽 윗면)은 맞닿은 모든 쪽(바닥, 벽 정면, 맵 바깥)에 밝은 테두리를 둘러 어디서나 같게 보이게 한다
+      ctx.fillStyle = BORDER_LINE
       const open = (xx: number, yy: number) => {
-        if (xx < 0 || yy < 0 || xx >= world.cols || yy >= world.rows) return false
-        return world.kind[at(world, xx, yy)] === Kind.Floor
+        if (xx < 0 || yy < 0 || xx >= world.cols || yy >= world.rows) return true
+        return world.kind[at(world, xx, yy)] !== Kind.Border
       }
       if (open(x, y - 1)) ctx.fillRect(dx, dy, TILE, 2)
       if (open(x, y + 1)) ctx.fillRect(dx, dy + TILE - 2, TILE, 2)
