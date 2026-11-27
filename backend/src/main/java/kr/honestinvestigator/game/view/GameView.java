@@ -5,6 +5,7 @@ import kr.honestinvestigator.game.GamePhase;
 import kr.honestinvestigator.game.Line;
 import kr.honestinvestigator.game.Verdict;
 import kr.honestinvestigator.scenario.model.ClueKind;
+import kr.honestinvestigator.scenario.model.SourceType;
 
 /**
  * 클라이언트로 나가는 게임 화면 데이터. 플레이어가 알아도 되는 것만 담는다.
@@ -71,6 +72,9 @@ public record GameView(
      * 수첩의 단서 한 건.
      *
      * @param source       어디서 얻었는지. 예: "VIP 스위트 · 침실", "정태오의 말"
+     * @param sourceType   얻은 방법(조사 지점, 대화, 감정, 모순을 깨서 털어놓음). 화면이 단서 그림을 고르는 데 쓴다
+     * @param pointId      조사 지점에서 얻었으면 그 지점(그 자리 그림을 보여 준다)
+     * @param npcId        대화·감정·자백이면 그 말을 한 사람(얼굴을 보여 준다)
      * @param speakerNpcId 증언이면 말한 인물
      * @param statement    모순을 지적할 수 있는 용의자 증언인지
      * @param broken       모순이 깨진 증언인지(깨지기 전에는 늘 false)
@@ -82,6 +86,9 @@ public record GameView(
             String title,
             String text,
             String source,
+            SourceType sourceType,
+            String pointId,
+            String npcId,
             String speakerNpcId,
             boolean statement,
             boolean broken,

@@ -35,6 +35,7 @@ import kr.honestinvestigator.scenario.model.Contradiction;
 import kr.honestinvestigator.scenario.model.InvestigationPoint;
 import kr.honestinvestigator.scenario.model.Rebuttal;
 import kr.honestinvestigator.scenario.model.Room;
+import kr.honestinvestigator.scenario.model.SourceType;
 import kr.honestinvestigator.scenario.model.Topic;
 
 /** {@link Game} → {@link GameView}. 호출하는 쪽이 게임 잠금을 잡고 부른다. Spring 의존 없음. */
@@ -90,8 +91,11 @@ public final class GameViewMapper {
             Clue c = index.clue(id).orElseThrow();
             String speaker = index.speaker(id).orElse(null);
             boolean statement = c.isTestimony() && speaker != null && g.people().get(speaker).suspect();
-            notes.add(new NoteView(id, c.kind(), c.title(), c.text(), source(g, c), speaker, statement,
-                    statement && g.isBroken(id), List.copyOf(g.missedEvidence(id))));
+            // 단서 그림의 재료: 물증은 찾은 조사 지점, 증언·감정·자백은 그 말을 한 사람
+            ClueSource s = c.source();
+            String npcId = s.type() == SourceType.BREAK ? speaker : s.npcId();
+            notes.add(new NoteView(id, c.kind(), c.title(), c.text(), source(g, c), s.type(), s.pointId(), npcId, speaker,
+                    statement, statement && g.isBroken(id), List.copyOf(g.missedEvidence(id))));
         }
         return notes;
     }

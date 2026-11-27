@@ -80,6 +80,23 @@ class GameViewMapperTest {
     }
 
     @Test
+    void 단서에는_그림을_고를_출처가_있다() {
+        Game g = started();
+        g.investigate("p_start");
+        g.analyze("i_doc", "k_body");
+        g.ask("n_culprit", Topic.ALIBI);
+        GameView v = mapper.toView(g, false);
+        NoteView body = note(v, "k_body");
+        assertThat(body.sourceType()).isEqualTo(kr.honestinvestigator.scenario.model.SourceType.POINT);
+        assertThat(body.pointId()).isEqualTo("p_start");
+        assertThat(body.npcId()).isNull();
+        assertThat(note(v, "k_cause").npcId()).isEqualTo("i_doc");
+        assertThat(note(v, "k_alibi").npcId()).isEqualTo("n_culprit");
+        assertThat(note(v, "k_alibi").pointId()).isNull();
+        LeakCheck.assertNoLeak(g, v);
+    }
+
+    @Test
     void 처음_보는_사람에게는_자기소개를_먼저_청하고_만나면_빠진다() {
         Game g = started();
         PersonView before = person(mapper.toView(g, false), "n_culprit");
