@@ -111,7 +111,8 @@ class GameControllerTest {
         mvc.perform(post("/api/games/" + id + "/accusation/begin"))
                 .andExpect(jsonPath("$.phase").value("ACCUSE"))
                 .andExpect(jsonPath("$.accusation.suspects.length()").value(4))
-                .andExpect(jsonPath("$.plan").doesNotExist());
+                // 모두를 모은 로비 장면을 그리도록 평면도도 보낸다
+                .andExpect(jsonPath("$.plan.rooms.length()").value(8));
         mvc.perform(post("/api/games/" + id + "/accusation/cancel"))
                 .andExpect(jsonPath("$.phase").value("INVESTIGATE"));
         mvc.perform(post("/api/games/" + id + "/accusation/begin"));

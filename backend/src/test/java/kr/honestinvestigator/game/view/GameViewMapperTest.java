@@ -2,6 +2,7 @@ package kr.honestinvestigator.game.view;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import kr.honestinvestigator.game.Game;
 import kr.honestinvestigator.game.GamePhase;
 import kr.honestinvestigator.game.Line;
@@ -160,7 +161,8 @@ class GameViewMapperTest {
         Game g = started();
         g.beginAccusation();
         GameView v = mapper.toView(g, false);
-        assertThat(v.plan()).isNull();
+        // 모두를 모은 로비 장면을 그리도록 평면도는 그대로 보낸다
+        assertThat(v.plan()).isNotNull();
         assertThat(v.accusation().suspects()).extracting(GameView.Option::id).containsExactly("n_culprit", "n_other");
         assertThat(v.accusation().confront()).isNull();
         LeakCheck.assertNoLeak(g, v);
@@ -193,6 +195,36 @@ class GameViewMapperTest {
     }
 
     @Test
+    void 엉뚱한_사람을_지목해_끝나면_대결_기록_없이_지목만_남는다() {
+        Game g = started();
+        g.beginAccusation();
+        g.accuse("n_other");
+        GameView v = mapper.toView(g, false);
+        assertThat(v.phase()).isEqualTo(GamePhase.REVEAL);
+        assertThat(v.plan()).isNull();
+        assertThat(v.accusation().confront()).isNull();
+        assertThat(v.reveal().accusedId()).isEqualTo("n_other");
+    }
+
+    @Test
+    void 조사_중에_신뢰도를_잃고_끝나면_지목_정보는_없다() {
+        Game g = started();
+        g.investigate("p_start");
+        g.analyze("i_doc", "k_body");
+        g.investigate("p_mid");
+        g.investigate("p_end");
+        g.ask("n_culprit", Topic.ALIBI);
+        g.ask("n_other", Topic.ALIBI);
+        g.askAbout("i_doc", "k_trace");
+        for (String wrong : List.of("k_body", "k_cause", "k_motive", "k_alibi", "k_trace")) {
+            g.contradict("k_other", wrong);
+        }
+        GameView v = mapper.toView(g, false);
+        assertThat(v.reveal().ending()).isEqualTo(Verdict.Ending.CREDIBILITY_LOST);
+        assertThat(v.accusation()).isNull();
+    }
+
+    @Test
     void 결과_화면에는_진상과_놓친_거짓말이_있다() {
         Game g = started();
         g.investigate("p_start");
@@ -205,7 +237,12 @@ class GameViewMapperTest {
         g.rebut("k_cause");
         g.rebut("k_motive");
 
-        GameView.RevealView r = mapper.toView(g, false).reveal();
+        GameView v = mapper.toView(g, false);
+        GameView.RevealView r = v.reveal();
+        // 마무리 장면: 마지막 반론을 깬 대답과 자백까지 대결 기록이 남는다
+        assertThat(v.accusation().confront().lines()).extracting(GameView.LineView::text)
+                .endsWith("범인의 최종 자백");
+        assertThat(v.accusation().confront().number()).isEqualTo(3);
         assertThat(r.ending()).isEqualTo(Verdict.Ending.SOLVED);
         assertThat(r.culpritName()).isEqualTo("범인");
         assertThat(r.culpritId()).isEqualTo("n_culprit");

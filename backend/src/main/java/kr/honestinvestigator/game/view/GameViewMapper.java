@@ -50,11 +50,12 @@ public final class GameViewMapper {
                 g.credibility(),
                 Game.MAX_CREDIBILITY,
                 aiEnabled,
-                phase == GamePhase.INVESTIGATE ? plan(g) : null,
+                // 범인 지목·대결은 모두를 모은 로비 장면에서 하므로 평면도(맵)도 보낸다. 조사 때 보낸 것과 같다
+                phase == GamePhase.INVESTIGATE || phase == GamePhase.ACCUSE || phase == GamePhase.CONFRONT ? plan(g) : null,
                 notebook(g),
                 people(g),
                 g.log().stream().map(GameViewMapper::log).toList(),
-                phase == GamePhase.ACCUSE || phase == GamePhase.CONFRONT ? accusation(g) : null,
+                phase == GamePhase.ACCUSE || phase == GamePhase.CONFRONT || endedInAccusation(g) ? accusation(g) : null,
                 g.confrontPaused(),
                 phase == GamePhase.REVEAL ? reveal(g) : null);
     }
@@ -138,15 +139,24 @@ public final class GameViewMapper {
         return out;
     }
 
+    /**
+     * 지목·대결 도중에 끝났는지(엉뚱한 사람 지목, 대결에서 신뢰도를 다 잃음, 자백). 그러면 결과 화면 앞의 마무리 장면에
+     * 대결의 마지막 말(마지막 반론을 깬 대답, 자백)이 필요하다. 게임이 끝났으니 숨길 것이 없다.
+     */
+    private static boolean endedInAccusation(Game g) {
+        return g.phase() == GamePhase.REVEAL && g.verdict() != null && g.verdict().accusedNpcId() != null;
+    }
+
     private AccusationView accusation(Game g) {
         List<Option> suspects = g.people().values().stream()
                 .filter(Person::suspect)
                 .map(p -> new Option(p.npcId(), p.name(), g.isCleared(p.npcId())))
                 .toList();
         ConfrontView confront = null;
-        if (g.phase() == GamePhase.CONFRONT) {
+        if (g.phase() == GamePhase.CONFRONT || (g.phase() == GamePhase.REVEAL && g.rebuttalIndex() >= 0)) {
             List<Rebuttal> rebuttals = g.caseFile().truth().rebuttals();
-            int i = g.rebuttalIndex();
+            // 반론을 다 깨고 끝났으면(자백) 마지막 반론에 머문다
+            int i = Math.min(g.rebuttalIndex(), rebuttals.size() - 1);
             confront = new ConfrontView(g.people().get(g.caseFile().truth().culpritNpcId()).name(),
                     rebuttals.get(i).label(), i + 1, rebuttals.size(),
                     g.confrontLines().stream().map(GameViewMapper::line).toList(),
