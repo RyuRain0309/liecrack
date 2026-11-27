@@ -46,7 +46,7 @@
       "properties": {
         "npcId": { "$ref": "#/$defs/id" },
         "name": { "$ref": "#/$defs/text" },
-        "role": { "$ref": "#/$defs/text", "description": "직책. 예: 선의" },
+        "role": { "$ref": "#/$defs/text", "description": "직책. 예: 선상 의사" },
         "description": { "$ref": "#/$defs/text", "description": "공개 프로필" },
         "roomId": { "$ref": "#/$defs/id", "description": "머무는 방" },
         "persona": { "$ref": "#/$defs/text", "description": "말투와 성격(AI 연기용). 사건 정보는 넣지 않는다" },

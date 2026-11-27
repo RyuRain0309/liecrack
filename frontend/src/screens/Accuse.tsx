@@ -83,7 +83,7 @@ function PickCulprit({ view, busy, onAccuse, onCancel }: Omit<Props, 'onRebut' |
             />
             <Face sprite={personSprite(s.id)} size="small" />
             <span className={s.cleared || !metIds.has(s.id) ? 'muted' : undefined}>
-              {metIds.has(s.id) ? s.name : '처음 보는 사람'}
+              {metIds.has(s.id) ? s.name : '???'}
               {s.cleared && ' · 혐의 풀림'}
             </span>
           </label>

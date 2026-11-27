@@ -110,7 +110,7 @@ public final class GameViewMapper {
         };
     }
 
-    /** 수사관은 이름 뒤에 직책을 붙인다. 예: 문소영(선의) */
+    /** 수사관은 이름 뒤에 직책을 붙인다. 예: 문소영(선상 의사) */
     private static String who(Game g, String npcId) {
         Person p = g.people().get(npcId);
         return p.suspect() ? p.name() : "%s(%s)".formatted(p.name(), p.title());

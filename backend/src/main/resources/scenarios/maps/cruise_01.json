@@ -12,8 +12,8 @@
     {
       "npcId": "security_chief",
       "name": "강도진",
-      "role": "보안책임자",
-      "description": "40대 후반. 해경 출신 보안책임자. 선내 CCTV와 출입카드, 열쇠와 설비 기록을 관리한다.",
+      "role": "보안팀장",
+      "description": "40대 후반. 해경 출신 보안팀장. 선내 CCTV와 출입카드, 열쇠와 설비 기록을 관리한다.",
       "roomId": "security_office",
       "persona": "해경 출신. 말이 짧고 시각과 숫자로 말한다. 승객에게 정중하지만 기록에 없는 추측은 입에 올리지 않는다.",
       "specialty": "CCTV 영상, 출입카드 기록, 열쇠 대여, 배전반 같은 설비 조작 기록",
@@ -22,7 +22,7 @@
     {
       "npcId": "ship_doctor",
       "name": "문소영",
-      "role": "선의",
+      "role": "선상 의사",
       "description": "40대 초반. 이 배의 의사. 의무실을 혼자 맡고 있다.",
       "roomId": "infirmary",
       "persona": "차분하고 정확한 말투. 의학 용어를 쉬운 말로 풀어 설명한다. 확실하지 않은 것은 확실하지 않다고 말한다.",
@@ -42,7 +42,7 @@
     {
       "npcId": "radio_officer",
       "name": "임현우",
-      "role": "통신사",
+      "role": "통신 담당",
       "description": "20대 후반. 통신실 담당. 위성 통신과 선내 전화를 관리한다.",
       "roomId": "radio_room",
       "persona": "기계 이야기가 나오면 말이 빨라진다. 기록을 직접 보여 주는 걸 좋아하고, 전문 용어를 쓰다가 스스로 풀어 말한다.",

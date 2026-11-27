@@ -83,12 +83,12 @@ export function Investigate(props: Props) {
     return m
   }, [plan, view.people])
 
-  // 처음 보는 사람은 이름 대신 "처음 보는 사람"(말을 걸면 자기를 소개한다). 시신 자리는 "○○의 시신"
+  // 아직 모르는 사람은 이름 대신 ???(말을 걸면 자기를 소개한다). 시신 자리는 "○○의 시신"
   const caseInfo = view.caseInfo
   const names = useMemo(() => {
     const n: Record<string, string> = {}
     for (const r of plan.rooms) for (const p of r.points) n[p.pointId] = pointName(p, caseInfo)
-    for (const p of view.people) n[p.npcId] = p.met ? p.name : '처음 보는 사람'
+    for (const p of view.people) n[p.npcId] = p.met ? p.name : '???'
     return n
   }, [plan, view.people, caseInfo])
 
@@ -238,8 +238,8 @@ export function Investigate(props: Props) {
 
       <p className="muted small controls-help">
         <kbd>방향키</kbd>·<kbd>WASD</kbd> 걷기, <kbd>Space</kbd>·<kbd>Enter</kbd> 조사·말 걸기·다음, <kbd>Tab</kbd> 수첩(
-        <kbd>Q</kbd>·<kbd>E</kbd> 칸 이동), <kbd>Esc</kbd> 창 닫기. 머리 위 <span className="marker-sample">?</span>는 처음
-        보는 곳·처음 보는 사람, 작은 점은 살펴본 곳. 막히면 승무원에게 조언을 구한다.
+        <kbd>Q</kbd>·<kbd>E</kbd> 칸 이동), <kbd>Esc</kbd> 창 닫기. 머리 위 <span className="marker-sample">?</span>는 아직
+        안 본 곳·모르는 사람, 작은 점은 살펴본 곳. 막히면 승무원에게 조언을 구한다.
       </p>
     </main>
   )

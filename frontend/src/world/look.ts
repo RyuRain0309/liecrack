@@ -160,7 +160,7 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${CUSTOM}/office/lockers_bench`, x: 12, y: 12 },
     ],
   },
-  // 15×5. 왼쪽 약품장, 진료 책상(선의는 책상 뒤), 칸막이 진찰대, 아래쪽 대기 의자와 병상.
+  // 15×5. 왼쪽 약품장, 진료 책상(선상 의사는 책상 뒤), 칸막이 진찰대, 아래쪽 대기 의자와 병상.
   infirmary: {
     floor: [0, 3],
     wall: WALLS.galley,
@@ -361,7 +361,7 @@ export const HOWTO_SCENES = {
       { anim: `${RT_CAST}/heiress/talk`, x: 3.75, y: 1, ms: 200 },
     ],
   },
-  // 의무실: 선의와 마주 보고 감정을 맡긴다
+  // 의무실: 선상 의사와 마주 보고 감정을 맡긴다
   analyze: {
     wall: WALLS.galley,
     floor: [0, 3],

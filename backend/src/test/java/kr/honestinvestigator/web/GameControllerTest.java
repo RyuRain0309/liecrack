@@ -71,7 +71,7 @@ class GameControllerTest {
         act(id, "talk", "{\"npcId\":\"ship_doctor\",\"clueId\":\"c1_body\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.notebook[1].clueId").value("c1_cause_of_death"))
-                .andExpect(jsonPath("$.notebook[1].source").value("문소영(선의)의 감정"));
+                .andExpect(jsonPath("$.notebook[1].source").value("문소영(선상 의사)의 감정"));
 
         // 추천 질문(주제)
         act(id, "talk", "{\"npcId\":\"jeong_taeo\",\"suggestion\":\"ALIBI\"}")

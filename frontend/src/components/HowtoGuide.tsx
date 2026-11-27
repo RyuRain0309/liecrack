@@ -32,12 +32,12 @@ function steps(maxCredibility: number, aiEnabled: boolean): Step[] {
     {
       title: '대화',
       scene: HOWTO_SCENES.talk,
-      label: '탐정이 모자를 들어 인사하자 처음 보는 사람이 자기를 소개하는 그림',
+      label: '탐정이 모자를 들어 인사하자 이름이 ???인 사람이 자기를 소개하는 그림',
       overlay: <span className="scene-chip">누구신가요?</span>,
       text: (
         <>
-          사람에게 말을 걸면 채팅 창이 열린다. 처음 보는 사람은 먼저 자기를 소개하고, 그때 용의자인지 승무원인지 알게
-          된다. 입력창 위의 추천 질문을 누르거나
+          사람에게 말을 걸면 채팅 창이 열린다. 이름이 ???인 사람은 먼저 자기를 소개하고, 그때 이름과 용의자인지
+          승무원인지 알게 된다. 입력창 위의 추천 질문을 누르거나
           {aiEnabled ? ' 문장으로 직접 묻는다(AI가 인물을 연기한다).' : ' 수첩의 단서를 첨부해 묻는다.'} 털어놓은 증언은
           수첩에 남는다.
         </>
@@ -46,12 +46,12 @@ function steps(maxCredibility: number, aiEnabled: boolean): Step[] {
     {
       title: '감정',
       scene: HOWTO_SCENES.analyze,
-      label: '탐정이 의무실에서 선의에게 감정을 맡기는 그림',
+      label: '탐정이 의무실에서 선상 의사에게 감정을 맡기는 그림',
       overlay: <span className="scene-chip">감정 의뢰</span>,
       text: (
         <>
           찾은 단서를 채팅에 첨부해 승무원에게 보내면 감정을 맡긴다. 분야가 맞으면 감정 결과가 새 단서가 된다(시신은
-          선의, 통신 기록은 통신사). 분야가 아니면 거절할 뿐 벌점은 없다. 막히면 승무원에게 조언을 구한다.
+          선상 의사, 통신 기록은 통신 담당). 분야가 아니면 거절할 뿐 벌점은 없다. 막히면 승무원에게 조언을 구한다.
         </>
       ),
     },

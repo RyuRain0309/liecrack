@@ -109,13 +109,14 @@ export function PersonDialog(props: Props) {
   // 문장만 보내려면 AI가 있어야 한다. 단서를 붙이면 대본으로 답하므로 AI 없이도 된다.
   const canSend = !disabled && (attach !== '' || (aiEnabled && text.trim() !== ''))
   const role = person.suspect ? (person.cleared ? '용의자 · 혐의 풀림' : '용의자') : person.title
-  // 자기소개를 듣기 전에는 이름도 직함도 모른다
-  const name = person.met ? person.name : '처음 보는 사람'
+  // 자기소개를 듣기 전에는 이름도 직함도 모른다: 이름 칸은 ???, 문장에서는 "이 사람"
+  const name = person.met ? person.name : '???'
+  const who = person.met ? person.name : '이 사람'
   const attached = attach ? noteOf(attach) : undefined
   const pickingStatement = picking?.kind === 'contradict' ? noteOf(picking.statementId) : undefined
 
   return (
-    <section className="dialog chat" aria-label={`${gwaWa(name)} 대화`}>
+    <section className="dialog chat" aria-label={`${gwaWa(who)} 대화`}>
       <div className="dialog-head">
         <Face sprite={props.sprite} />
         <div>
@@ -127,7 +128,7 @@ export function PersonDialog(props: Props) {
         </button>
       </div>
 
-      <ol className="chat-log" ref={logRef} aria-label={`${gwaWa(name)} 나눈 대화`} aria-live="polite">
+      <ol className="chat-log" ref={logRef} aria-label={`${gwaWa(who)} 나눈 대화`} aria-live="polite">
         {person.lines.map((l, i) => (
           <li key={i} className={l.detective ? 'bubble me' : 'bubble'}>
             {l.mark === 'BROKEN' && <span className="mark-broken">모순을 짚었다</span>}
@@ -147,7 +148,7 @@ export function PersonDialog(props: Props) {
               ))}
           </li>
         ))}
-        {waiting && <li className="bubble typing">{iGa(name)} 대답을 고르는 중…</li>}
+        {waiting && <li className="bubble typing">{iGa(who)} 대답을 고르는 중…</li>}
       </ol>
 
       <div className="chat-bottom">
@@ -182,7 +183,7 @@ export function PersonDialog(props: Props) {
             단서 첨부
           </button>
           <label className="sr-only" htmlFor={`say-${person.npcId}`}>
-            {name}에게 할 말
+            {who}에게 할 말
           </label>
           <input
             id={`say-${person.npcId}`}
@@ -206,11 +207,11 @@ export function PersonDialog(props: Props) {
         </form>
         <p className="muted small chat-help">
           {!person.met
-            ? '처음 보는 사람이다. 먼저 누구인지 물어보자.'
+            ? '아직 누구인지 모르는 사람이다. 먼저 물어보자.'
             : person.suspect
               ? '단서를 첨부해 보내면 보여 주며 묻는다. 증언 말풍선에서 모순을 지적한다.'
               : `단서를 첨부해 보내면 감정을 맡긴다. 분야: ${person.specialty ?? '-'}`}
-          {aiEnabled && ` AI가 ${eulReul(name)} 연기한다.`}
+          {aiEnabled && ` AI가 ${eulReul(who)} 연기한다.`}
         </p>
       </div>
 
@@ -219,8 +220,8 @@ export function PersonDialog(props: Props) {
           title="첨부할 단서 고르기"
           note={
             person.suspect
-              ? `${name}에게 보여 주며 물을 단서를 고른다.`
-              : `${name}에게 감정을 맡기거나 보여 줄 단서를 고른다. 분야: ${person.specialty ?? '-'}`
+              ? `${who}에게 보여 주며 물을 단서를 고른다.`
+              : `${who}에게 감정을 맡기거나 보여 줄 단서를 고른다. 분야: ${person.specialty ?? '-'}`
           }
           notes={notes}
           initial={attach || undefined}
