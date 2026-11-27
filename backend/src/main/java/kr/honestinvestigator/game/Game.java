@@ -169,7 +169,10 @@ public final class Game {
                 .filter(c -> c.before() != null && !notebook.contains(c.clueId()))
                 .map(Clue::before)
                 .collect(Collectors.joining(" "));
-        StringBuilder text = new StringBuilder(p.name());
+        // 시신이 있는 자리는 "○○의 시신"으로 부른다(맵의 지점 이름은 사건과 상관없이 "침대"처럼 붙어 있다)
+        String label = pointId.equals(caseFile.victim().foundAtPointId())
+                ? caseFile.victim().name() + "의 시신" : p.name();
+        StringBuilder text = new StringBuilder(label);
         if (!found.isEmpty()) {
             text.append(first ? " 조사:" : " 다시 조사:");
             for (Clue c : found) {

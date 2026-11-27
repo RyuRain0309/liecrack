@@ -68,6 +68,13 @@ class GameTest {
     }
 
     @Test
+    void 시신이_있는_자리는_피해자_이름으로_기록된다() {
+        Game g = newGame();
+        g.investigate("p_start");
+        assertThat(g.log().getLast().text()).startsWith("피해자의 시신 조사:");
+    }
+
+    @Test
     void 시작_전에는_조사할_수_없다() {
         Game g = new Game("g", Fixtures.tinyCase(), Fixtures.tinyMap());
         assertRule(() -> g.investigate("p_start"), RuleViolation.WRONG_PHASE);
