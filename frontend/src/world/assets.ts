@@ -74,7 +74,7 @@ export const ASSET_URL: Record<string, string> = {
   'Modern_Hotel/props/rooms/wardrobe': new URL('../../../assets/Modern_Hotel/props/rooms/wardrobe.png', import.meta.url).href,
   'Modern_Hotel/props/lobby/armchair_mustard_right': new URL('../../../assets/Modern_Hotel/props/lobby/armchair_mustard_right.png', import.meta.url).href,
   'Custom/props/rooms/coffee_table_square': new URL('../../../assets/Custom/props/rooms/coffee_table_square.png', import.meta.url).href,
-  'Custom/props/rooms/sofa_navy_left': new URL('../../../assets/Custom/props/rooms/sofa_navy_left.png', import.meta.url).href,
+  'Modern_Hotel/props/lobby/armchair_mustard_left': new URL('../../../assets/Modern_Hotel/props/lobby/armchair_mustard_left.png', import.meta.url).href,
   'Cruise_Ship/props/bridge/steel_ladder': new URL('../../../assets/Cruise_Ship/props/bridge/steel_ladder.png', import.meta.url).href,
   'Cruise_Ship/props/bridge/ship_engine': new URL('../../../assets/Cruise_Ship/props/bridge/ship_engine.png', import.meta.url).href,
   'Cruise_Ship/props/bridge/steam_valve': new URL('../../../assets/Cruise_Ship/props/bridge/steam_valve.png', import.meta.url).href,
