@@ -204,11 +204,11 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${CUSTOM}/rooms/desk_with_chair`, x: 9, y: -2, point: 'vip_suite_desk' },
       { sprite: `${CUSTOM}/cabin/console_safe`, x: 11, y: -1, point: 'vip_suite_safe' },
       { sprite: `${HOTEL}/rooms/wardrobe`, x: 13, y: -1 },
-      { sprite: '', rug: [3, 5], x: 12, y: 2 },
-      { sprite: `${HOTEL}/lobby/armchair_mustard_right`, x: 12, y: 3 },
-      { sprite: `${CUSTOM}/rooms/coffee_table_square`, x: 13, y: 3 },
-      // 팩에 옆을 보는 소파가 없어 compose-assets.py가 그린다. 맨 위 한 칸은 등받이 높이라 바닥 세 칸(y = 2~4)을 차지한다
-      { sprite: `${CUSTOM}/rooms/sofa_navy_left`, x: 14, y: 1 },
+      { sprite: '', rug: [3, 5], x: 11, y: 2 },
+      { sprite: `${HOTEL}/lobby/armchair_mustard_right`, x: 11, y: 3 },
+      { sprite: `${CUSTOM}/rooms/coffee_table_square`, x: 12, y: 3 },
+      // 팩에 옆을 보는 소파가 없어 compose-assets.py가 그린다(두 칸 폭). 맨 위 한 칸은 등받이 높이라 바닥 2×3칸(y = 2~4)을 차지한다
+      { sprite: `${CUSTOM}/rooms/sofa_navy_left`, x: 13, y: 1 },
     ],
   },
   // 46×4. 기계는 모두 위쪽 벽을 따라 둔다: 왼쪽 끝 계단, 기관 두 대와 증기 밸브, 배전반, 공구함과 작업대, 제어반,

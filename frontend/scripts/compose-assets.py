@@ -82,12 +82,35 @@ def banquet_table():
 
 
 def console_safe():
-    """낮은 수납장 위에 올린 객실 금고(32×32). 조사 지점 '개인 금고'. 바닥에 따로 놓으면 어색해서 가구 위에 둔다."""
-    console = load('Modern_Hotel/props/rooms/tv_console')  # 32×16
-    safe = load('Modern_Hotel/props/rooms/safe')  # 16×16
-    img = canvas(32, 32)
-    img.alpha_composite(console, (0, 16))
-    img.alpha_composite(safe, (14, 3))
+    """낮은 수납장 위에 올린 전자식 객실 금고(32×32). 조사 지점 '개인 금고'.
+    팩의 작은 금고는 이 크기에서 상자처럼만 보여, 두꺼운 강철 몸통에 문 테두리, 큰 다이얼, 손잡이,
+    전자 표시창과 키패드, 왼쪽 경첩을 그린다."""
+    steel=(82,88,108,255); steel_hi=(118,126,148,255); steel_dk=(60,64,82,255)
+    silver=(200,204,214,255); silver_dk=(150,156,172,255); led=(124,198,138,255); disp=(20,30,24,255)
+    img=canvas(32,32)
+    img.alpha_composite(load('Modern_Hotel/props/rooms/tv_console'),(0,16))
+    d=ImageDraw.Draw(img)
+    x0,y0,x1,y1=6,1,25,20
+    d.rectangle((x0,y0,x1,y1),fill=OUTLINE)
+    d.rectangle((x0+1,y0+1,x1-1,y0+2),fill=steel_hi)     # 윗면
+    d.rectangle((x0+1,y0+3,x1-1,y1-1),fill=steel)
+    d.rectangle((x0+3,y0+5,x1-3,y1-3),fill=OUTLINE)            # 문 테두리
+    d.rectangle((x0+4,y0+6,x1-4,y1-4),fill=steel_hi)
+    d.rectangle((x0+5,y0+7,x1-4,y1-4),fill=steel)
+    for yy in (y0+8,y1-6): d.rectangle((x0+1,yy,x0+2,yy+1),fill=steel_dk)   # 경첩
+    # 다이얼
+    cx,cy=x0+9,y0+12
+    d.ellipse((cx-3,cy-3,cx+3,cy+3),fill=OUTLINE)
+    d.ellipse((cx-2,cy-2,cx+2,cy+2),fill=silver)
+    d.point((cx,cy),fill=OUTLINE); d.point((cx,cy-2),fill=silver_dk)
+    # 손잡이
+    d.rectangle((x1-6,y0+9,x1-5,y0+15),fill=OUTLINE); d.point((x1-6,y0+10),fill=silver)
+    d.rectangle((x1-6,y0+10,x1-6,y0+14),fill=silver)
+    # 전자 표시창과 키패드
+    d.rectangle((x0+6,y0+7,x0+12,y0+8),fill=disp); d.point((x0+7,y0+7),fill=led); d.point((x0+8,y0+7),fill=led)
+    for i in range(3):
+        d.point((x1-9+i*2,y0+7),fill=silver_dk)
+    d.rectangle((x0+1,y1,x1-1,y1),fill=steel_dk)
     save(img, 'cabin/console_safe')
 
 
@@ -272,48 +295,54 @@ def seats_back():
 
 
 def sofa_side():
-    """3인용 남색 소파를 옆에서 본 모습(16×64, 왼쪽을 본다). VIP 스위트 오른쪽 벽에 등을 대고 놓는다.
-    팩에는 위·아래를 보는 소파뿐이라, 왼쪽을 보는 안락의자와 같은 짜임으로 길게 그린다:
-    오른쪽에 키 큰 등받이, 왼쪽에 앉는 자리(방석 셋), 위 끝은 먼 팔걸이의 윗면, 아래 끝은 가까운 팔걸이의 윗면과 앞면.
-    맨 위 한 칸은 등받이 높이만큼만 그려 바닥 세 칸을 차지한다."""
-    light = (86, 96, 127, 255)
-    mid = (66, 76, 107, 255)
-    dark = (53, 62, 90, 255)
-    darkest = (42, 49, 73, 255)
-    gold = (176, 138, 68, 255)
-    shadow = (143, 142, 160, 255)
-    img = canvas(16, 64)
-    d = ImageDraw.Draw(img)
-    top, bottom = 10, 59  # 등받이 위 끝, 몸통 아래 테두리
-    d.rectangle((9, top, 13, bottom), fill=OUTLINE)  # 등받이
-    d.rectangle((10, top + 1, 11, bottom - 1), fill=dark)
-    d.rectangle((12, top + 1, 12, bottom - 1), fill=light)
-    d.rectangle((10, top + 1, 12, top + 2), fill=light)  # 등받이 윗면
-    y = top + 3
-    d.rectangle((2, y, 9, y + 4), fill=OUTLINE)  # 먼 팔걸이(윗면만)
-    d.rectangle((3, y + 1, 8, y + 2), fill=light)
-    d.rectangle((3, y + 3, 8, y + 3), fill=mid)
-    y += 4
-    for _ in range(3):  # 방석
-        d.rectangle((2, y, 9, y + 10), fill=OUTLINE)
-        d.rectangle((3, y + 1, 8, y + 1), fill=light)
-        d.rectangle((3, y + 2, 8, y + 8), fill=mid)
-        d.rectangle((3, y + 9, 8, y + 9), fill=dark)
-        y += 10
-    d.rectangle((2, y, 9, bottom), fill=OUTLINE)  # 가까운 팔걸이: 윗면 + 앞면
-    d.rectangle((3, y + 1, 8, y + 1), fill=light)
-    d.rectangle((3, y + 2, 8, y + 2), fill=mid)
-    d.rectangle((3, y + 4, 8, bottom - 3), fill=mid)
-    d.rectangle((3, bottom - 2, 8, bottom - 2), fill=dark)
-    d.rectangle((3, bottom - 1, 8, bottom - 1), fill=darkest)
-    d.rectangle((10, y + 4, 11, bottom - 1), fill=dark)  # 등받이 아래 끝 앞면
-    d.rectangle((12, y + 4, 12, bottom - 1), fill=mid)
-    d.point((3, bottom + 1), fill=gold)  # 다리
-    d.point((4, bottom + 1), fill=OUTLINE)
-    d.point((11, bottom + 1), fill=OUTLINE)
-    d.rectangle((3, bottom + 2, 14, bottom + 2), fill=shadow)
-    d.rectangle((4, bottom + 3, 5, bottom + 3), fill=shadow)
-    d.point((12, bottom + 3), fill=shadow)
+    """3인용 남색 소파를 옆에서 본 모습(32×64, 왼쪽을 본다). VIP 스위트 오른쪽 벽에 등을 대고 놓는다.
+    팩에는 위·아래를 보는 소파뿐이라 왼쪽을 보는 안락의자와 같은 짜임으로 그린다. 한 칸 폭이면 선반처럼 보여서
+    두 칸 폭으로: 오른쪽에 키 큰 등받이, 왼쪽에 앉는 자리(방석 셋, 가운데에 기댄 겨자색 쿠션),
+    위 끝은 먼 팔걸이 윗면, 아래 끝은 가까운 팔걸이 윗면과 앞면. 맨 위 한 칸은 등받이 높이라 바닥 세 칸을 차지한다."""
+    light=(96,108,142,255); mid=(70,81,114,255); dark=(53,62,90,255); darkest=(42,49,73,255)
+    hi=(118,130,166,255); gold=(176,138,68,255); shadow=(143,142,160,255)
+    pil=(212,178,102,255); pil_hi=(236,214,154,255); pil_dk=(176,138,68,255)
+    img=canvas(32,64); d=ImageDraw.Draw(img)
+    L,R=2,29          # 몸통 왼·오른 끝
+    BK=22             # 등받이 왼쪽 테두리
+    top,bot=6,57
+    # 등받이(오른쪽, 키 큼)
+    d.rectangle((BK,top,R,bot),fill=OUTLINE)
+    d.rectangle((BK+1,top+1,R-1,top+2),fill=hi)      # 윗면
+    d.rectangle((BK+1,top+3,R-2,bot-1),fill=dark)
+    d.rectangle((R-1,top+3,R-1,bot-1),fill=mid)
+    # 먼 팔걸이(위 끝)
+    y=top+4
+    d.rectangle((L,y,BK,y+6),fill=OUTLINE)
+    d.rectangle((L+1,y+1,BK-1,y+2),fill=hi)
+    d.rectangle((L+1,y+3,BK-1,y+5),fill=mid)
+    y+=6
+    # 방석 셋
+    for n in range(3):
+        d.rectangle((L,y,BK,y+11),fill=OUTLINE)
+        d.rectangle((L+1,y+1,BK-1,y+1),fill=hi)
+        d.rectangle((L+1,y+2,BK-1,y+9),fill=light)
+        d.rectangle((L+1,y+10,BK-1,y+10),fill=mid)
+        d.rectangle((L+1,y+2,L+1,y+9),fill=mid)   # 앞 가장자리
+        y+=11
+    # 가까운 팔걸이(아래 끝): 윗면 + 앞면
+    d.rectangle((L,y,R,bot),fill=OUTLINE)
+    d.rectangle((L+1,y+1,BK-1,y+2),fill=hi)
+    d.rectangle((L+1,y+3,BK-1,y+3),fill=mid)
+    d.rectangle((L+1,y+5,R-1,bot-3),fill=mid)       # 앞면(등받이까지 이어짐)
+    d.rectangle((L+1,bot-2,R-1,bot-2),fill=dark)
+    d.rectangle((L+1,bot-1,R-1,bot-1),fill=darkest)
+    d.line((L+1,y+4,R-1,y+4),fill=OUTLINE)
+    # 쿠션(가운데 방석, 등받이에 기댄)
+    py=top+10+11+2
+    d.rectangle((BK-8,py,BK-1,py+8),fill=OUTLINE)
+    d.rectangle((BK-7,py+1,BK-2,py+7),fill=pil)
+    d.rectangle((BK-7,py+1,BK-2,py+2),fill=pil_hi)
+    d.rectangle((BK-7,py+7,BK-2,py+7),fill=pil_dk)
+    # 다리, 그림자
+    for x in (L+2,R-3):
+        d.rectangle((x,bot+1,x+1,bot+2),fill=OUTLINE); d.point((x,bot+1),fill=gold)
+    d.rectangle((L+2,bot+3,R+1,bot+4),fill=shadow)
     save(img, 'rooms/sofa_navy_left')
 
 
