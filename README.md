@@ -48,7 +48,7 @@ assets/Cruise_Ship/  Modern_Hotel/  Modern_Hospital/  Modern_Restaurant/  Modern
 - 에셋이 없으면 화면은 색 사각형으로 대신 그린다. 게임은 그대로 할 수 있다.
 - 에셋을 푼 뒤 한 번 `cd frontend && python3 scripts/compose-assets.py`(Pillow 필요)를 돌린다. 여러 에셋을 합친 소품
   (벤치+재떨이, 파라솔 탁자, 의자를 맞춘 테이블, 스툴 딸린 바, 휴게 세트, 병상 세트, 세로 회의 탁자 등)과,
-  팩에 앞모습만 있는 소품의 뒷면(모니터 뒷면이 손님 쪽인 데스크, 방 안을 보는 대기 의자·서버 랙)을 `assets/Custom/`에 만든다. 이것도 파생물이라 저장소에 없다.
+  팩에 없는 방향의 소품(모니터 뒷면이 손님 쪽인 데스크, 방 안을 보는 대기 의자·서버 랙의 뒷면, 벽에 등을 댄 소파의 옆모습)을 `assets/Custom/`에 만든다. 이것도 파생물이라 저장소에 없다.
 - 방의 가구 배치·인물 자리·스프라이트는 `frontend/src/world/look.ts`에서 고친다. 고친 뒤 `cd frontend && python3 scripts/gen-assets.py`로
   `assets.ts` 목록을 다시 만든다(Vite는 `new URL(...)` 리터럴만 복사하므로 키마다 한 줄씩 적힌다).
 - 배치를 점검할 때는 개발 서버에서 `http://localhost:5173/?overview`로 열면 배 전체가 한 화면에 그려진다(개발 빌드에서만).

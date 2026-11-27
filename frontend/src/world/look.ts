@@ -9,8 +9,8 @@
  * 벽에 기대 세우려면 y = 1 - 높이(바닥 첫 줄에 발이 닿는다).
  *
  * 보는 쪽: 쓰는 사람이 보는 쪽이 맞게 둔다. 위쪽 벽에 붙인 것은 앞모습(아래를 본다), 아래쪽 벽 앞의 의자·장비는
- * 뒷모습(방 안을 본다), 직원이 뒤에 서는 책상은 모니터 뒷면이 손님 쪽, 탁자 옆 의자는 탁자를 본다.
- * 팩에 그 방향 그림이 없으면 scripts/compose-assets.py가 같은 색으로 뒷면을 그린다.
+ * 뒷모습(방 안을 본다), 옆 벽에 등을 댄 소파는 옆모습(방 안을 본다), 직원이 뒤에 서는 책상은 모니터 뒷면이 손님 쪽,
+ * 탁자 옆 의자는 탁자를 본다. 팩에 그 방향 그림이 없으면 scripts/compose-assets.py가 같은 색으로 그린다.
  */
 
 /** Cruise_Ship 벽 시트(높이 2타일). 열 번호는 시트 안의 타일 열. */
@@ -185,8 +185,8 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
     ],
   },
   // 15×5. 왼쪽은 침실(킹 침대·협탁·스탠드, 아래 펼친 여행 가방), 가운데는 로비에서 들어오는 통로, 오른쪽은 거실
-  // (벽 쪽 필기 책상, 그 옆 낮은 수납장 위 금고, 옷장 / 아래쪽 러그 위 소파와 원형 커피 테이블).
-  // 입구에서 책상·금고로 곧장 가도록 바닥 둘째 줄(y = 1)은 비워 둔다. 책상 의자와 안락의자는 이 길을 막아서 뺐다.
+  // (벽 쪽 필기 책상, 그 옆 낮은 수납장 위 금고, 옷장 / 오른쪽 벽에 등을 대고 방 안을 보는 소파, 그 앞 원형 커피 테이블과
+  // 마주 보는 안락의자를 러그 위에). 입구에서 책상·금고로 곧장 가도록 바닥 둘째 줄(y = 1)은 비워 둔다.
   vip_suite: {
     floor: [0, 1],
     wall: WALLS.stateroom,
@@ -202,9 +202,11 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOTEL}/rooms/writing_desk_laptop`, x: 9, y: 0, point: 'vip_suite_desk' },
       { sprite: `${CUSTOM}/cabin/console_safe`, x: 11, y: -1, point: 'vip_suite_safe' },
       { sprite: `${HOTEL}/rooms/wardrobe`, x: 13, y: -1 },
-      { sprite: '', rug: [3, 5], x: 10, y: 2 },
-      { sprite: `${HOTEL}/lobby/coffee_table_round`, x: 11, y: 2 },
-      { sprite: `${HOTEL}/lobby/sofa_navy_up`, x: 10, y: 3 },
+      { sprite: '', rug: [3, 5], x: 12, y: 2 },
+      { sprite: `${HOTEL}/lobby/armchair_navy_right`, x: 12, y: 3 },
+      { sprite: `${HOTEL}/lobby/coffee_table_round`, x: 13, y: 3 },
+      // 팩에 옆을 보는 소파가 없어 compose-assets.py가 그린다. 맨 위 한 칸은 등받이 높이라 바닥 세 칸(y = 2~4)을 차지한다
+      { sprite: `${CUSTOM}/rooms/sofa_navy_left`, x: 14, y: 1 },
     ],
   },
   // 46×4. 기계는 모두 위쪽 벽을 따라 둔다: 왼쪽 끝 계단, 기관 두 대와 증기 밸브, 배전반, 공구함과 작업대, 제어반,

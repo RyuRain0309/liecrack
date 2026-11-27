@@ -271,6 +271,52 @@ def seats_back():
     save(img, 'medical/seats_blue_2_back')
 
 
+def sofa_side():
+    """3인용 남색 소파를 옆에서 본 모습(16×64, 왼쪽을 본다). VIP 스위트 오른쪽 벽에 등을 대고 놓는다.
+    팩에는 위·아래를 보는 소파뿐이라, 왼쪽을 보는 안락의자와 같은 짜임으로 길게 그린다:
+    오른쪽에 키 큰 등받이, 왼쪽에 앉는 자리(방석 셋), 위 끝은 먼 팔걸이의 윗면, 아래 끝은 가까운 팔걸이의 윗면과 앞면.
+    맨 위 한 칸은 등받이 높이만큼만 그려 바닥 세 칸을 차지한다."""
+    light = (86, 96, 127, 255)
+    mid = (66, 76, 107, 255)
+    dark = (53, 62, 90, 255)
+    darkest = (42, 49, 73, 255)
+    gold = (176, 138, 68, 255)
+    shadow = (143, 142, 160, 255)
+    img = canvas(16, 64)
+    d = ImageDraw.Draw(img)
+    top, bottom = 10, 59  # 등받이 위 끝, 몸통 아래 테두리
+    d.rectangle((9, top, 13, bottom), fill=OUTLINE)  # 등받이
+    d.rectangle((10, top + 1, 11, bottom - 1), fill=dark)
+    d.rectangle((12, top + 1, 12, bottom - 1), fill=light)
+    d.rectangle((10, top + 1, 12, top + 2), fill=light)  # 등받이 윗면
+    y = top + 3
+    d.rectangle((2, y, 9, y + 4), fill=OUTLINE)  # 먼 팔걸이(윗면만)
+    d.rectangle((3, y + 1, 8, y + 2), fill=light)
+    d.rectangle((3, y + 3, 8, y + 3), fill=mid)
+    y += 4
+    for _ in range(3):  # 방석
+        d.rectangle((2, y, 9, y + 10), fill=OUTLINE)
+        d.rectangle((3, y + 1, 8, y + 1), fill=light)
+        d.rectangle((3, y + 2, 8, y + 8), fill=mid)
+        d.rectangle((3, y + 9, 8, y + 9), fill=dark)
+        y += 10
+    d.rectangle((2, y, 9, bottom), fill=OUTLINE)  # 가까운 팔걸이: 윗면 + 앞면
+    d.rectangle((3, y + 1, 8, y + 1), fill=light)
+    d.rectangle((3, y + 2, 8, y + 2), fill=mid)
+    d.rectangle((3, y + 4, 8, bottom - 3), fill=mid)
+    d.rectangle((3, bottom - 2, 8, bottom - 2), fill=dark)
+    d.rectangle((3, bottom - 1, 8, bottom - 1), fill=darkest)
+    d.rectangle((10, y + 4, 11, bottom - 1), fill=dark)  # 등받이 아래 끝 앞면
+    d.rectangle((12, y + 4, 12, bottom - 1), fill=mid)
+    d.point((3, bottom + 1), fill=gold)  # 다리
+    d.point((4, bottom + 1), fill=OUTLINE)
+    d.point((11, bottom + 1), fill=OUTLINE)
+    d.rectangle((3, bottom + 2, 14, bottom + 2), fill=shadow)
+    d.rectangle((4, bottom + 3, 5, bottom + 3), fill=shadow)
+    d.point((12, bottom + 3), fill=shadow)
+    save(img, 'rooms/sofa_navy_left')
+
+
 RACK_INNER = (30, 32, 36, 255)
 RACK_PLATE = (42, 44, 50, 255)
 RACK_PORT = (65, 73, 98, 255)
@@ -378,6 +424,7 @@ if __name__ == '__main__':
     guest_desk_back()
     doctor_desk()
     seats_back()
+    sofa_side()
     server_racks_back()
     victim_in_bed()
     ladder_with_victim()
