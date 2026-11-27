@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ClueCard, CluePickerPanel } from '../components/ClueCard'
+import { ClueModal } from '../components/ClueModal'
 import { Face } from '../components/Face'
 import { Notebook } from '../components/Notebook'
 import type { ConfrontView, GameView, Note } from '../types'
@@ -115,12 +115,11 @@ interface ConfrontProps {
 }
 
 function Confront({ confront: c, sprite, notes, victimPointId, credibility, busy, onRebut, onRetreat }: ConfrontProps) {
-  const [evidenceId, setEvidenceId] = useState('')
   const [picking, setPicking] = useState(false)
-  const evidence = c.missed.includes(evidenceId) ? '' : evidenceId
-  const chosen = evidence ? notes.find((n) => n.clueId === evidence) : undefined
   // 수첩이 비었거나 남은 증거를 모두 헛짚었으면 물러나는 것 말고는 할 수 있는 게 없다
   const usable = notes.filter((n) => !c.missed.includes(n.clueId)).length
+  // 지금 깨야 할 반론: 표시 없는 범인의 마지막 말(깼을 때의 대답·헛짚었을 때의 반박에는 표시가 붙는다)
+  const claim = [...c.lines].reverse().find((l) => !l.detective && l.mark === 'NONE')
   const talkRef = useRef<HTMLOListElement>(null)
 
   useEffect(() => {
@@ -151,44 +150,28 @@ function Confront({ confront: c, sprite, notes, victimPointId, credibility, busy
         ))}
       </ol>
 
-      {/* 반론을 깨는 증거: 수첩 카드에서 고르고, 고른 카드를 보며 내민다 */}
+      {/* 반론을 깨는 증거: 따로 뜨는 단서 고르기 창에서 반론과 견주어 고르고 그 자리에서 내민다 */}
       <div className="rebut">
-        {chosen ? (
-          <ClueCard note={chosen} victimPointId={victimPointId} />
-        ) : (
-          <p className="muted small">반론을 깨는 증거를 수첩에서 고른다.</p>
-        )}
-        <div className="inline-form">
-          <button className="btn" disabled={busy || usable === 0} onClick={() => setPicking(true)}>
-            {chosen ? '다른 증거 고르기' : '증거 고르기'}
-          </button>
-          <button
-            className="btn primary"
-            disabled={busy || !chosen}
-            onClick={() => {
-              onRebut(evidence)
-              setEvidenceId('')
-            }}
-          >
-            증거 제시
-          </button>
-        </div>
+        <button className="btn primary" disabled={busy || usable === 0} onClick={() => setPicking(true)}>
+          증거 고르기
+        </button>
       </div>
       {picking && (
-        <div className="picker-modal" role="dialog" aria-modal="true" aria-label="반론을 깨는 증거 고르기">
-          <CluePickerPanel
-            title="반론을 깨는 증거 고르기"
-            note={`${c.accusedName}의 반론 ${c.number}/${c.total} · ${c.label}`}
-            notes={notes}
-            exclude={c.missed}
-            victimPointId={victimPointId}
-            onPick={(id) => {
-              setEvidenceId(id)
-              setPicking(false)
-            }}
-            onCancel={() => setPicking(false)}
-          />
-        </div>
+        <ClueModal
+          title="반론을 깨는 증거 고르기"
+          against={{ label: `${c.accusedName}의 반론 ${c.number}/${c.total} · ${c.label}`, text: claim?.text ?? '' }}
+          notes={notes}
+          exclude={c.missed}
+          victimPointId={victimPointId}
+          action="이 증거 제시"
+          warning="틀리면 신뢰도가 1 깎인다. 한 번 헛짚은 증거는 같은 반론에 다시 낼 수 없다."
+          busy={busy}
+          onPick={(id) => {
+            setPicking(false)
+            onRebut(id)
+          }}
+          onClose={() => setPicking(false)}
+        />
       )}
       {usable === 0 ? (
         <p className="warning">

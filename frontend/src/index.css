@@ -639,7 +639,6 @@ canvas.world:focus-visible {
 }
 
 .dialog.chat {
-  position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -769,10 +768,6 @@ canvas.world:focus-visible {
   min-width: 0;
 }
 
-.chat-contradict .clue-card {
-  margin: 6px 0;
-}
-
 .chat-input input {
   flex: 1;
   min-width: 0;
@@ -780,10 +775,6 @@ canvas.world:focus-visible {
 
 .chat-help {
   margin: 6px 0 0;
-}
-
-.chat-contradict .inline-form {
-  margin-top: 4px;
 }
 
 /* 스프라이트(16×32)의 머리 부분을 4배로 */
@@ -797,6 +788,13 @@ canvas.world:focus-visible {
   background-position: 0 -40px;
   box-shadow: inset 0 0 0 2px var(--outline);
   image-rendering: pixelated;
+}
+
+.face.xl {
+  width: 96px;
+  height: 96px;
+  background-size: 384px 192px;
+  background-position: 0 -60px;
 }
 
 .face.small {
@@ -1130,6 +1128,11 @@ section > .btn.primary,
   height: 64px;
 }
 
+.clue-image.xl {
+  width: 96px;
+  height: 96px;
+}
+
 .clue-card {
   display: flex;
   align-items: flex-start;
@@ -1171,40 +1174,11 @@ section > .btn.primary,
   border-top: 1px solid var(--line);
 }
 
-/* 고를 수 있는 카드: 누르면 고른다. 올려 두면 면이 밝아진다 */
-.clue-card.pick {
-  font: inherit;
-  color: var(--ink);
-  background: transparent;
-  border: 0;
-  padding: 8px;
-  cursor: pointer;
-  transition: background-color 120ms ease;
-}
-
-.clue-card.pick:hover:not(:disabled) {
-  background: var(--raised);
-}
-
-/* 단서 고르기 창: 채팅 창 안에서는 창을 덮고, 대결 화면에서는 가운데 모달 */
-.clue-picker {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  overflow-y: auto;
-  padding: 12px 14px;
-  background: var(--surface);
-}
-
-.clue-picker .overlay-head {
-  align-items: flex-start;
-}
-
-.clue-picker .overlay-head p {
-  margin: 2px 0 0;
-}
-
-.picker-modal {
+/*
+ * 단서 고르기 창: 채팅·최후의 반론 위에 따로 뜬다(뒤는 어둡게).
+ * 맞서는 말(증언·반론) → 물증·증언 칸 → 왼쪽 그림 칸 목록, 오른쪽 고른 단서 자세히.
+ */
+.clue-modal {
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -1213,10 +1187,13 @@ section > .btn.primary,
   background: rgba(11, 8, 6, 0.72);
 }
 
-.picker-modal .clue-picker {
-  position: static;
-  width: min(720px, 92vw);
-  max-height: 80vh;
+.clue-modal-window {
+  display: flex;
+  flex-direction: column;
+  width: min(960px, calc(100vw - 48px));
+  height: min(640px, calc(100vh - 48px));
+  padding: 16px 20px 12px;
+  background: var(--surface);
   border: 2px solid var(--outline);
   box-shadow:
     0 -2px 0 var(--frame),
@@ -1225,9 +1202,162 @@ section > .btn.primary,
     2px 0 0 var(--frame);
 }
 
+.clue-modal-window:focus {
+  outline: none;
+}
+
+.clue-modal-window .overlay-head {
+  align-items: flex-start;
+}
+
+.clue-modal-window .overlay-head p {
+  margin: 2px 0 0;
+}
+
+/* 맞서는 말: 고르는 동안 늘 보이게 위에 */
+.clue-against {
+  margin: 0 2px 14px;
+  padding: 8px 12px;
+  background: var(--sunken);
+  box-shadow:
+    0 -2px 0 var(--line),
+    0 2px 0 var(--line),
+    -2px 0 0 var(--line),
+    2px 0 0 var(--line);
+}
+
+.clue-against p {
+  margin: 0;
+}
+
+.clue-modal-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+}
+
+.clue-grid {
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  align-content: start;
+  gap: 10px;
+  /* 고른 칸의 테두리 띠(2px)가 잘리지 않게 */
+  padding: 4px;
+}
+
+.clue-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px 8px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--raised);
+  border: 0;
+  cursor: pointer;
+  box-shadow:
+    0 -2px 0 var(--line),
+    0 2px 0 var(--line),
+    -2px 0 0 var(--line),
+    2px 0 0 var(--line);
+  transition: background-color 120ms ease;
+}
+
+.clue-tile:hover {
+  background: var(--raised-hover);
+}
+
+.clue-tile[aria-checked='true'] {
+  background: var(--raised-hover);
+  box-shadow:
+    0 -2px 0 var(--accent),
+    0 2px 0 var(--accent),
+    -2px 0 0 var(--accent),
+    2px 0 0 var(--accent);
+}
+
+.clue-tile-title {
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.clue-detail {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--sunken);
+  box-shadow:
+    0 -2px 0 var(--line),
+    0 2px 0 var(--line),
+    -2px 0 0 var(--line),
+    2px 0 0 var(--line);
+}
+
+.clue-detail .clue-image {
+  margin-bottom: 8px;
+}
+
+.clue-detail-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.clue-detail .note-meta,
+.clue-detail .clue-text {
+  margin: 0;
+}
+
+/* 할 일 버튼은 자세히 칸 맨 아래 */
+.clue-detail-actions {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.clue-detail-actions p {
+  margin: 0;
+}
+
+.clue-detail-actions kbd {
+  margin-left: 6px;
+}
+
+.clue-modal-keys {
+  margin: 10px 0 0;
+}
+
+/* 좁은 화면: 자세히 칸을 그림 칸 목록 아래로 */
+@media (max-width: 720px) {
+  .clue-modal-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .clue-detail .clue-image {
+    display: none;
+  }
+}
+
 .rebut {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
   margin-top: 12px;
 }

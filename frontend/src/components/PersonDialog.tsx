@@ -2,8 +2,8 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import type { TalkRequest } from '../api'
 import { eulReul, gwaWa, iGa } from '../josa'
 import type { Note, Person } from '../types'
-import { ClueCard, CluePickerPanel } from './ClueCard'
 import { ClueImage } from './ClueImage'
+import { ClueModal } from './ClueModal'
 import { Face } from './Face'
 
 type Say = Omit<TalkRequest, 'npcId'>
@@ -30,7 +30,7 @@ type Picking = { kind: 'attach' } | { kind: 'contradict'; statementId: string }
 /**
  * 인물과의 채팅: 위에서부터 대화 기록, 추천 질문(오른쪽 정렬, 탐정이 할 말), 입력줄(단서 첨부 + 문장).
  * 추천 질문과 단서를 붙인 말은 사건 데이터로 답이 정해지고(AI가 있으면 말투만 입힌다), 문장만 보내면 AI가 인물을 연기한다.
- * 단서는 그림 카드로 골라 붙이고, 용의자의 증언 말풍선에서 바로 모순을 지적한다. 맞고 틀림은 서버가 판정한다.
+ * 단서 첨부와 증언 말풍선의 모순 지적은 따로 뜨는 단서 고르기 창에서 한다(채팅은 그대로 보인다). 맞고 틀림은 서버가 판정한다.
  */
 export function PersonDialog(props: Props) {
   const { person, notes, busy, aiEnabled, victimPointId } = props
@@ -38,9 +38,17 @@ export function PersonDialog(props: Props) {
   const [attach, setAttach] = useState('')
   const [waiting, setWaiting] = useState(false)
   const [picking, setPicking] = useState<Picking | null>(null)
-  /** 모순 지적: 고른 증언과 증거(증거를 고르면 확인 줄이 뜬다) */
-  const [accusation, setAccusation] = useState<{ statementId: string; evidenceId: string } | null>(null)
   const logRef = useRef<HTMLOListElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const attachRef = useRef<HTMLButtonElement>(null)
+  /** 첨부하고 나면 할 말을 바로 쓰거나 Enter로 보낼 수 있게 입력칸으로 */
+  const focusInput = useRef(false)
+
+  useEffect(() => {
+    if (!focusInput.current) return
+    focusInput.current = false
+    inputRef.current?.focus()
+  }, [attach])
 
   useEffect(() => {
     const el = logRef.current
@@ -83,8 +91,17 @@ export function PersonDialog(props: Props) {
   }
 
   function pick(clueId: string) {
-    if (picking?.kind === 'contradict') setAccusation({ statementId: picking.statementId, evidenceId: clueId })
-    else setAttach(clueId)
+    if (picking?.kind === 'contradict') {
+      props.onContradict(picking.statementId, clueId)
+    } else {
+      focusInput.current = true
+      setAttach(clueId)
+    }
+    setPicking(null)
+  }
+
+  function closePicker() {
+    if (picking?.kind === 'attach') attachRef.current?.focus()
     setPicking(null)
   }
 
@@ -133,137 +150,101 @@ export function PersonDialog(props: Props) {
         {waiting && <li className="bubble typing">{iGa(name)} 대답을 고르는 중…</li>}
       </ol>
 
-      {accusation ? (
-        <ContradictConfirm
-          statement={noteOf(accusation.statementId)!}
-          evidence={noteOf(accusation.evidenceId)!}
-          victimPointId={victimPointId}
-          busy={disabled}
-          onSubmit={() => {
-            props.onContradict(accusation.statementId, accusation.evidenceId)
-            setAccusation(null)
-          }}
-          onRepick={() => {
-            setPicking({ kind: 'contradict', statementId: accusation.statementId })
-            setAccusation(null)
-          }}
-          onCancel={() => setAccusation(null)}
-        />
-      ) : (
-        <div className="chat-bottom">
-          {/* 추천 질문: 탐정이 할 말이라 탐정 말풍선처럼 오른쪽에 */}
-          <div className="chat-hints" role="group" aria-label="추천 질문">
-            {person.suggestions.map((s) => (
-              <button key={s.id} className="btn chip" disabled={disabled} onClick={() => say({ suggestion: s.id })}>
-                {s.question}
-              </button>
-            ))}
-          </div>
-          {attached && (
-            <div className="attachment">
-              <ClueImage note={attached} victimPointId={victimPointId} />
-              <span>
-                <span className="note-meta">첨부한 단서</span>
-                <span className="clue-title">{attached.title}</span>
-              </span>
-              <button className="link" disabled={disabled} onClick={() => setAttach('')} aria-label="첨부 빼기">
-                빼기
-              </button>
-            </div>
-          )}
-          <form className="chat-input" onSubmit={submit}>
-            <button
-              type="button"
-              className="btn"
-              disabled={disabled || notes.length === 0}
-              onClick={() => setPicking({ kind: 'attach' })}
-            >
-              단서 첨부
+      <div className="chat-bottom">
+        {/* 추천 질문: 탐정이 할 말이라 탐정 말풍선처럼 오른쪽에 */}
+        <div className="chat-hints" role="group" aria-label="추천 질문">
+          {person.suggestions.map((s) => (
+            <button key={s.id} className="btn chip" disabled={disabled} onClick={() => say({ suggestion: s.id })}>
+              {s.question}
             </button>
-            <label className="sr-only" htmlFor={`say-${person.npcId}`}>
-              {name}에게 할 말
-            </label>
-            <input
-              id={`say-${person.npcId}`}
-              type="text"
-              maxLength={MAX_MESSAGE}
-              value={text}
-              disabled={disabled || (!aiEnabled && !attach)}
-              placeholder={
-                attach
-                  ? '단서와 함께 할 말(비워도 된다)'
-                  : aiEnabled
-                    ? '직접 묻기. 예: 22시 40분쯤 어디 계셨습니까?'
-                    : 'AI가 연결되지 않아 직접 묻기는 쓸 수 없다'
-              }
-              onChange={(e) => setText(e.target.value)}
-            />
-            <button className="btn primary" type="submit" disabled={!canSend}>
-              보내기
-            </button>
-          </form>
-          <p className="muted small chat-help">
-            {!person.met
-              ? '처음 보는 사람이다. 먼저 누구인지 물어보자.'
-              : person.suspect
-                ? '단서를 첨부해 보내면 보여 주며 묻는다. 증언 말풍선에서 모순을 지적한다.'
-                : `단서를 첨부해 보내면 감정을 맡긴다. 분야: ${person.specialty ?? '-'}`}
-            {aiEnabled && ` AI가 ${eulReul(name)} 연기한다.`}
-          </p>
+          ))}
         </div>
-      )}
+        {attached && (
+          <div className="attachment">
+            <ClueImage note={attached} victimPointId={victimPointId} />
+            <span>
+              <span className="note-meta">첨부한 단서</span>
+              <span className="clue-title">{attached.title}</span>
+            </span>
+            <button className="link" disabled={disabled} onClick={() => setAttach('')} aria-label="첨부 빼기">
+              빼기
+            </button>
+          </div>
+        )}
+        <form className="chat-input" onSubmit={submit}>
+          <button
+            type="button"
+            className="btn"
+            ref={attachRef}
+            disabled={disabled || notes.length === 0}
+            onClick={() => setPicking({ kind: 'attach' })}
+          >
+            단서 첨부
+          </button>
+          <label className="sr-only" htmlFor={`say-${person.npcId}`}>
+            {name}에게 할 말
+          </label>
+          <input
+            id={`say-${person.npcId}`}
+            ref={inputRef}
+            type="text"
+            maxLength={MAX_MESSAGE}
+            value={text}
+            disabled={disabled || (!aiEnabled && !attach)}
+            placeholder={
+              attach
+                ? '단서와 함께 할 말(비워도 된다)'
+                : aiEnabled
+                  ? '직접 묻기. 예: 22시 40분쯤 어디 계셨습니까?'
+                  : 'AI가 연결되지 않아 직접 묻기는 쓸 수 없다'
+            }
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button className="btn primary" type="submit" disabled={!canSend}>
+            보내기
+          </button>
+        </form>
+        <p className="muted small chat-help">
+          {!person.met
+            ? '처음 보는 사람이다. 먼저 누구인지 물어보자.'
+            : person.suspect
+              ? '단서를 첨부해 보내면 보여 주며 묻는다. 증언 말풍선에서 모순을 지적한다.'
+              : `단서를 첨부해 보내면 감정을 맡긴다. 분야: ${person.specialty ?? '-'}`}
+          {aiEnabled && ` AI가 ${eulReul(name)} 연기한다.`}
+        </p>
+      </div>
 
-      {picking && (
-        <CluePickerPanel
-          title={picking.kind === 'attach' ? '첨부할 단서 고르기' : '맞지 않는 증거 고르기'}
+      {picking?.kind === 'attach' && (
+        <ClueModal
+          title="첨부할 단서 고르기"
           note={
-            picking.kind === 'attach'
-              ? person.suspect
-                ? '보여 주며 물을 단서를 고른다.'
-                : '감정을 맡기거나 보여 줄 단서를 고른다.'
-              : `증언: ${pickingStatement?.title ?? ''}`
+            person.suspect
+              ? `${name}에게 보여 주며 물을 단서를 고른다.`
+              : `${name}에게 감정을 맡기거나 보여 줄 단서를 고른다. 분야: ${person.specialty ?? '-'}`
           }
           notes={notes}
-          exclude={pickingStatement ? [pickingStatement.clueId, ...pickingStatement.missed] : []}
+          initial={attach || undefined}
           victimPointId={victimPointId}
+          action="첨부하기"
+          busy={disabled}
           onPick={pick}
-          onCancel={() => setPicking(null)}
+          onClose={closePicker}
+        />
+      )}
+      {picking?.kind === 'contradict' && pickingStatement && (
+        <ClueModal
+          title="맞지 않는 증거 고르기"
+          against={{ label: '모순을 지적할 증언', title: pickingStatement.title, text: pickingStatement.text }}
+          notes={notes}
+          exclude={[pickingStatement.clueId, ...pickingStatement.missed]}
+          victimPointId={victimPointId}
+          action="이 증거로 지적하기"
+          warning="틀리면 신뢰도가 1 깎인다. 한 번 헛짚은 증거는 같은 증언에 다시 낼 수 없다."
+          busy={disabled}
+          onPick={pick}
+          onClose={closePicker}
         />
       )}
     </section>
-  )
-}
-
-interface ConfirmProps {
-  statement: Note
-  evidence: Note
-  victimPointId?: string
-  busy: boolean
-  onSubmit: () => void
-  onRepick: () => void
-  onCancel: () => void
-}
-
-/** 모순 지적 확인: 고른 증언과 증거를 보여 주고 지적한다. 틀리면 신뢰도가 깎이므로 한 번 더 확인한다. */
-function ContradictConfirm({ statement, evidence, victimPointId, busy, onSubmit, onRepick, onCancel }: ConfirmProps) {
-  return (
-    <div className="chat-bottom chat-contradict">
-      <p className="small">
-        <strong>모순 지적</strong> · {statement.title}
-      </p>
-      <ClueCard note={evidence} victimPointId={victimPointId} />
-      <div className="inline-form">
-        <button className="btn primary" disabled={busy} onClick={onSubmit}>
-          이 증거로 지적하기
-        </button>
-        <button className="btn" disabled={busy} onClick={onRepick}>
-          다른 증거
-        </button>
-        <button className="btn" disabled={busy} onClick={onCancel}>
-          취소
-        </button>
-      </div>
-      <p className="muted small">틀리면 신뢰도가 1 깎인다. 한 번 헛짚은 증거는 같은 증언에 다시 낼 수 없다.</p>
-    </div>
   )
 }
