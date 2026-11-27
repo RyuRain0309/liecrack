@@ -54,8 +54,6 @@ const BOX_H = 5
 const NUDGE = 10
 /** 화면 가로에 보이는 타일 수(대략) */
 const VIEW_TILES = 32
-/** 바라보는 것의 이름표에 붙이는 키(Enter·Z도 되지만 하나만 보인다) */
-const CONFIRM_KEY = 'Space'
 /** 개발용: 주소에 ?overview를 붙이면 배 전체를 한 화면에 그린다(배치 점검용) */
 const OVERVIEW = import.meta.env.DEV && new URLSearchParams(location.search).has('overview')
 
@@ -419,21 +417,18 @@ export function WorldCanvas(props: Props) {
         hover = thingAt(world, m.x, m.y)
         canvas.style.cursor = hover ? 'pointer' : 'default'
       }
-      // 바라보는 것의 이름표에는 Space 키를 붙인다(누르면 조사하거나 말을 건다). 창이 열려 있으면 이름만.
-      // 아래에서 올려다볼 때는 이름표가 탐정을 가리지 않게 물건 위(머리 표시 위)에 띄운다
-      // 이름표는 머리 표시를 다 그린 뒤에 그려 가려지지 않게 한다
+      // 이름표(바라보는 것, 마우스를 올린 것)는 머리 표시를 다 그린 뒤에 그려 가려지지 않게 한다
       const near = faced()
-      const paused = propsRef.current.paused
       for (const t of world.things) {
         if (t.kind === 'decor') continue
         const mark = propsRef.current.markers[t.id]
         if (mark) drawMarker(t, mark, now)
       }
-      if (hover && hover !== near) drawName(hover, false, false)
-      if (near && near.kind !== 'decor') drawName(near, !paused, me.dir === 'up')
-      // 처음 걷기 전까지 머리 위에 방향키. 바라보는 것이 있으면 그 이름표(Space)가 먼저다
-      const prompt = near !== null && !!propsRef.current.names[near.id]
-      if (!walked && !paused && !prompt) drawMoveKeys(px, py)
+      if (hover && hover !== near) drawName(hover)
+      if (near && near.kind !== 'decor') drawName(near)
+      // 처음 걷기 전까지 머리 위에 방향키. 바라보는 것이 있으면 그 이름표가 먼저다
+      const named = near !== null && !!propsRef.current.names[near.id]
+      if (!walked && !propsRef.current.paused && !named) drawMoveKeys(px, py)
     }
 
     function drawBorder(x: number, y: number, dx: number, dy: number) {
@@ -512,47 +507,24 @@ export function WorldCanvas(props: Props) {
     }
 
     /**
-     * 이름표(물건·사람 아래, above면 머리 표시 위). withKey면 앞에 Space 키를 붙여
-     * 지금 누르면 조사·말 걸기가 된다는 것을 보인다.
+     * 이름표: 늘 물건·사람 위, 머리 표시(?) 위의 같은 자리. 어느 쪽에서 다가가도 움직이지 않고,
+     * 위쪽 벽의 물건을 아래에서 올려다볼 때도 탐정을 가리지 않는다. 맵 맨 위에서는 화면 안으로 내린다.
      */
-    function drawName(t: Thing, withKey: boolean, above: boolean) {
+    function drawName(t: Thing) {
       const name = propsRef.current.names[t.id]
       if (!name) return
       ctx.font = PIXEL_FONT
       ctx.textAlign = 'left'
       ctx.textBaseline = 'alphabetic'
-      // 글자 높이 7 + 위아래 2픽셀(키가 붙으면 키 높이 10 + 위아래 1픽셀). 글자 폭에는 오른쪽 1픽셀 간격이 들어 있다.
-      const nameW = Math.round(ctx.measureText(name).width)
-      const keyW = withKey ? keyWidth(CONFIRM_KEY) : 0
-      const w = withKey ? keyW + nameW + 5 : nameW + 3
-      const h = withKey ? 12 : 11
+      // 글자 높이 7 + 위아래 2픽셀. 글자 폭에는 오른쪽 1픽셀 간격이 들어 있다.
+      const w = Math.round(ctx.measureText(name).width) + 3
       const left = Math.round((t.x + t.w / 2) * TILE - w / 2)
-      // 위에 띄울 때는 출렁이는 ? 표시(위로 13픽셀까지)와 겹치지 않게 한 칸 더 띄운다
-      const top = above ? t.y * TILE - 14 - h : (t.y + t.h) * TILE + 1
+      // 출렁이는 ? 표시(물건 위 13픽셀까지)와 1픽셀 띄운다
+      const top = Math.max(Math.ceil(camY), t.y * TILE - 14 - 11)
       ctx.fillStyle = 'rgba(23, 17, 12, 0.88)'
-      ctx.fillRect(left, top, w, h)
-      if (withKey) drawKey(left + 1, top + 1, CONFIRM_KEY)
+      ctx.fillRect(left, top, w, 11)
       ctx.fillStyle = '#f1e9dc'
-      ctx.fillText(name, withKey ? left + keyW + 4 : left + 2, top + 9)
-    }
-
-    /** 키 폭: 글자 + 좌우 2픽셀(글자 폭의 오른쪽 1픽셀 간격 포함) */
-    function keyWidth(label: string): number {
-      ctx.font = PIXEL_FONT
-      return Math.round(ctx.measureText(label).width) + 3
-    }
-
-    /** 키 모양: 상아색 칸(높이 9)에 짙은 글자, 아래 한 줄 그림자. 화면 단추 옆 키 표시(kbd)를 맵 크기로 */
-    function drawKey(x: number, y: number, label: string) {
-      const w = keyWidth(label)
-      ctx.fillStyle = '#f1e9dc'
-      ctx.fillRect(x, y, w, 9)
-      ctx.fillStyle = '#8f7650'
-      ctx.fillRect(x, y + 9, w, 1)
-      ctx.fillStyle = '#1d150f'
-      ctx.textAlign = 'left'
-      ctx.textBaseline = 'alphabetic'
-      ctx.fillText(label, x + 2, y + 8)
+      ctx.fillText(name, left + 2, top + 9)
     }
 
     /** 처음 걷기 전까지 탐정 머리 위에 띄우는 방향키 네 개(↑ / ← ↓ →). 키 하나는 9×10, 짙은 테두리 */
