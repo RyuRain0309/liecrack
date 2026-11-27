@@ -33,6 +33,36 @@ export function ClueImage({
 }
 
 /** 조사 지점 그림: 그 방 바닥을 깔고 소품을 가운데에. 벽에 붙은 지점(그림 없는 난간 등)은 그 방 벽 정면을 그린다. */
+/** 그림에서 투명하지 않은 부분의 상자(읽을 수 없으면 그림 전체) */
+function opaqueBox(img: HTMLImageElement): { x: number; y: number; w: number; h: number } {
+  const all = { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight }
+  try {
+    const c = document.createElement('canvas')
+    c.width = all.w
+    c.height = all.h
+    const g = c.getContext('2d')
+    if (!g) return all
+    g.drawImage(img, 0, 0)
+    const data = g.getImageData(0, 0, all.w, all.h).data
+    let x0 = all.w
+    let y0 = all.h
+    let x1 = -1
+    let y1 = -1
+    for (let y = 0; y < all.h; y++) {
+      for (let x = 0; x < all.w; x++) {
+        if (data[(y * all.w + x) * 4 + 3] === 0) continue
+        if (x < x0) x0 = x
+        if (x > x1) x1 = x
+        if (y < y0) y0 = y
+        if (y > y1) y1 = y
+      }
+    }
+    return x1 < 0 ? all : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }
+  } catch {
+    return all
+  }
+}
+
 function PointImage({ pointId, victimPointId, box }: { pointId: string; victimPointId?: string; box: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
@@ -50,9 +80,11 @@ function PointImage({ pointId, victimPointId, box }: { pointId: string; victimPo
       canvas.height = box * dpr
       ctx.imageSmoothingEnabled = false
       const sprite = place.sprite ? image(place.sprite) : null
+      // 위쪽을 비워 둔 소품(의자를 밀어 넣은 책상 등)은 그린 부분만 잘라 크게 보인다
+      const box0 = sprite ? opaqueBox(sprite) : null
       const wallCols = place.wall?.w ?? 0
-      const w = sprite ? sprite.width : wallCols * TILE
-      const h = sprite ? sprite.height : 2 * TILE
+      const w = box0 ? box0.w : wallCols * TILE
+      const h = box0 ? box0.h : 2 * TILE
       const zoom = Math.max(1, Math.min(box >= 96 ? 4 : 3, Math.floor(box / Math.max(w, h, 1))))
       const scale = zoom * dpr
       ctx.setTransform(scale, 0, 0, scale, 0, 0)
@@ -71,8 +103,8 @@ function PointImage({ pointId, victimPointId, box }: { pointId: string; victimPo
       }
       const ox = Math.round((span - w) / 2)
       const oy = Math.round((span - h) / 2)
-      if (sprite) {
-        ctx.drawImage(sprite, ox, oy)
+      if (sprite && box0) {
+        ctx.drawImage(sprite, box0.x, box0.y, box0.w, box0.h, ox, oy, box0.w, box0.h)
       } else {
         const wall = image(room.wall.key)
         for (let i = 0; i < wallCols && wall; i++) {

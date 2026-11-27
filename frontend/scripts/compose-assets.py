@@ -317,6 +317,52 @@ def sofa_side():
     save(img, 'rooms/sofa_navy_left')
 
 
+def coffee_table_square():
+    """VIP 스위트 소파 앞 커피 테이블(16×16): 호두나무 상판에 쟁반과 꽃병. 팩의 원형 유리 탁자는 이 크기에서
+    무엇인지 알아보기 어려워, 팩의 호두나무 커피 테이블 색으로 한 칸짜리를 그린다."""
+    top, body, edge, leg = (143, 110, 92, 255), (118, 88, 76, 255), (74, 54, 52, 255), (94, 68, 62, 255)
+    tray, shine = (212, 178, 102, 255), (246, 246, 249, 255)
+    vase, petal, petal2 = (115, 176, 168, 255), (226, 173, 187, 255), (240, 205, 214, 255)
+    shadow = (143, 142, 160, 255)
+    img = canvas(16, 16)
+    d = ImageDraw.Draw(img)
+    d.rectangle((1, 4, 14, 10), fill=OUTLINE)
+    d.rectangle((2, 5, 13, 5), fill=top)
+    d.rectangle((2, 6, 13, 8), fill=body)
+    d.rectangle((2, 9, 13, 9), fill=edge)
+    d.rectangle((3, 6, 7, 7), fill=tray)
+    d.point((4, 6), fill=shine)
+    d.point((6, 7), fill=shine)
+    d.rectangle((9, 1, 12, 7), fill=OUTLINE)  # 꽃병
+    d.rectangle((10, 3, 11, 6), fill=vase)
+    d.point((10, 2), fill=petal)
+    d.point((11, 2), fill=petal2)
+    for x in (2, 12):  # 다리와 그림자
+        d.rectangle((x, 11, x + 1, 12), fill=OUTLINE)
+        d.point((x + (1 if x == 2 else 0), 11), fill=leg)
+        d.rectangle((x + 1, 13, x + 2, 14), fill=shadow)
+    save(img, 'rooms/coffee_table_square')
+
+
+def desk_with_chair():
+    """필기 책상에 의자를 밀어 넣은 모습(32×48, 바닥 한 줄). 의자를 책상 앞 바닥에 따로 두면 길을 막아서,
+    등받이가 책상 앞면에 겹치게 붙여 한 소품으로 만든다. 위 두 칸은 비워 바닥은 책상 한 줄만 차지한다."""
+    img = canvas(32, 48)
+    img.alpha_composite(load('Modern_Hotel/props/rooms/writing_desk_laptop'), (0, 32))
+    img.alpha_composite(load('Modern_Hotel/props/lounge/office_chair_up'), (9, 37))
+    save(img, 'rooms/desk_with_chair')
+
+
+def bed_bench_wide():
+    """킹 침대(3칸) 발치에 맞춘 3칸 벤치(48×16). 팩의 2칸 벤치 가운데를 한 칸 늘린다."""
+    bench = load('Modern_Hotel/props/rooms/bed_bench_navy')
+    img = canvas(48, 16)
+    img.alpha_composite(bench.crop((0, 0, 16, 16)), (0, 0))
+    img.alpha_composite(bench.crop((8, 0, 24, 16)), (16, 0))
+    img.alpha_composite(bench.crop((16, 0, 32, 16)), (32, 0))
+    save(img, 'rooms/bed_bench_wide')
+
+
 RACK_INNER = (30, 32, 36, 255)
 RACK_PLATE = (42, 44, 50, 255)
 RACK_PORT = (65, 73, 98, 255)
@@ -425,6 +471,9 @@ if __name__ == '__main__':
     doctor_desk()
     seats_back()
     sofa_side()
+    coffee_table_square()
+    desk_with_chair()
+    bed_bench_wide()
     server_racks_back()
     victim_in_bed()
     ladder_with_victim()

@@ -483,17 +483,19 @@ export function WorldCanvas(props: Props) {
     }
 
     function drawMarker(t: Thing, mark: Marker, now: number) {
+      // 그린 부분의 위 끝(위쪽을 비워 둔 소품은 빈 줄만큼 내린다)
+      const top0 = t.y * TILE + (t.inset ?? 0)
       const cx = Math.round((t.x + t.w / 2) * TILE)
       if (mark === '·') {
         // 조사할 수 있는 곳이라는 것만 알려 주는 작은 점(움직이지 않는다)
         ctx.fillStyle = 'rgba(29, 21, 15, 0.75)'
-        ctx.fillRect(cx - 2, t.y * TILE - 6, 5, 5)
+        ctx.fillRect(cx - 2, top0 - 6, 5, 5)
         ctx.fillStyle = 'rgba(241, 233, 220, 0.85)'
-        ctx.fillRect(cx - 1, t.y * TILE - 5, 3, 3)
+        ctx.fillRect(cx - 1, top0 - 5, 3, 3)
         return
       }
       const bob = Math.round(Math.sin(now / 250) * 1)
-      const top = t.y * TILE - 11 + bob
+      const top = top0 - 11 + bob
       ctx.fillStyle = '#1d150f'
       ctx.fillRect(cx - 5, top - 1, 10, 11)
       ctx.fillStyle = '#f1e9dc'
@@ -520,7 +522,7 @@ export function WorldCanvas(props: Props) {
       const w = Math.round(ctx.measureText(name).width) + 3
       const left = Math.round((t.x + t.w / 2) * TILE - w / 2)
       // 출렁이는 ? 표시(물건 위 13픽셀까지)와 1픽셀 띄운다
-      const top = Math.max(Math.ceil(camY), t.y * TILE - 14 - 11)
+      const top = Math.max(Math.ceil(camY), t.y * TILE + (t.inset ?? 0) - 14 - 11)
       ctx.fillStyle = 'rgba(23, 17, 12, 0.88)'
       ctx.fillRect(left, top, w, 11)
       ctx.fillStyle = '#f1e9dc'

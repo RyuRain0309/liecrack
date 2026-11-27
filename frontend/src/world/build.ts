@@ -51,6 +51,8 @@ export interface Thing {
   fy: number
   fw: number
   fh: number
+  /** 그림 위쪽의 빈 줄(픽셀). 머리 표시·이름표는 그린 부분 바로 위에 둔다 */
+  inset?: number
 }
 
 /** 바닥에 깐 러그(3×3) */
@@ -89,6 +91,37 @@ export function walkable(w: World, x: number, y: number): boolean {
 
 export function free(w: World, x: number, y: number): boolean {
   return walkable(w, x, y) && !w.occupied.has(at(w, x, y))
+}
+
+const insets = new Map<string, number>()
+
+/** 그림 위쪽의 투명한 줄 수(읽을 수 없으면 0). 소품마다 한 번만 센다 */
+function insetOf(key: string): number {
+  const cached = insets.get(key)
+  if (cached !== undefined) return cached
+  let n = 0
+  const img = key ? image(key) : null
+  if (img) {
+    try {
+      const c = document.createElement('canvas')
+      c.width = img.naturalWidth
+      c.height = img.naturalHeight
+      const g = c.getContext('2d')
+      if (g) {
+        g.drawImage(img, 0, 0)
+        const data = g.getImageData(0, 0, c.width, c.height).data
+        outer: for (let y = 0; y < c.height; y++) {
+          for (let x = 0; x < c.width; x++) if (data[(y * c.width + x) * 4 + 3] !== 0) break outer
+          n++
+        }
+        if (n >= c.height) n = 0
+      }
+    } catch {
+      n = 0
+    }
+  }
+  insets.set(key, n)
+  return n
 }
 
 function sizeOf(key: string): { w: number; h: number } {
@@ -283,6 +316,7 @@ function placeLayout(w: World, box: RoomBox, pointIds: string[], reserved: Set<n
       return
     }
     const thing: Thing = {
+      inset: p.wall ? 0 : insetOf(p.sprite),
       id: p.point ?? `${box.id}_${n}`,
       kind: p.point ? 'point' : 'decor',
       sprite: p.sprite,
