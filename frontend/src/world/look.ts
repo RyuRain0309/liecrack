@@ -250,7 +250,11 @@ export const PERSON_SPRITE: Record<string, string> = {
   radio_officer: cast('Cruise_Ship', 'first_officer'),
 }
 
-/** 인물이 서 있는 자리(자기 방 바닥 좌표). 없으면 방 아래쪽에 자동으로 선다. */
+/**
+ * 인물이 서 있는 자리(자기 방 바닥 좌표). 없으면 방 아래쪽에 자동으로 선다.
+ * 카운터·책상 바로 위 칸에 세우면 손님은 카운터 앞에서 올려다보고 말을 건다(build.ts acrossCounter).
+ * 그 카운터가 조사 지점이면 너머에 사람이 없는 칸을 남겨 그 앞에서 조사할 수 있게 한다.
+ */
 export const PERSON_SPOT: Record<string, [number, number]> = {
   jeong_taeo: [12, 2],
   yoon_seojin: [7, 6],

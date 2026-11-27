@@ -389,16 +389,45 @@ export function roomAt(w: World, x: number, y: number): string | null {
   return w.kind[at(w, x, y)] === Kind.Floor ? w.room[at(w, x, y)] : null
 }
 
-/** 화면 좌표의 칸을 덮는 물건(그림 영역 기준, 앞쪽 물건 우선) */
+/**
+ * 화면 좌표의 칸을 덮는 물건(그림 영역 기준). 사람이 먼저(카운터 뒤에 서서 가구 그림에 몸이 가려도 누를 수 있게),
+ * 그다음 앞쪽 물건.
+ */
 export function thingAt(w: World, x: number, y: number): Thing | null {
   let best: Thing | null = null
   for (const t of w.things) {
     if (t.kind === 'decor') continue
     if (x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h) {
-      if (!best || t.fy + t.fh > best.fy + best.fh) best = t
+      if (!best || before(t, best)) best = t
     }
   }
   return best
+}
+
+/** a를 b보다 먼저 고르는지: 사람이 먼저, 같은 종류면 바닥에 닿는 줄이 앞(아래)인 것 */
+function before(a: Thing, b: Thing): boolean {
+  const ap = a.kind === 'person'
+  const bp = b.kind === 'person'
+  if (ap !== bp) return ap
+  return a.fy + a.fh > b.fy + b.fh
+}
+
+/**
+ * 카운터·책상 뒤에 선 사람에게 말을 거는 자리: 사람 바로 아래가 가구면 그 가구 너머 아래 칸(같은 열).
+ * 위에서 내려다보는 맵이라 직원은 카운터 위쪽에 서고, 손님은 카운터 아래에서 올려다보며 말을 건다.
+ * 가구가 두 줄 깊이(바 카운터)여도 그 너머다. 그 칸에 설 수 없으면 null.
+ */
+export function acrossCounter(w: World, person: Thing): { x: number; y: number } | null {
+  const below = w.occupied.get(at(w, person.fx, person.fy + 1))
+  if (!below || below.kind === 'person') return null
+  const y = below.fy + below.fh
+  return free(w, person.fx, y) ? { x: person.fx, y } : null
+}
+
+/** 가구 너머(위쪽, x열)에 선 사람: 카운터 앞에서 올려다볼 때 말을 걸 사람. 없으면 null */
+export function personBehind(w: World, furniture: Thing, x: number): Thing | null {
+  const t = w.occupied.get(at(w, x, furniture.fy - 1))
+  return t?.kind === 'person' ? t : null
 }
 
 /** BFS로 목표 칸들 중 가장 가까운 곳까지의 경로(시작 칸 제외). 못 가면 null. */

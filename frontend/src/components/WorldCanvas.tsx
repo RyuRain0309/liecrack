@@ -2,11 +2,13 @@ import { useEffect, useRef } from 'react'
 import { CONFIRM_KEYS } from '../keys'
 import { image } from '../world/assets'
 import {
+  acrossCounter,
   approachTiles,
   at,
   findPath,
   free,
   Kind,
+  personBehind,
   roomAt,
   spawnIn,
   thingAt,
@@ -181,7 +183,10 @@ export function WorldCanvas(props: Props) {
       scale = OVERVIEW ? canvas.width / (world.cols * TILE) : Math.max(1, Math.round(canvas.width / (VIEW_TILES * TILE)))
     }
 
-    /** 바라보는 쪽 바로 앞의 물건·사람(발 앞 몇 픽셀을 살핀다) */
+    /**
+     * 바라보는 쪽 바로 앞의 물건·사람(발 앞 몇 픽셀을 살핀다). 카운터·책상을 올려다보는데 그 너머에 사람이 서 있으면
+     * 그 사람이다(카운터를 사이에 두고 말을 건다). 가구는 너머에 사람이 없는 칸 앞에서 살핀다.
+     */
     function faced(): Thing | null {
       const [dx, dy] = DIRS[me.dir]
       // 칸 안 어디에 서 있어도 바로 앞 칸을 짚도록: 가로 12, 세로 14픽셀 앞(발 상자 크기 기준)
@@ -190,8 +195,11 @@ export function WorldCanvas(props: Props) {
       for (const s of side) {
         const x = me.px + dx * 12 + (dy !== 0 ? s : 0)
         const y = cy + dy * 14 + (dx !== 0 ? s / 2 : 0)
-        const t = world.occupied.get(at(world, Math.floor(x / TILE), Math.floor(y / TILE)))
-        if (t) return t
+        const tx = Math.floor(x / TILE)
+        const t = world.occupied.get(at(world, tx, Math.floor(y / TILE)))
+        if (!t) continue
+        if (me.dir === 'up' && t.kind !== 'person') return personBehind(world, t, tx) ?? t
+        return t
       }
       return null
     }
@@ -413,14 +421,16 @@ export function WorldCanvas(props: Props) {
       }
       // 바라보는 것의 이름표에는 Space 키를 붙인다(누르면 조사하거나 말을 건다). 창이 열려 있으면 이름만.
       // 아래에서 올려다볼 때는 이름표가 탐정을 가리지 않게 물건 위(머리 표시 위)에 띄운다
+      // 이름표는 머리 표시를 다 그린 뒤에 그려 가려지지 않게 한다
       const near = faced()
       const paused = propsRef.current.paused
       for (const t of world.things) {
         if (t.kind === 'decor') continue
         const mark = propsRef.current.markers[t.id]
         if (mark) drawMarker(t, mark, now)
-        if (t === near || t === hover) drawName(t, t === near && !paused, t === near && me.dir === 'up')
       }
+      if (hover && hover !== near) drawName(hover, false, false)
+      if (near && near.kind !== 'decor') drawName(near, !paused, me.dir === 'up')
       // 처음 걷기 전까지 머리 위에 방향키. 바라보는 것이 있으면 그 이름표(Space)가 먼저다
       const prompt = near !== null && !!propsRef.current.names[near.id]
       if (!walked && !paused && !prompt) drawMoveKeys(px, py)
@@ -616,13 +626,14 @@ export function WorldCanvas(props: Props) {
       if (dir && held.includes(dir)) held.splice(held.indexOf(dir), 1)
     }
 
-    /** 칸 경로를 픽셀 경유점으로 바꾼다 */
-    function walkTo(goals: Set<number>, pending: Thing | null) {
+    /** 칸 경로를 픽셀 경유점으로 바꾼다. 갈 수 없으면 false */
+    function walkTo(goals: Set<number>, pending: Thing | null): boolean {
       const path = findPath(world, tile(), goals)
-      if (!path) return
+      if (!path) return false
       me.path = path.map((p) => tileFoot(p.x, p.y))
       me.pending = pending
       me.stuck = 0
+      return true
     }
 
     function onClick(ev: MouseEvent) {
@@ -631,7 +642,9 @@ export function WorldCanvas(props: Props) {
       const { x, y } = tileAt(ev)
       const t = thingAt(world, x, y)
       if (t) {
-        walkTo(approachTiles(world, t), t)
+        // 카운터 뒤에 선 사람은 카운터 앞으로 가서 말을 건다(안쪽으로 돌아 들어가지 않게). 앞에 갈 수 없을 때만 옆으로
+        const across = t.kind === 'person' ? acrossCounter(world, t) : null
+        if (!across || !walkTo(new Set([at(world, across.x, across.y)]), t)) walkTo(approachTiles(world, t), t)
       } else if (free(world, x, y)) {
         walkTo(new Set([at(world, x, y)]), null)
       }
