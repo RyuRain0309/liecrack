@@ -63,6 +63,8 @@ const NUDGE = 10
 const VIEW_TILES = 32
 /** 개발용: 주소에 ?overview를 붙이면 배 전체를 한 화면에 그린다(배치 점검용) */
 const OVERVIEW = import.meta.env.DEV && new URLSearchParams(location.search).has('overview')
+/** 개발용: 주소에 ?hitbox를 붙이면 걸을 때 부딪히는 사각형을 빨갛게 겹쳐 그린다(충돌 점검용) */
+const HITBOX = import.meta.env.DEV && new URLSearchParams(location.search).has('hitbox')
 
 const DIRS: Record<Dir, [number, number]> = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }
 /** 물리 키 위치(e.code)로 본다. 한글 입력 상태에서도 W·A·S·D가 그대로 동작한다. */
@@ -143,6 +145,33 @@ export function WorldCanvas(props: Props) {
       }
       return hitsSolid(world, px, py, FOOT_HW, BODY_H)
     }
+
+    // 머리 표시·이름표의 가로 가운데. 직원 카운터처럼 그 자리에 사람이 서 있으면 사람 얼굴을 가리지 않게
+    // 같은 물건의 폭 안에서 가장 가까운, 사람과 겹치지 않는 자리로 옮긴다
+    const anchors = new Map<Thing, number>()
+    const people = world.things.filter((p) => p.kind === 'person')
+    for (const t of world.things) {
+      if (t.kind === 'decor') continue
+      const center = Math.round((t.x + t.w / 2) * TILE)
+      const top = t.y * TILE + (t.inset ?? 0) - 13
+      const clear = (cx: number) =>
+        !people.some(
+          (p) => p !== t && cx + 6 > p.x * TILE + 2 && cx - 6 < p.x * TILE + 14 && top + 12 > p.y * TILE && top < (p.y + 2) * TILE,
+        )
+      let best = center
+      if (!clear(center)) {
+        for (let d = 1; d <= t.w * TILE; d++) {
+          const options = [center - d, center + d].filter((cx) => cx - 5 >= t.x * TILE && cx + 5 <= (t.x + t.w) * TILE)
+          const found = options.find(clear)
+          if (found !== undefined) {
+            best = found
+            break
+          }
+        }
+      }
+      anchors.set(t, best)
+    }
+    const anchorX = (t: Thing) => anchors.get(t) ?? Math.round((t.x + t.w / 2) * TILE)
 
     const saved = loadPos(props.storageKey)
     let start: SavedPos
@@ -403,11 +432,16 @@ export function WorldCanvas(props: Props) {
 
       // 앞뒤 가림: 바닥에 닿는 줄(아래쪽)이 위인 것부터
       // 발 줄이 같으면 탐정을 위에 그린다(의자 위를 지나갈 때)
-      const sprites: { foot: number; x: number; me?: boolean; drawIt: () => void }[] = []
+      const sprites: { foot: number; x: number; me?: boolean; thing?: Thing; drawIt: () => void }[] = []
       for (const t of world.things) {
         if (t.x * TILE > camX + viewW || (t.x + t.w) * TILE < camX) continue
         if (t.y * TILE > camY + viewH || (t.y + t.h) * TILE < camY) continue
-        sprites.push({ foot: t.rect ? t.rect.y1 : (t.fy + t.fh) * TILE, x: t.x * TILE, drawIt: () => drawThing(t, now) })
+        sprites.push({
+          foot: t.rect ? t.rect.y1 : (t.fy + t.fh) * TILE,
+          x: t.x * TILE,
+          thing: t,
+          drawIt: () => drawThing(t, now),
+        })
       }
       sprites.push({
         foot: py,
@@ -416,7 +450,33 @@ export function WorldCanvas(props: Props) {
         drawIt: () => drawMe(px, py, now),
       })
       sprites.sort((a, b) => a.foot - b.foot || Number(!!a.me) - Number(!!b.me) || a.x - b.x)
-      for (const s of sprites) s.drawIt()
+      // 탐정보다 나중에(앞에) 그리는 것이 탐정 몸을 크게 가리면 반투명하게: 파라솔 천·잎 아래, 사람 뒤를 지날 때 탐정이 보이게
+      const body = { x0: px - 6, y0: py - 26, x1: px + 6, y1: py - 4 }
+      const bodyArea = (body.x1 - body.x0) * (body.y1 - body.y0)
+      let afterMe = false
+      for (const s of sprites) {
+        if (s.me) {
+          afterMe = true
+          s.drawIt()
+          continue
+        }
+        const v = s.thing?.vis
+        let fade = false
+        if (afterMe && v) {
+          const ow = Math.min(v.x1, body.x1) - Math.max(v.x0, body.x0)
+          const oh = Math.min(v.y1, body.y1) - Math.max(v.y0, body.y0)
+          fade = ow > 0 && oh > 0 && (ow * oh) / bodyArea > 0.3
+        }
+        if (fade) ctx.globalAlpha = 0.5
+        s.drawIt()
+        if (fade) ctx.globalAlpha = 1
+      }
+      if (HITBOX) {
+        ctx.fillStyle = 'rgba(255, 40, 40, 0.35)'
+        for (const t of world.things) for (const r of t.rects ?? []) ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0)
+        ctx.fillStyle = 'rgba(40, 160, 255, 0.6)'
+        ctx.fillRect(px - FOOT_HW, py - BODY_H, FOOT_HW * 2, BODY_H)
+      }
 
       // 머리 위 표시와 이름(가장 위에)
       if (mouse) {
@@ -492,7 +552,7 @@ export function WorldCanvas(props: Props) {
     function drawMarker(t: Thing, mark: Marker, now: number) {
       // 그린 부분의 위 끝(위쪽을 비워 둔 소품은 빈 줄만큼 내린다)
       const top0 = t.y * TILE + (t.inset ?? 0)
-      const cx = Math.round((t.x + t.w / 2) * TILE)
+      const cx = anchorX(t)
       if (mark === '·') {
         // 조사할 수 있는 곳이라는 것만 알려 주는 작은 점(움직이지 않는다)
         ctx.fillStyle = 'rgba(29, 21, 15, 0.75)'
@@ -527,7 +587,7 @@ export function WorldCanvas(props: Props) {
       ctx.textBaseline = 'alphabetic'
       // 글자 높이 7 + 위아래 2픽셀. 글자 폭에는 오른쪽 1픽셀 간격이 들어 있다.
       const w = Math.round(ctx.measureText(name).width) + 3
-      const left = Math.round((t.x + t.w / 2) * TILE - w / 2)
+      const left = Math.round(anchorX(t) - w / 2)
       // 출렁이는 ? 표시(물건 위 13픽셀까지)와 1픽셀 띄운다
       const top = Math.max(Math.ceil(camY), t.y * TILE + (t.inset ?? 0) - 14 - 11)
       ctx.fillStyle = 'rgba(23, 17, 12, 0.88)'

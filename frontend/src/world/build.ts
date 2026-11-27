@@ -55,8 +55,14 @@ export interface Thing {
   inset?: number
   /** 걸을 때 부딪히는 물건·사람(벽에 붙은 것, 바닥을 차지하지 않는 장식은 아니다) */
   solid?: boolean
-  /** 걸을 때 부딪히는 사각형(픽셀). 그림의 실제 윤곽에서 바닥 그림자를 빼고, 위쪽 BEHIND픽셀은 뒤에 설 수 있게 남긴다 */
+  /** 걸을 때 부딪히는 사각형들(픽셀). 바닥에 닿은 부분과 거기서 이어진 부분만(buildSolids) */
+  rects?: Rect[]
+  /** rects를 모두 덮는 사각형. 그리는 순서(아래 끝)에 쓴다 */
   rect?: Rect
+  /** 직원이 뒤에 서는 카운터(맨 위 줄이 직원 자리) */
+  staff?: boolean
+  /** 그림에서 실제로 칠해진 부분(바닥 그림자 뺌, 픽셀). 탐정을 가리는지 볼 때 쓴다 */
+  vis?: Rect
 }
 
 /** 픽셀 사각형. x1·y1은 포함하지 않는다 */
@@ -135,76 +141,186 @@ export function hitsSolid(w: World, px: number, py: number, hw: number, h: numbe
   return false
 }
 
-const solidBoxes = new Map<string, { x0: number; y0: number; x1: number; y1: number } | null>()
+/** 바닥에 닿은 세로줄로 볼 거리: 덩어리 맨 아래에서 이만큼(픽셀) 안에 아래 끝이 있는 줄 */
+const FLOOR_K = 6
+/** 한 덩어리의 세로줄에서 이보다 긴 틈(픽셀) 위는 공중에 떠 있는 부분으로 본다(파라솔 천) */
+const GAP = 6
+/** 한 소품 안에서 위아래로 쌓인 덩어리 사이 틈이 이보다 좁으면 메운다(소파와 탁자 사이에 끼어 서지 않게) */
+const FILL = 16
+/** 이보다 작은 덩어리(픽셀 수)는 막지 않는다(분수 물방울 같은 것) */
+const SPECK = 12
 
-/** 그림에서 바닥 그림자와 반투명 픽셀을 뺀 실제 윤곽(포함하지 않는 끝). 읽을 수 없으면 null */
-function solidBoxOf(key: string) {
-  if (solidBoxes.has(key)) return solidBoxes.get(key)!
-  let box: { x0: number; y0: number; x1: number; y1: number } | null = null
+const solidShapes = new Map<string, Rect[] | null>()
+const paintBoxes = new Map<string, Rect | null>()
+
+/**
+ * 소품 그림에서 걸을 때 부딪히는 모양(그림 좌표의 사각형들). 바닥 그림자 색과 반투명 픽셀은 뺀다.
+ * 1) 서로 붙은 픽셀끼리 덩어리로 나눈다: 소파·탁자·의자·사물함·벤치는 각자 제 바닥에 서 있다.
+ * 2) 덩어리마다 세로줄의 맨 아래 부분(GAP보다 짧은 틈은 잇는다)만 본다. 그 위에 크게 떨어져 떠 있는 부분
+ *    (기둥으로 이어진 파라솔 천)은 막지 않는다. 아래 끝이 덩어리 맨 아래 가까이 있는 줄(다리, 받침, 화분, 몸통)이 걸친
+ *    가로 범위는 덩어리 맨 아래까지 막고(다리 사이로 들어가지 않게), 범위 밖으로 뻗은 부분(잎, 갓)은 그 높이에서만 막는다.
+ * 3) 세로줄마다 덩어리들의 구간을 합치고, FILL보다 좁은 틈은 메운다. 위쪽 BEHIND픽셀은 뒤에 설 수 있게 남긴다.
+ * 같은 구간의 이웃한 세로줄은 한 사각형으로 묶는다. 읽을 수 없으면 null.
+ */
+function solidShapeOf(key: string): Rect[] | null {
+  if (solidShapes.has(key)) return solidShapes.get(key)!
+  let shape: Rect[] | null = null
   const img = key ? image(key) : null
   if (img) {
     try {
+      const W = img.naturalWidth
+      const H = img.naturalHeight
       const c = document.createElement('canvas')
-      c.width = img.naturalWidth
-      c.height = img.naturalHeight
+      c.width = W
+      c.height = H
       const g = c.getContext('2d')
       if (g) {
         g.drawImage(img, 0, 0)
-        const d = g.getImageData(0, 0, c.width, c.height).data
-        let x0 = c.width
-        let y0 = c.height
-        let x1 = -1
-        let y1 = -1
-        for (let y = 0; y < c.height; y++) {
-          for (let x = 0; x < c.width; x++) {
-            const i = (y * c.width + x) * 4
-            if (d[i + 3] < 128) continue
-            if (d[i] === SHADOW[0] && d[i + 1] === SHADOW[1] && d[i + 2] === SHADOW[2]) continue
-            if (x < x0) x0 = x
-            if (x > x1) x1 = x
-            if (y < y0) y0 = y
-            if (y > y1) y1 = y
+        const d = g.getImageData(0, 0, W, H).data
+        const mask = new Uint8Array(W * H)
+        const paint = { x0: W, y0: H, x1: 0, y1: 0 }
+        for (let i = 0; i < W * H; i++) {
+          const k = i * 4
+          const shadow = d[k] === SHADOW[0] && d[k + 1] === SHADOW[1] && d[k + 2] === SHADOW[2]
+          mask[i] = d[k + 3] >= 128 && !shadow ? 1 : 0
+          if (mask[i]) {
+            const x = i % W
+            const y = (i - x) / W
+            paint.x0 = Math.min(paint.x0, x)
+            paint.y0 = Math.min(paint.y0, y)
+            paint.x1 = Math.max(paint.x1, x + 1)
+            paint.y1 = Math.max(paint.y1, y + 1)
           }
         }
-        if (x1 >= 0) box = { x0, y0, x1: x1 + 1, y1: y1 + 1 }
+        paintBoxes.set(key, paint.x1 > 0 ? paint : null)
+        // 1) 덩어리(8방향으로 붙은 픽셀)
+        const label = new Int32Array(W * H).fill(-1)
+        const parts: number[][] = []
+        for (let i = 0; i < W * H; i++) {
+          if (!mask[i] || label[i] >= 0) continue
+          const id = parts.length
+          const stack = [i]
+          const pixels: number[] = []
+          label[i] = id
+          while (stack.length > 0) {
+            const p = stack.pop()!
+            pixels.push(p)
+            const px = p % W
+            const py = (p - px) / W
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                const nx = px + dx
+                const ny = py + dy
+                if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue
+                const n = ny * W + nx
+                if (mask[n] && label[n] < 0) {
+                  label[n] = id
+                  stack.push(n)
+                }
+              }
+            }
+          }
+          parts.push(pixels)
+        }
+        // 2) 덩어리마다 세로줄 구간
+        const spans: [number, number][][] = Array.from({ length: W }, () => [])
+        parts.forEach((pixels, id) => {
+          if (pixels.length < SPECK) return
+          const inPart = (x: number, y: number) => label[y * W + x] === id
+          let floor = -1
+          const groups: ({ top: number; bottom: number } | null)[] = []
+          for (let x = 0; x < W; x++) {
+            let bottom = -1
+            for (let y = H - 1; y >= 0; y--) {
+              if (inPart(x, y)) {
+                bottom = y
+                break
+              }
+            }
+            if (bottom < 0) {
+              groups.push(null)
+              continue
+            }
+            let top = bottom
+            let gap = 0
+            for (let y = bottom - 1; y >= 0; y--) {
+              if (inPart(x, y)) {
+                top = y
+                gap = 0
+              } else if (++gap > GAP) {
+                break
+              }
+            }
+            groups.push({ top, bottom })
+            floor = Math.max(floor, bottom)
+          }
+          const touching = groups.map((gr, x) => (gr && floor - gr.bottom <= FLOOR_K ? x : -1)).filter((x) => x >= 0)
+          const from = Math.min(...touching)
+          const to = Math.max(...touching)
+          groups.forEach((gr, x) => {
+            if (!gr) return
+            const y1 = x >= from && x <= to ? floor + 1 : gr.bottom + 1
+            spans[x].push([Math.min(gr.top + BEHIND, y1 - 4), y1])
+          })
+        })
+        // 3) 세로줄마다 구간을 합치고 좁은 틈을 메운다
+        const merged = spans.map((list) => {
+          const out: [number, number][] = []
+          for (const [a, b] of [...list].sort((p, q) => p[0] - q[0])) {
+            const last = out[out.length - 1]
+            if (last && a - last[1] < FILL) last[1] = Math.max(last[1], b)
+            else out.push([a, b])
+          }
+          return out
+        })
+        const rects: Rect[] = []
+        const open = new Map<string, Rect>()
+        merged.forEach((list, x) => {
+          const next = new Map<string, Rect>()
+          for (const [y0, y1] of list) {
+            const k = `${y0},${y1}`
+            const r = open.get(k)
+            if (r && r.x1 === x) {
+              r.x1 = x + 1
+              next.set(k, r)
+            } else {
+              const nr = { x0: x, y0, x1: x + 1, y1 }
+              rects.push(nr)
+              next.set(k, nr)
+            }
+          }
+          open.clear()
+          next.forEach((v, k) => open.set(k, v))
+        })
+        shape = rects.length > 0 ? rects : null
       }
     } catch {
-      box = null
+      shape = null
     }
   }
-  solidBoxes.set(key, box)
-  return box
+  solidShapes.set(key, shape)
+  return shape
 }
 
 /**
  * 걸을 때 부딪히는 사각형을 만든다(맵을 다 만든 뒤 한 번).
- * 물건: 그림의 실제 윤곽(바닥 그림자 뺌)에서 위쪽 BEHIND픽셀을 남기고, 좌우는 1픽셀 안쪽. 벽 정면에 걸친 부분은 벽이 막으므로 바닥부터.
+ * 물건: 그림에서 바닥에 닿은 부분과 거기서 이어진 부분(solidShapeOf). 벽 정면에 걸친 부분은 벽이 막으므로 바닥부터.
+ * 직원 카운터: 맨 위 줄(직원 자리)에서 사람이 서지 않은 칸은 통째로 막는다(카운터 안쪽으로 들어가지 않게).
  * 사람: 발이 닿는 칸 안(머리 쪽 칸은 비워 둔다. 사람 뒤를 지나갈 수 있게).
  * 그다음 칸 단위 길찾기용으로, 칸 가운데 세로줄(발 상자 폭)에 사각형이 걸리는 칸은 지나갈 수 없게 둔다.
  */
 function buildSolids(w: World) {
   for (const t of w.things) {
-    if (!t.solid) continue
-    let r: Rect
     if (t.kind === 'person') {
-      r = { x0: t.fx * TILE + 3, y0: t.fy * TILE + 2, x1: t.fx * TILE + 13, y1: (t.fy + 1) * TILE }
-    } else {
-      const b = solidBoxOf(t.sprite)
-      const px = t.x * TILE
-      const py = t.y * TILE
-      r = b
-        ? { x0: px + b.x0 + 1, y0: py + b.y0 + BEHIND, x1: px + b.x1 - 1, y1: py + b.y1 }
-        : { x0: t.fx * TILE, y0: t.fy * TILE, x1: (t.fx + t.fw) * TILE, y1: (t.fy + t.fh) * TILE }
-      const box = w.rooms.find((b2) => b2.id === t.room)
-      if (box) r.y0 = Math.max(r.y0, (box.y0 + 3) * TILE)
-      if (r.y1 - r.y0 < 4) r.y0 = r.y1 - 4
-      if (r.x1 - r.x0 < 4) {
-        const cx = (r.x0 + r.x1) / 2
-        r.x0 = cx - 2
-        r.x1 = cx + 2
-      }
+      t.vis = { x0: t.x * TILE + 3, y0: t.y * TILE + 2, x1: t.x * TILE + 13, y1: (t.y + 2) * TILE }
+      continue
     }
-    t.rect = r
+    if (!t.sprite) continue
+    solidShapeOf(t.sprite)
+    const b = paintBoxes.get(t.sprite)
+    if (b) t.vis = { x0: t.x * TILE + b.x0, y0: t.y * TILE + b.y0, x1: t.x * TILE + b.x1, y1: t.y * TILE + b.y1 }
+  }
+  const add = (r: Rect) => {
     for (let ty = Math.floor(r.y0 / TILE); ty <= Math.floor((r.y1 - 0.01) / TILE); ty++) {
       for (let tx = Math.floor(r.x0 / TILE); tx <= Math.floor((r.x1 - 0.01) / TILE); tx++) {
         const i = at(w, tx, ty)
@@ -213,6 +329,38 @@ function buildSolids(w: World) {
         else w.solidAt.set(i, [r])
       }
     }
+  }
+  for (const t of w.things) {
+    if (!t.solid) continue
+    let rects: Rect[]
+    if (t.kind === 'person') {
+      rects = [{ x0: t.fx * TILE + 3, y0: t.fy * TILE + 2, x1: t.fx * TILE + 13, y1: (t.fy + 1) * TILE }]
+    } else {
+      const shape = solidShapeOf(t.sprite)
+      const px = t.x * TILE
+      const py = t.y * TILE
+      const box = w.rooms.find((b) => b.id === t.room)
+      const floorTop = box ? (box.y0 + 3) * TILE : 0
+      rects = (shape ?? [{ x0: 0, y0: (t.fy - t.y) * TILE, x1: t.w * TILE, y1: (t.fy - t.y + t.fh) * TILE }])
+        .map((r) => ({ x0: px + r.x0, y0: Math.max(py + r.y0, floorTop), x1: px + r.x1, y1: py + r.y1 }))
+        .filter((r) => r.y1 > r.y0)
+      if (t.staff) {
+        const y = t.fy - 1
+        for (let x = t.fx; x < t.fx + t.fw; x++) {
+          if (w.occupied.get(at(w, x, y))?.kind === 'person') continue
+          rects.push({ x0: x * TILE, y0: y * TILE, x1: (x + 1) * TILE, y1: (y + 1) * TILE })
+        }
+      }
+    }
+    if (rects.length === 0) continue
+    t.rects = rects
+    t.rect = {
+      x0: Math.min(...rects.map((r) => r.x0)),
+      y0: Math.min(...rects.map((r) => r.y0)),
+      x1: Math.max(...rects.map((r) => r.x1)),
+      y1: Math.max(...rects.map((r) => r.y1)),
+    }
+    rects.forEach(add)
   }
   const pass = new Uint8Array(w.cols * w.rows)
   for (let y = 0; y < w.rows; y++) {
@@ -492,7 +640,10 @@ function placeLayout(w: World, box: RoomBox, pointIds: string[], reserved: Set<n
       const top = Math.max(p.staff ? y + 1 : visible, oy)
       thing.fy = top
       thing.fh = Math.max(1, bottom - top)
-      if (p.staff) staffRows.push(thing)
+      if (p.staff) {
+        thing.staff = true
+        staffRows.push(thing)
+      }
       if (!fits(w, thing.fx, thing.fy, thing.fw, thing.fh, reserved)) {
         console.warn(`배치가 겹치거나 문을 막는다: ${box.id} ${p.point ?? p.sprite} (${p.x}, ${p.y})`)
       }
