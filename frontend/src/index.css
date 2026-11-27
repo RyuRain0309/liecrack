@@ -274,48 +274,61 @@ ol {
   }
 }
 
-/* --- 도움말(조사 방법) --- */
+/* --- 도움말(조사 방법): 한 단계씩 크게. 위에 단계 칸, 가운데 그림과 설명, 아래 이전·다음 --- */
 
-.help-keys {
-  margin: 16px 0 0;
+.guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 4px 0 8px;
 }
 
-/* 한 판의 순서라서 번호를 붙인다 */
-.steps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
-  counter-reset: step;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
+.guide-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
 }
 
-.steps h3 {
+.guide-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.guide-text {
+  width: 100%;
+}
+
+.guide-text h3 {
   font-family: var(--pixel);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 24px;
+  line-height: 32px;
   font-weight: 700;
   font-synthesis: none;
-  margin: 0 0 6px;
+  margin: 0 0 8px;
 }
 
-.steps h3::before {
-  counter-increment: step;
-  content: counter(step) '. ';
-  color: var(--muted);
-}
-
-.steps p {
-  font-size: 14px;
+.guide-text p {
   margin: 0;
 }
 
-/* 조사 방법 그림: 맵 타일 8×3을 2배로(256×96), 맵과 같은 픽셀 띠 */
+.guide-nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+/* 조사 방법 그림: 맵 타일 8×3(128×48)을 --z배로, 맵과 같은 픽셀 띠. 그림 위 글자는 --cz배(12px 단위) */
 .scene {
+  --z: 2;
+  --cz: 1;
   position: relative;
-  width: 256px;
-  height: 96px;
-  margin: 2px 2px 12px;
+  width: calc(128px * var(--z));
+  height: calc(48px * var(--z));
+  margin: 2px;
   box-shadow:
     0 -2px 0 var(--frame),
     0 2px 0 var(--frame),
@@ -325,28 +338,31 @@ ol {
 
 .scene canvas {
   display: block;
-  width: 256px;
-  height: 96px;
+  width: 100%;
+  height: 100%;
   image-rendering: pixelated;
 }
 
 .scene-key {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  right: calc(4px * var(--z));
+  bottom: calc(4px * var(--z));
+  font-size: calc(12px * var(--cz));
+  line-height: calc(16px * var(--cz));
+  padding: 0 calc(4px * var(--cz));
 }
 
 /* 그림 속 버튼: 대사창 메뉴 버튼을 줄인 모양(누를 수는 없다) */
 .scene-chip {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: calc(4px * var(--z));
+  right: calc(4px * var(--z));
   font-family: var(--pixel);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: calc(12px * var(--cz));
+  line-height: calc(16px * var(--cz));
   color: var(--ink);
   background: var(--raised);
-  padding: 3px 8px 5px;
+  padding: calc(3px * var(--cz)) calc(8px * var(--cz)) calc(5px * var(--cz));
   box-shadow:
     0 -2px 0 var(--frame),
     0 2px 0 var(--frame),
@@ -358,22 +374,17 @@ ol {
 /* 그림 속 표시: 대화 기록의 "반론을 깼다"와 같은 글자를 맵 이름표 바탕에 */
 .scene-mark {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: calc(4px * var(--z));
+  right: calc(4px * var(--z));
   font-family: var(--pixel);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: calc(12px * var(--cz));
+  line-height: calc(16px * var(--cz));
   font-weight: 700;
   color: var(--accent);
   background: rgba(23, 17, 12, 0.88);
-  padding: 2px 6px;
+  padding: calc(2px * var(--cz)) calc(6px * var(--cz));
 }
 
-@media (max-width: 960px) {
-  .steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 
 /* --- 범인 지목·최후의 반론: 왼쪽에서 고르고 오른쪽 수첩을 읽는다. 한 화면 높이, 대화와 수첩만 안에서 스크롤 --- */
 

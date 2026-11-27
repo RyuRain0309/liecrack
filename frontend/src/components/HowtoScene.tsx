@@ -1,15 +1,15 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react'
 import { image, preload } from '../world/assets'
 import { FLOOR_SHEET, type HowtoScene as Scene, PIXEL_FONT } from '../world/look'
 
 const TILE = 16
 const COLS = 8
 const ROWS = 3
-/** 화면에서 2배(맵 1픽셀 = 2px). 정수배라야 픽셀이 번지지 않는다. */
-const ZOOM = 2
 
 interface Props {
   scene: Scene
+  /** 맵 1픽셀을 몇 px로 그릴지(정수라야 픽셀이 번지지 않는다). 그림 위 화면 조각도 같은 비율로 커진다 */
+  zoom?: number
   /** 그림을 읽어 줄 설명 */
   label: string
   /** 그림 위에 겹칠 화면 조각(키, 버튼, 표시) */
@@ -17,10 +17,10 @@ interface Props {
 }
 
 /**
- * 소개 화면 "조사 방법"의 그림: 맵과 같은 벽·바닥 타일, 소품, 인물 동작으로 작은 장면을 그린다.
+ * 도움말 "조사 방법"의 그림: 맵과 같은 벽·바닥 타일, 소품, 인물 동작으로 작은 장면을 그린다.
  * 구매 에셋은 저장소에 넣을 수 없어 스크린샷 대신 화면에서 직접 그린다. 움직임 줄이기 설정이면 멈춘 그림.
  */
-export function HowtoScene({ scene, label, children }: Props) {
+export function HowtoScene({ scene, label, zoom = 2, children }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export function HowtoScene({ scene, label, children }: Props) {
 
     function draw(now: number) {
       if (!canvas || !ctx) return
-      const scale = ZOOM * (window.devicePixelRatio || 1)
+      const scale = zoom * (window.devicePixelRatio || 1)
       const w = Math.round(COLS * TILE * scale)
       const h = Math.round(ROWS * TILE * scale)
       if (canvas.width !== w || canvas.height !== h) {
@@ -101,10 +101,12 @@ export function HowtoScene({ scene, label, children }: Props) {
       alive = false
       window.clearInterval(timer)
     }
-  }, [scene])
+  }, [scene, zoom])
 
+  // 그림 위 글자(버튼·키·표시)는 도트 글꼴이 번지지 않게 12px의 정수배로만 키운다
+  const style = { '--z': zoom, '--cz': Math.max(1, Math.floor(zoom / 2)) } as CSSProperties
   return (
-    <div className="scene" role="img" aria-label={label}>
+    <div className="scene" role="img" aria-label={label} style={style}>
       <canvas ref={ref} />
       {children}
     </div>

@@ -333,6 +333,19 @@ export const HOWTO_SCENES = {
     actors: [{ anim: `${RT_CAST}/detective/idle_left`, x: 5.25, y: 1 }],
     marker: 2,
   },
+  // 로비: 처음 보는 사람에게 모자를 들어 인사하고, 그 사람이 자기를 소개한다
+  talk: {
+    wall: WALLS.atrium,
+    floor: [4, 2],
+    props: [
+      { sprite: `${HOTEL}/lobby/plant_monstera`, x: 0, y: 1 },
+      { sprite: `${C}/promenade/indoor_palm`, x: 6, y: 0 },
+    ],
+    actors: [
+      { anim: `${RT_CAST}/detective/tip_hat`, x: 2.5, y: 1, ms: 150 },
+      { anim: `${RT_CAST}/heiress/talk`, x: 3.75, y: 1, ms: 200 },
+    ],
+  },
   // 의무실: 선의와 마주 보고 감정을 맡긴다
   analyze: {
     wall: WALLS.galley,

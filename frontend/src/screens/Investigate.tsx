@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { HowtoSteps } from '../components/HowtoSteps'
+import { HowtoGuide } from '../components/HowtoGuide'
 import { Notebook } from '../components/Notebook'
 import { PersonDialog } from '../components/PersonDialog'
 import { WorldCanvas, type Marker, type Target } from '../components/WorldCanvas'
@@ -205,7 +205,11 @@ export function Investigate(props: Props) {
                 닫기
               </button>
             </div>
-            <HowtoSteps aiEnabled={view.aiEnabled} />
+            <HowtoGuide
+              maxCredibility={view.maxCredibility}
+              aiEnabled={view.aiEnabled}
+              onClose={() => setDialog(null)}
+            />
           </section>
         )}
 

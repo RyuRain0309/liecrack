@@ -90,6 +90,8 @@ export const ASSET_URL: Record<string, string> = {
   'Custom/props/rooms/bed_king_navy_victim': new URL('../../../assets/Custom/props/rooms/bed_king_navy_victim.png', import.meta.url).href,
   'Custom/props/bridge/steel_ladder_victim': new URL('../../../assets/Custom/props/bridge/steel_ladder_victim.png', import.meta.url).href,
   'Roaring_Twenties/animations/cast/detective/idle_left': new URL('../../../assets/Roaring_Twenties/animations/cast/detective/idle_left.png', import.meta.url).href,
+  'Roaring_Twenties/animations/cast/detective/tip_hat': new URL('../../../assets/Roaring_Twenties/animations/cast/detective/tip_hat.png', import.meta.url).href,
+  'Roaring_Twenties/animations/cast/heiress/talk': new URL('../../../assets/Roaring_Twenties/animations/cast/heiress/talk.png', import.meta.url).href,
   'Modern_Hospital/animations/cast/doctor/idle_right': new URL('../../../assets/Modern_Hospital/animations/cast/doctor/idle_right.png', import.meta.url).href,
   'Roaring_Twenties/animations/cast/tycoon/idle_right': new URL('../../../assets/Roaring_Twenties/animations/cast/tycoon/idle_right.png', import.meta.url).href,
   'Roaring_Twenties/animations/cast/detective/point_left': new URL('../../../assets/Roaring_Twenties/animations/cast/detective/point_left.png', import.meta.url).href,
