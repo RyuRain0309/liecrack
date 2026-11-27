@@ -209,6 +209,110 @@ def card_terminal():
     save(img, 'office/card_terminal')
 
 
+# ------------------------------------------------------------------ 보는 쪽 바로잡기
+# 팩에는 앞모습(아래를 보는 것)만 있는 소품이 있다. 놓은 자리에서 쓰는 사람이 보는 쪽이 맞도록,
+# 같은 그림의 색으로 뒷면을 그려 넣는다. 직원이 뒤에 서는 책상의 모니터, 방 아래쪽 벽 앞에서 방 안(위)을 보는 의자·장비.
+
+OUTLINE = (58, 58, 80, 255)
+CASING = (91, 96, 117, 255)  # 팩의 모니터 받침 색
+CASING_LIGHT = (112, 118, 140, 255)
+CASING_DARK = (72, 76, 96, 255)
+
+
+def monitor_back(img, x0, y0, x1, y1):
+    """모니터 화면 칸((x0, y0)~(x1, y1), 테두리 안쪽)을 뒷면 덮개로: 회색 판, 밝은 윗가장자리, 가운데 받침 자리."""
+    d = ImageDraw.Draw(img)
+    d.rectangle((x0, y0, x1, y1), fill=CASING)
+    d.rectangle((x0, y0, x1, y0), fill=CASING_LIGHT)
+    cx = (x0 + x1) // 2
+    d.rectangle((cx - 1, y0 + 2, cx + 1, y0 + 3), fill=CASING_DARK)
+
+
+def guest_desk_back():
+    """로비 안내 데스크(64×32). 객실 매니저가 데스크 뒤에 서므로 모니터는 직원 쪽을 보고, 손님(아래) 쪽에서는 뒷면이 보인다."""
+    img = load('Cruise_Ship/props/promenade/guest_desk')
+    for x in (13, 41):
+        monitor_back(img, x, 3, x + 7, 7)
+    save(img, 'promenade/guest_desk_back')
+
+
+def doctor_desk():
+    """의무실 진료 책상(32×32). 선상 의사가 책상 뒤에 서므로 모니터 화면과 서랍은 의사 쪽에 있다.
+    환자(아래) 쪽에서는 모니터 뒷면과 서랍 없는 책상 뒤판이 보인다."""
+    img = load('Modern_Hospital/props/office/desk')
+    monitor_back(img, 11, 4, 18, 8)
+    px = img.load()
+    drawer = (111, 82, 69)  # 서랍 칸막이와 손잡이
+    panel = (168, 132, 108)  # 책상 앞판
+    for y in range(20, 27):
+        for x in range(img.width):
+            if px[x, y][3] and px[x, y][:3] == drawer:
+                px[x, y] = (*panel, 255)
+    save(img, 'medical/doctor_desk')
+
+
+def seats_back():
+    """의무실 대기 의자 둘을 뒤에서 본 모습(32×32): 방 아래쪽 벽 앞에서 방 안(위)을 본다.
+    팩의 위를 보는 소파와 같은 짜임으로, 위에 앉는 자리가 조금 보이고 그 아래가 등받이 뒷면. 다리와 받침은 그대로."""
+    img = load('Modern_Hospital/props/front/seats_blue_2')
+    d = ImageDraw.Draw(img)
+    light = (134, 163, 199, 255)
+    mid = (95, 128, 171, 255)
+    dark = (76, 106, 147, 255)
+    shade = (64, 90, 128, 255)
+    for x0 in (1, 17):
+        x1 = x0 + 13
+        d.rectangle((x0, 6, x1, 20), fill=OUTLINE)
+        d.rectangle((x0 + 1, 7, x1 - 1, 7), fill=light)  # 앉는 자리
+        d.rectangle((x0 + 1, 8, x1 - 1, 8), fill=mid)
+        d.rectangle((x0 + 1, 10, x1 - 1, 10), fill=mid)  # 등받이 윗가장자리
+        d.rectangle((x0 + 1, 11, x1 - 1, 19), fill=dark)  # 등받이 뒷면
+        d.rectangle((x0 + 1, 20, x1 - 1, 20), fill=shade)
+    save(img, 'medical/seats_blue_2_back')
+
+
+RACK_INNER = (30, 32, 36, 255)
+RACK_PLATE = (42, 44, 50, 255)
+RACK_PORT = (65, 73, 98, 255)
+RACK_LED = (124, 198, 138, 255)
+CABLES = ((80, 135, 228, 255), (239, 210, 122, 255))  # 팩의 랙 앞면에 쓰인 파랑·노랑
+
+
+def rack_back(img, x0, x1):
+    """서버 랙 한 대(x0~x1은 테두리 안쪽 열)를 뒷면으로: 장비 뒷판 줄(전원부와 포트), 오른쪽으로 모은 케이블 다발."""
+    d = ImageDraw.Draw(img)
+    d.rectangle((x0, 3, x1, 29), fill=RACK_INNER)
+    for n, y in enumerate(range(4, 27, 3)):
+        d.rectangle((x0 + 1, y, x1 - 4, y + 1), fill=RACK_PLATE)
+        d.rectangle((x0 + 2, y, x0 + 3, y + 1), fill=RACK_PORT)  # 전원부 팬
+        d.point((x0 + 6 + (n % 2) * 2, y), fill=RACK_PORT)  # 포트
+        if n % 3 == 0:
+            d.point((x0 + 5, y + 1), fill=RACK_LED)  # 전원 표시등
+    for i, c in enumerate(CABLES):
+        d.line((x1 - 2 + i, 3, x1 - 2 + i, 29), fill=c)
+
+
+def server_racks_back():
+    """통신실 왼쪽 아래 서버 랙 두 대(32×32)와 무정전 전원 장치(16×32)의 뒷면. 방 아래쪽 벽 앞에서 앞면이 방 안(위)을 본다."""
+    racks = load('Office_Building/props/server/server_rack_pair')
+    rack_back(racks, 2, 13)
+    rack_back(racks, 17, 28)
+    save(racks, 'server/server_rack_pair_back')
+
+    ups = load('Office_Building/props/server/ups_unit')
+    d = ImageDraw.Draw(ups)
+    d.rectangle((2, 4, 13, 28), fill=RACK_PLATE)
+    for y in (7, 12, 17):  # 콘센트 두 개씩
+        for x in (3, 9):
+            d.rectangle((x, y, x + 3, y + 3), fill=RACK_INNER)
+            d.point((x + 1, y + 1), fill=RACK_PORT)
+            d.point((x + 2, y + 1), fill=RACK_PORT)
+    for y in range(22, 27, 2):  # 환기구
+        d.line((4, y, 11, y), fill=RACK_INNER)
+    d.line((12, 9, 12, 28), fill=CABLES[0])  # 전원선
+    save(ups, 'server/ups_unit_back')
+
+
 # ------------------------------------------------------------------ 시신(사건마다 그 조사 지점의 그림을 바꾼다)
 # 게임 기준이 "잔혹 묘사 없는 추리"라서 피는 그리지 않는다.
 
@@ -271,5 +375,9 @@ if __name__ == '__main__':
     ward_bed()
     exam_corner()
     card_terminal()
+    guest_desk_back()
+    doctor_desk()
+    seats_back()
+    server_racks_back()
     victim_in_bed()
     ladder_with_victim()

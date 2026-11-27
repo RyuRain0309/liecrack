@@ -7,6 +7,10 @@
  * 좌표는 방 바닥의 왼쪽 위 칸이 (0, 0)이다. 벽 정면은 y = -2, -1.
  * 가구의 (x, y)는 그림의 왼쪽 위. 밟을 수 없는 부분은 그림의 아래쪽 줄(높이 2 이상이면 맨 위 한 줄을 뺀 나머지).
  * 벽에 기대 세우려면 y = 1 - 높이(바닥 첫 줄에 발이 닿는다).
+ *
+ * 보는 쪽: 쓰는 사람이 보는 쪽이 맞게 둔다. 위쪽 벽에 붙인 것은 앞모습(아래를 본다), 아래쪽 벽 앞의 의자·장비는
+ * 뒷모습(방 안을 본다), 직원이 뒤에 서는 책상은 모니터 뒷면이 손님 쪽, 탁자 옆 의자는 탁자를 본다.
+ * 팩에 그 방향 그림이 없으면 scripts/compose-assets.py가 같은 색으로 뒷면을 그린다.
  */
 
 /** Cruise_Ship 벽 시트(높이 2타일). 열 번호는 시트 안의 타일 열. */
@@ -104,8 +108,9 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${OFFICE}/server/comms_cabinet`, x: 3, y: -1, point: 'radio_internal_switchboard' },
       { sprite: `${OFFICE}/office/workstation`, x: 6, y: -1, point: 'radio_wifi_console' },
       { sprite: `${C}/bridge/radar_console`, x: 8, y: -1 },
-      { sprite: `${OFFICE}/server/server_rack_pair`, x: 0, y: 3 },
-      { sprite: `${OFFICE}/server/ups_unit`, x: 2, y: 3 },
+      // 아래쪽 벽 앞의 랙과 UPS는 앞면이 방 안(위)을 본다(뒷면이 보인다)
+      { sprite: `${CUSTOM}/server/server_rack_pair_back`, x: 0, y: 3 },
+      { sprite: `${CUSTOM}/server/ups_unit_back`, x: 2, y: 3 },
       { sprite: `${OFFICE}/server/server_rack`, x: 9, y: 2 },
     ],
   },
@@ -134,7 +139,8 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOTEL}/lobby/grand_clock`, x: 3, y: -1 },
       { sprite: `${C}/promenade/indoor_palm`, x: 5, y: -2 },
       { sprite: `${CUSTOM}/promenade/lounge_set`, x: 1, y: 3 },
-      { sprite: `${C}/promenade/guest_desk`, x: 12, y: 0, point: 'lobby_front_desk' },
+      // 객실 매니저가 데스크 뒤에 서므로 모니터는 직원 쪽을 본다(손님 쪽에서는 뒷면)
+      { sprite: `${CUSTOM}/promenade/guest_desk_back`, x: 12, y: 0, point: 'lobby_front_desk' },
       { sprite: `${C}/promenade/brochure_stand`, x: 16, y: -1 },
       { sprite: 'Roaring_Twenties/props/street/phone_booth', x: 17, y: -2, point: 'lobby_phone_booth' },
       { sprite: `${HOTEL}/lobby/luggage_cart`, x: 16, y: 1 },
@@ -169,9 +175,11 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOSP}/pharmacy/medicine_shelf_wide`, x: 0, y: -1, point: 'infirmary_cabinet' },
       { sprite: `${HOSP}/pharmacy/glass_cabinet`, x: 2, y: -1 },
       { sprite: `${HOSP}/pharmacy/vaccine_fridge`, x: 3, y: -1 },
-      { sprite: `${HOSP}/office/desk`, x: 5, y: 0, point: 'infirmary_logbook' },
+      // 의사가 책상 뒤에 서므로 모니터 화면과 서랍은 의사 쪽(환자 쪽에서는 뒷면)
+      { sprite: `${CUSTOM}/medical/doctor_desk`, x: 5, y: 0, point: 'infirmary_logbook' },
       { sprite: `${CUSTOM}/medical/exam_corner`, x: 7, y: -1 },
-      { sprite: `${HOSP}/front/seats_blue_2`, x: 0, y: 3 },
+      // 아래쪽 벽 앞의 대기 의자는 방 안(위)을 본다(뒷모습)
+      { sprite: `${CUSTOM}/medical/seats_blue_2_back`, x: 0, y: 3 },
       { sprite: `${CUSTOM}/medical/ward_bed`, x: 9, y: 3 },
       { sprite: `${HOSP}/medical/oxygen_tank`, x: 14, y: 2 },
     ],
