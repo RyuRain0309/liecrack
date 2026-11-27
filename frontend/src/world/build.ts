@@ -5,6 +5,7 @@ import {
   DEFAULT_ROOM,
   PERSON_SPOT,
   personSprite,
+  VICTIM_LOOK,
   ROOM_LOOK,
   type Place,
   type RoomLook,
@@ -97,7 +98,8 @@ function sizeOf(key: string): { w: number; h: number } {
 }
 
 /** 평면도(방의 격자 위치·문)와 인물 배치로 타일 맵을 만든다. 같은 입력이면 늘 같은 맵이다. */
-export function buildWorld(plan: PlanView, people: Person[]): World {
+/** @param victimPointId 이 사건의 시신 자리. 그 조사 지점은 시신이 있는 그림으로 바꾼다(VICTIM_LOOK) */
+export function buildWorld(plan: PlanView, people: Person[], victimPointId?: string): World {
   const cols = plan.cols * CELL
   const rows = plan.rows * CELL
   const w: World = {
@@ -158,7 +160,7 @@ export function buildWorld(plan: PlanView, people: Person[]): World {
   for (const r of plan.rooms) {
     const box = w.rooms.find((b) => b.id === r.roomId)!
     const pointIds = r.points.map((p) => p.pointId)
-    placeLayout(w, box, pointIds, reserved)
+    placeLayout(w, box, pointIds, reserved, victimPointId)
     const missing = pointIds.filter((id) => !w.things.some((t) => t.id === id))
     if (missing.length > 0) placeAlongTopWall(w, box, missing, reserved)
     placePeople(
@@ -244,12 +246,16 @@ function fits(w: World, x: number, y: number, fw: number, fh: number, reserved: 
 }
 
 /** look.ts에 손으로 짠 배치. 이 방의 사건에 없는 조사 지점은 건너뛴다. */
-function placeLayout(w: World, box: RoomBox, pointIds: string[], reserved: Set<number>) {
+function placeLayout(w: World, box: RoomBox, pointIds: string[], reserved: Set<number>, victimPointId?: string) {
   // 바닥 좌표 (0, 0) = 바닥 왼쪽 위 칸
   const ox = box.x0 + 1
   const oy = box.y0 + 3
-  box.look.layout.forEach((p: Place, n) => {
+  box.look.layout.forEach((place: Place, n) => {
+    let p = place
     if (p.point && !pointIds.includes(p.point)) return
+    if (p.point && p.point === victimPointId && VICTIM_LOOK[p.point]) {
+      p = { ...p, sprite: VICTIM_LOOK[p.point] }
+    }
     const x = ox + p.x
     const y = oy + p.y
     if (p.rug) {

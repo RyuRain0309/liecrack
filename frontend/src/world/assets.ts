@@ -87,6 +87,8 @@ export const ASSET_URL: Record<string, string> = {
   'Cruise_Ship/props/bridge/oil_drums': new URL('../../../assets/Cruise_Ship/props/bridge/oil_drums.png', import.meta.url).href,
   'Cruise_Ship/props/bridge/fuel_tank': new URL('../../../assets/Cruise_Ship/props/bridge/fuel_tank.png', import.meta.url).href,
   'Cruise_Ship/props/promenade/info_screen': new URL('../../../assets/Cruise_Ship/props/promenade/info_screen.png', import.meta.url).href,
+  'Custom/props/rooms/bed_king_navy_victim': new URL('../../../assets/Custom/props/rooms/bed_king_navy_victim.png', import.meta.url).href,
+  'Custom/props/bridge/steel_ladder_victim': new URL('../../../assets/Custom/props/bridge/steel_ladder_victim.png', import.meta.url).href,
   'Roaring_Twenties/animations/cast/detective/idle_left': new URL('../../../assets/Roaring_Twenties/animations/cast/detective/idle_left.png', import.meta.url).href,
   'Modern_Hospital/animations/cast/doctor/idle_right': new URL('../../../assets/Modern_Hospital/animations/cast/doctor/idle_right.png', import.meta.url).href,
   'Roaring_Twenties/animations/cast/tycoon/idle_right': new URL('../../../assets/Roaring_Twenties/animations/cast/tycoon/idle_right.png', import.meta.url).href,

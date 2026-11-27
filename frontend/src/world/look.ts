@@ -269,6 +269,18 @@ export const PERSON_SPOT: Record<string, [number, number]> = {
   radio_officer: [8, 3],
 }
 
+/**
+ * 사건마다 시신이 있는 조사 지점의 그림(scripts/compose-assets.py가 만든 소품). 맵은 같아도 사건마다 시신 자리가 다르므로
+ * 그 사건의 시신 자리(caseInfo.victimPointId)일 때만 원래 소품 대신 쓴다. 크기는 원래 소품과 같거나 바닥 칸에 맞춘다.
+ * 게임 기준이 잔혹 묘사 없는 추리라서 피는 그리지 않는다.
+ */
+export const VICTIM_LOOK: Record<string, string> = {
+  // 1번 사건: VIP 스위트 킹 침대에 잠든 채 숨진 회장(48×48, 침대와 같은 크기)
+  vip_suite_bed: `${CUSTOM}/rooms/bed_king_navy_victim`,
+  // 2번 사건: 기관실 철제 계단 아래 쓰러진 감정사(48×32, 계단 오른쪽 두 칸에 눕는다)
+  engine_stairs: `${CUSTOM}/bridge/steel_ladder_victim`,
+}
+
 export const DETECTIVE_SPRITE = cast('Roaring_Twenties', 'detective')
 export const DEFAULT_PERSON_SPRITE = cast('Cruise_Ship', 'first_officer')
 

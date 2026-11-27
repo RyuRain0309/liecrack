@@ -209,6 +209,53 @@ def card_terminal():
     save(img, 'office/card_terminal')
 
 
+# ------------------------------------------------------------------ 시신(사건마다 그 조사 지점의 그림을 바꾼다)
+# 게임 기준이 "잔혹 묘사 없는 추리"라서 피는 그리지 않는다.
+
+# 1920년대 인물의 쓰러진 동작에 그려진 피 웅덩이 색
+BLOOD = {(124, 20, 30), (172, 32, 40), (216, 60, 60)}
+
+
+def victim_in_bed():
+    """VIP 스위트 킹 침대에 누운 피해자(48×48, 1번 사건: 잠든 채 숨진 회장).
+    병원 침대 소품의 누운 환자에서 머리만 떼어 가운데 베개에 얹고(눈을 감고 있다), 머리는 희끗하게 바꾼다.
+    턱까지 이불을 덮은 자락을 그어 이불 아래 누워 있는 것으로 보이게 한다."""
+    bed = load('Modern_Hotel/props/rooms/bed_king_navy')
+    patient = load('Modern_Hospital/props/ward/bed_blue_patient')
+    gray_hair = {(118, 96, 106): (150, 150, 158), (142, 120, 132): (186, 186, 192)}
+    keep = {(118, 96, 106), (142, 120, 132), (240, 196, 164), (201, 143, 116), (58, 58, 80)}
+    head = canvas(32, 32)
+    for y in range(4, 15):
+        for x in range(32):
+            r, g, b, a = patient.getpixel((x, y))
+            if a and (r, g, b) in keep:
+                head.putpixel((x, y), (*gray_hair.get((r, g, b), (r, g, b)), 255))
+    head = head.crop(head.getbbox())
+
+    img = bed.copy()
+    d = ImageDraw.Draw(img)
+    img.alpha_composite(head, (24 - head.width // 2, 18 - head.height))
+    d.line((14, 18, 33, 18), fill=(201, 205, 215, 255))  # 턱까지 덮은 이불 자락
+    save(img, 'rooms/bed_king_navy_victim')
+
+
+def ladder_with_victim():
+    """기관실 철제 계단과 그 아래 쓰러진 피해자(48×32, 2번 사건: 계단 아래에서 발견된 감정사).
+    정장 차림 인물(mob_boss)의 쓰러진 동작에서 피를 지우고, 계단 오른쪽 바닥에 눕힌다."""
+    ladder = load('Cruise_Ship/props/bridge/steel_ladder')  # 16×32
+    body = load('Roaring_Twenties/animations/cast/mob_boss/dead_left')  # 48×48 한 장
+    px = body.load()
+    for y in range(body.height):
+        for x in range(body.width):
+            if px[x, y][3] and px[x, y][:3] in BLOOD:
+                px[x, y] = (0, 0, 0, 0)
+    body = body.crop(body.getbbox())
+    img = canvas(48, 32)
+    img.alpha_composite(ladder, (0, 0))
+    img.alpha_composite(body, (17 + (31 - body.width) // 2, 31 - body.height))
+    save(img, 'bridge/steel_ladder_victim')
+
+
 if __name__ == '__main__':
     bench_with_ashtray()
     umbrella_table()
@@ -224,3 +271,5 @@ if __name__ == '__main__':
     ward_bed()
     exam_corner()
     card_terminal()
+    victim_in_bed()
+    ladder_with_victim()
