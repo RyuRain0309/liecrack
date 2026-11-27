@@ -305,7 +305,7 @@ function solidShapeOf(key: string): Rect[] | null {
 /**
  * 걸을 때 부딪히는 사각형을 만든다(맵을 다 만든 뒤 한 번).
  * 물건: 그림에서 바닥에 닿은 부분과 거기서 이어진 부분(solidShapeOf). 벽 정면에 걸친 부분은 벽이 막으므로 바닥부터.
- * 직원 카운터: 맨 위 줄(직원 자리)에서 사람이 서지 않은 칸은 통째로 막는다(카운터 안쪽으로 들어가지 않게).
+ * 직원 카운터: 맨 위 줄(직원 자리)은 막지 않는다(직원 옆으로 걸어 들어갈 수 있다. 가려지면 반투명).
  * 사람: 발이 닿는 칸 안(머리 쪽 칸은 비워 둔다. 사람 뒤를 지나갈 수 있게).
  * 그다음 칸 단위 길찾기용으로, 칸 가운데 세로줄(발 상자 폭)에 사각형이 걸리는 칸은 지나갈 수 없게 둔다.
  */
@@ -344,13 +344,8 @@ function buildSolids(w: World) {
       rects = (shape ?? [{ x0: 0, y0: (t.fy - t.y) * TILE, x1: t.w * TILE, y1: (t.fy - t.y + t.fh) * TILE }])
         .map((r) => ({ x0: px + r.x0, y0: Math.max(py + r.y0, floorTop), x1: px + r.x1, y1: py + r.y1 }))
         .filter((r) => r.y1 > r.y0)
-      if (t.staff) {
-        const y = t.fy - 1
-        for (let x = t.fx; x < t.fx + t.fw; x++) {
-          if (w.occupied.get(at(w, x, y))?.kind === 'person') continue
-          rects.push({ x0: x * TILE, y0: y * TILE, x1: (x + 1) * TILE, y1: (y + 1) * TILE })
-        }
-      }
+      // 직원 카운터는 맨 위 줄(직원 자리)을 걸어 들어갈 수 있게 비운다: 카운터는 그 아래 줄부터 막는다
+      if (t.staff) rects = rects.map((r) => ({ ...r, y0: Math.max(r.y0, t.fy * TILE) })).filter((r) => r.y1 > r.y0)
     }
     if (rects.length === 0) continue
     t.rects = rects
@@ -487,7 +482,6 @@ export function buildWorld(plan: PlanView, people: Person[], victimPointId?: str
       box,
       r.people.map((id) => people.find((p) => p.npcId === id)).filter((p): p is Person => !!p),
     )
-    closeStaffRows(w)
   }
   buildSolids(w)
   return w
@@ -566,19 +560,6 @@ function fits(w: World, x: number, y: number, fw: number, fh: number, reserved: 
   return true
 }
 
-/** 직원 카운터: 사람을 세운 뒤 맨 위 줄(직원 자리)의 남은 칸을 막는다(탐정이 카운터 안쪽으로 들어가지 않게) */
-const staffRows: Thing[] = []
-
-function closeStaffRows(w: World) {
-  for (const t of staffRows.splice(0)) {
-    const y = t.fy - 1
-    for (let x = t.fx; x < t.fx + t.fw; x++) {
-      const i = at(w, x, y)
-      if (w.kind[i] === Kind.Floor && !w.occupied.has(i)) w.occupied.set(i, t)
-    }
-  }
-}
-
 /** look.ts에 손으로 짠 배치. 이 방의 사건에 없는 조사 지점은 건너뛴다. */
 function placeLayout(w: World, box: RoomBox, pointIds: string[], reserved: Set<number>, victimPointId?: string) {
   // 바닥 좌표 (0, 0) = 바닥 왼쪽 위 칸
@@ -640,10 +621,7 @@ function placeLayout(w: World, box: RoomBox, pointIds: string[], reserved: Set<n
       const top = Math.max(p.staff ? y + 1 : visible, oy)
       thing.fy = top
       thing.fh = Math.max(1, bottom - top)
-      if (p.staff) {
-        thing.staff = true
-        staffRows.push(thing)
-      }
+      if (p.staff) thing.staff = true
       if (!fits(w, thing.fx, thing.fy, thing.fw, thing.fh, reserved)) {
         console.warn(`배치가 겹치거나 문을 막는다: ${box.id} ${p.point ?? p.sprite} (${p.x}, ${p.y})`)
       }

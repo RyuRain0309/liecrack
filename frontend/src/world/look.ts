@@ -8,7 +8,7 @@
  * 가구의 (x, y)는 그림의 왼쪽 위. 칸 단위로 차지하는 곳(바라보기·배치 판단)은 그림이 덮는 바닥 줄 전부(벽 정면에 걸친 줄과
  * 위쪽의 투명한 줄은 뺀다). 걸을 때 부딪히는 곳은 그림에서 바닥에 닿은 부분이라 가까이 붙을 수 있고(파라솔 천·잎처럼
  * 공중에 뜬 부분은 막지 않는다), 위쪽 몇 픽셀만 뒤에 설 수 있어 발끝만 살짝 가려진다(build.ts solidShapeOf).
- * 개발 서버에서 ?overview&hitbox로 확인한다. 직원이 뒤에 서는 카운터만 staff로 맨 위 한 줄을 직원 자리로 둔다.
+ * 개발 서버에서 ?overview&hitbox로 확인한다. 직원이 뒤에 서는 카운터만 staff로 맨 위 한 줄을 직원 자리로 두고, 그 줄은 걸어 들어갈 수 있다.
  * 벽에 기대 세우려면 y = 1 - 높이(바닥 첫 줄에 발이 닿는다).
  *
  * 보는 쪽: 쓰는 사람이 보는 쪽이 맞게 둔다. 위쪽 벽에 붙인 것은 앞모습(아래를 본다), 아래쪽 벽 앞의 의자·장비는
@@ -56,7 +56,7 @@ export interface Place {
   rug?: [number, number]
   /** 바닥을 차지하지 않는 것(벽에 건 그림 등). 길 위의 물건을 통과하게 하면 어색하므로 바닥 물건에는 쓰지 않는다 */
   pass?: boolean
-  /** 직원이 뒤에 서는 카운터: 그림 맨 위 한 줄은 직원 자리(PERSON_SPOT)로 비우고, 남은 칸은 사람을 세운 뒤 막는다 */
+  /** 직원이 뒤에 서는 카운터: 그림 맨 위 한 줄은 직원 자리(PERSON_SPOT)로 비우고, 걸어 들어갈 수도 있다(가려지면 반투명) */
   staff?: boolean
 }
 
@@ -99,8 +99,9 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${C}/deck/deck_lantern`, x: 24, y: -1 },
       { sprite: `${CUSTOM}/deck/umbrella_table`, x: 25, y: 0 },
       { sprite: `${C}/deck/lifebuoy_post`, x: 27, y: -1 },
-      { sprite: `${C}/deck/lifeboat`, x: 28, y: -1, point: 'deck_lifeboat_station' },
-      { sprite: `${C}/deck/lifeboat`, x: 31, y: -1 },
+      // 팩의 구명정은 선체 아래로 번호 4가 삐져나와 compose-assets.py가 지우고 선체를 배 모양으로 다듬었다
+      { sprite: `${CUSTOM}/deck/lifeboat`, x: 28, y: -1, point: 'deck_lifeboat_station' },
+      { sprite: `${CUSTOM}/deck/lifeboat`, x: 31, y: -1 },
     ],
   },
   // 10×5. 벽 쪽에 통신 장비, 왼쪽 아래 서버 랙과 무정전 전원 장치. 갑판에서 들어오는 길(1~2줄)은 비워 둔다.
@@ -154,25 +155,26 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
     ],
   },
   // 14×17. 꼭 필요한 것만 두고 비워 둔다. 위·아래 통로를 잇는 가운데 길(5~9열)은 막지 않는다.
-  // 왼쪽 위: 입구 옆 출입카드 기록 단말 / 왼쪽: 화이트보드와 한 칸 띄운 세로 회의 탁자(양옆 의자)
-  // 오른쪽 위: CCTV 벽과 관제 책상(강도진은 그 앞) / 오른쪽 벽: 열쇠 보관함 / 오른쪽 아래: 사물함.
+  // 왼쪽 위: 출입카드 기록 단말과 그 옆 열쇠 보관함·대여 장부(출입·열쇠 관리) / 왼쪽: 화이트보드와 한 칸 띄운 세로 회의 탁자(양옆 의자)
+  // 오른쪽 위: CCTV 벽과 관제 책상(강도진은 그 앞) / 오른쪽 아래: 사물함.
   security_office: {
     floor: [8, 3],
     wall: WALLS.terminal,
     wallDecor: false,
     layout: [
       { sprite: `${CUSTOM}/office/card_terminal`, x: 0, y: 0, point: 'security_card_log' },
+      // 출입카드 단말 옆에 열쇠 보관함과 대여 장부(출입·열쇠 관리 자리)
+      { sprite: `${CUSTOM}/office/key_station`, x: 4, y: -1, point: 'security_key_box' },
       { sprite: `${CASINO}/security/cctv_wall`, x: 10, y: -2, point: 'security_cctv_monitor', wall: { w: 4 } },
       { sprite: `${CASINO}/security/surveillance_desk`, x: 11, y: 0 },
       // 화이트보드와 탁자 사이를 한 칸 띄운다(화이트보드 앞에 설 수 있다)
       { sprite: `${CUSTOM}/office/meeting_whiteboard`, x: 1, y: 6 },
       { sprite: `${CUSTOM}/office/meeting_table`, x: 1, y: 9 },
-      { sprite: `${CASINO}/security/key_cabinet`, x: 13, y: 8, point: 'security_key_box' },
       { sprite: `${CUSTOM}/office/lockers_bench`, x: 12, y: 12 },
     ],
   },
-  // 15×5. 위쪽 벽: 약장·유리장·백신 냉장고·산소통, 진료 책상(선상 의사는 책상 뒤), 벽에 건 엑스레이 판독기,
-  // 링거대·협탁과 머리를 벽에 댄 병상, 입구 오른쪽 벽에 시력표 / 아래쪽: 왼쪽 대기 의자와 화분, 오른쪽 칸막이 친 진찰대.
+  // 15×5. 위쪽 벽: 약장·유리장·백신 냉장고, 진료 책상(선상 의사는 책상 뒤, 왼쪽으로 들어갈 수 있다), 벽에 건 엑스레이 판독기,
+  // 링거대·협탁과 머리를 벽에 댄 병상, 입구 오른쪽 벽에 시력표 / 아래쪽: 왼쪽 대기 의자와 화분, 오른쪽 칸막이 친 진찰대와 산소통.
   // 가운데는 비워 로비 입구(위 오른쪽)와 기관실 통로(아래 가운데)를 잇는다.
   infirmary: {
     floor: [0, 3],
@@ -182,7 +184,6 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOSP}/pharmacy/medicine_shelf_wide`, x: 0, y: -1, point: 'infirmary_cabinet' },
       { sprite: `${HOSP}/pharmacy/glass_cabinet`, x: 2, y: -1 },
       { sprite: `${HOSP}/pharmacy/vaccine_fridge`, x: 3, y: -1 },
-      { sprite: `${HOSP}/medical/oxygen_tank`, x: 4, y: -1 },
       // 의사가 책상 뒤에 서므로 모니터 화면과 서랍은 의사 쪽(환자 쪽에서는 뒷면)
       { sprite: `${CUSTOM}/medical/doctor_desk`, x: 5, y: 0, point: 'infirmary_logbook', staff: true },
       { sprite: `${HOSP}/exam/lightbox`, x: 7, y: -2, pass: true },
@@ -195,6 +196,8 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${CUSTOM}/medical/seats_blue_2_back`, x: 0, y: 3 },
       { sprite: `${HOSP}/decor/plant`, x: 2, y: 3 },
       { sprite: `${CUSTOM}/medical/exam_corner`, x: 10, y: 3 },
+      // 산소통은 진찰대 옆 구석(책상 왼쪽을 비워 의사 자리로 들어갈 수 있게)
+      { sprite: `${HOSP}/medical/oxygen_tank`, x: 14, y: 3 },
     ],
   },
   // 15×5. 왼쪽은 침실(킹 침대·협탁·스탠드, 침대 발치 벤치, 왼쪽 아래 구석에 세워 둔 여행 가방), 가운데는 로비에서 들어오는 통로,
