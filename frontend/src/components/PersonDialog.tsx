@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import type { TalkRequest } from '../api'
-import { eulReul, gwaWa, iGa } from '../josa'
+import { gwaWa, iGa } from '../josa'
 import type { Note, Person } from '../types'
 import { ClueImage } from './ClueImage'
 import { ClueModal } from './ClueModal'
@@ -122,9 +122,13 @@ export function PersonDialog(props: Props) {
         <div>
           <h2>{name}</h2>
           <p className="muted small">{person.met ? `${role} · ${person.roomName}` : person.roomName}</p>
+          {/* 승무원은 감정 분야(단서를 첨부해 보내면 감정을 맡긴다). 수첩 인물 칸과 같은 줄 */}
+          {person.met && !person.suspect && person.specialty && (
+            <p className="note-meta">감정 분야: {person.specialty}</p>
+          )}
         </div>
         <button className="btn dialog-close" onClick={props.onClose} aria-label="대화 닫기">
-          닫기
+          닫기 <kbd>Esc</kbd>
         </button>
       </div>
 
@@ -205,14 +209,6 @@ export function PersonDialog(props: Props) {
             보내기
           </button>
         </form>
-        <p className="muted small chat-help">
-          {!person.met
-            ? '아직 누구인지 모르는 사람이다. 먼저 물어보자.'
-            : person.suspect
-              ? '단서를 첨부해 보내면 보여 주며 묻는다. 증언 말풍선에서 모순을 지적한다.'
-              : `단서를 첨부해 보내면 감정을 맡긴다. 분야: ${person.specialty ?? '-'}`}
-          {aiEnabled && ` AI가 ${eulReul(who)} 연기한다.`}
-        </p>
       </div>
 
       {picking?.kind === 'attach' && (

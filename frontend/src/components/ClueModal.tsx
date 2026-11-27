@@ -121,7 +121,7 @@ export function ClueModal({
             {note && <p className="muted small">{note}</p>}
           </div>
           <button className="btn" onClick={onClose}>
-            닫기
+            닫기 <kbd>Esc</kbd>
           </button>
         </div>
 
@@ -194,10 +194,6 @@ export function ClueModal({
           </div>
         </div>
 
-        <p className="muted small clue-modal-keys">
-          <kbd>방향키</kbd> 고르기, <kbd>Space</kbd>·<kbd>Enter</kbd> {action}, <kbd>Q</kbd>·<kbd>E</kbd> 물증·증언 거르기,{' '}
-          <kbd>Esc</kbd> 닫기. 그림 칸을 두 번 눌러도 된다.
-        </p>
       </div>
     </div>,
     document.body,

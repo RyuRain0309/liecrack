@@ -83,8 +83,8 @@ export function PointDialog({ point, name, lines, notes, victimPointId, busy, on
     <section className="dialog" aria-label={name}>
       <div className="dialog-head">
         <h2>{name}</h2>
-        <button className="btn dialog-close" onClick={onClose} aria-label="닫기">
-          닫기
+        <button className="btn dialog-close" onClick={onClose}>
+          닫기 <kbd>Esc</kbd>
         </button>
       </div>
       {!current ? (

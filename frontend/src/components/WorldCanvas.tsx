@@ -52,6 +52,8 @@ const BOX_H = 5
 const NUDGE = 10
 /** 화면 가로에 보이는 타일 수(대략) */
 const VIEW_TILES = 32
+/** 바라보는 것의 이름표에 붙이는 키(Enter·Z도 되지만 하나만 보인다) */
+const CONFIRM_KEY = 'Space'
 /** 개발용: 주소에 ?overview를 붙이면 배 전체를 한 화면에 그린다(배치 점검용) */
 const OVERVIEW = import.meta.env.DEV && new URLSearchParams(location.search).has('overview')
 
@@ -157,6 +159,8 @@ export function WorldCanvas(props: Props) {
     /** 발이 딛고 있는 칸 */
     const tile = () => ({ x: Math.floor(me.px / TILE), y: Math.floor((me.py - 2) / TILE) })
     let currentRoom = roomAt(world, tile().x, tile().y)
+    /** 한 번이라도 걸었는지(그 전까지 머리 위에 방향키를 띄운다) */
+    let walked = false
     const held: Dir[] = []
     let saveTick = 0
     const facing = new Map<string, Dir>()
@@ -297,7 +301,10 @@ export function WorldCanvas(props: Props) {
         }
       }
       me.moving = moved
-      if (moved) me.walkTime += dt
+      if (moved) {
+        me.walkTime += dt
+        walked = true
+      }
 
       if (!paused && me.path.length === 0 && me.pending) {
         const t = me.pending
@@ -404,13 +411,19 @@ export function WorldCanvas(props: Props) {
         hover = thingAt(world, m.x, m.y)
         canvas.style.cursor = hover ? 'pointer' : 'default'
       }
+      // 바라보는 것의 이름표에는 Space 키를 붙인다(누르면 조사하거나 말을 건다). 창이 열려 있으면 이름만.
+      // 아래에서 올려다볼 때는 이름표가 탐정을 가리지 않게 물건 위(머리 표시 위)에 띄운다
       const near = faced()
+      const paused = propsRef.current.paused
       for (const t of world.things) {
         if (t.kind === 'decor') continue
         const mark = propsRef.current.markers[t.id]
         if (mark) drawMarker(t, mark, now)
-        if (t === near || t === hover) drawName(t)
+        if (t === near || t === hover) drawName(t, t === near && !paused, t === near && me.dir === 'up')
       }
+      // 처음 걷기 전까지 머리 위에 방향키. 바라보는 것이 있으면 그 이름표(Space)가 먼저다
+      const prompt = near !== null && !!propsRef.current.names[near.id]
+      if (!walked && !paused && !prompt) drawMoveKeys(px, py)
     }
 
     function drawBorder(x: number, y: number, dx: number, dy: number) {
@@ -488,20 +501,79 @@ export function WorldCanvas(props: Props) {
       ctx.fillText(mark, cx - 2, top + 8)
     }
 
-    function drawName(t: Thing) {
+    /**
+     * 이름표(물건·사람 아래, above면 머리 표시 위). withKey면 앞에 Space 키를 붙여
+     * 지금 누르면 조사·말 걸기가 된다는 것을 보인다.
+     */
+    function drawName(t: Thing, withKey: boolean, above: boolean) {
       const name = propsRef.current.names[t.id]
       if (!name) return
       ctx.font = PIXEL_FONT
       ctx.textAlign = 'left'
       ctx.textBaseline = 'alphabetic'
-      // 글자 높이 7 + 위아래 2픽셀. 글자 폭에는 오른쪽 1픽셀 간격이 들어 있다.
-      const w = Math.round(ctx.measureText(name).width) + 3
+      // 글자 높이 7 + 위아래 2픽셀(키가 붙으면 키 높이 10 + 위아래 1픽셀). 글자 폭에는 오른쪽 1픽셀 간격이 들어 있다.
+      const nameW = Math.round(ctx.measureText(name).width)
+      const keyW = withKey ? keyWidth(CONFIRM_KEY) : 0
+      const w = withKey ? keyW + nameW + 5 : nameW + 3
+      const h = withKey ? 12 : 11
       const left = Math.round((t.x + t.w / 2) * TILE - w / 2)
-      const top = (t.y + t.h) * TILE + 1
+      // 위에 띄울 때는 출렁이는 ? 표시(위로 13픽셀까지)와 겹치지 않게 한 칸 더 띄운다
+      const top = above ? t.y * TILE - 14 - h : (t.y + t.h) * TILE + 1
       ctx.fillStyle = 'rgba(23, 17, 12, 0.88)'
-      ctx.fillRect(left, top, w, 11)
+      ctx.fillRect(left, top, w, h)
+      if (withKey) drawKey(left + 1, top + 1, CONFIRM_KEY)
       ctx.fillStyle = '#f1e9dc'
-      ctx.fillText(name, left + 2, top + 9)
+      ctx.fillText(name, withKey ? left + keyW + 4 : left + 2, top + 9)
+    }
+
+    /** 키 폭: 글자 + 좌우 2픽셀(글자 폭의 오른쪽 1픽셀 간격 포함) */
+    function keyWidth(label: string): number {
+      ctx.font = PIXEL_FONT
+      return Math.round(ctx.measureText(label).width) + 3
+    }
+
+    /** 키 모양: 상아색 칸(높이 9)에 짙은 글자, 아래 한 줄 그림자. 화면 단추 옆 키 표시(kbd)를 맵 크기로 */
+    function drawKey(x: number, y: number, label: string) {
+      const w = keyWidth(label)
+      ctx.fillStyle = '#f1e9dc'
+      ctx.fillRect(x, y, w, 9)
+      ctx.fillStyle = '#8f7650'
+      ctx.fillRect(x, y + 9, w, 1)
+      ctx.fillStyle = '#1d150f'
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'alphabetic'
+      ctx.fillText(label, x + 2, y + 8)
+    }
+
+    /** 처음 걷기 전까지 탐정 머리 위에 띄우는 방향키 네 개(↑ / ← ↓ →). 키 하나는 9×10, 짙은 테두리 */
+    function drawMoveKeys(px: number, py: number) {
+      const cx = Math.round(px)
+      const top = Math.round(py) + 4 - 32 - 24
+      const keys: [Dir, number, number][] = [
+        ['up', 0, 0],
+        ['left', -1, 1],
+        ['down', 0, 1],
+        ['right', 1, 1],
+      ]
+      for (const [dir, col, row] of keys) {
+        const x = cx - 4 + col * 11
+        const y = top + row * 12
+        ctx.fillStyle = '#1d150f'
+        ctx.fillRect(x - 1, y - 1, 11, 12)
+        ctx.fillStyle = '#f1e9dc'
+        ctx.fillRect(x, y, 9, 9)
+        ctx.fillStyle = '#8f7650'
+        ctx.fillRect(x, y + 9, 9, 1)
+        // 화살표: 가운데(4, 4)를 중심으로 폭 5·높이 3(좌우는 3×5) 삼각형
+        ctx.fillStyle = '#1d150f'
+        for (let i = 0; i < 3; i++) {
+          const len = 1 + i * 2
+          if (dir === 'up') ctx.fillRect(x + 4 - i, y + 3 + i, len, 1)
+          else if (dir === 'down') ctx.fillRect(x + 4 - i, y + 5 - i, len, 1)
+          else if (dir === 'left') ctx.fillRect(x + 3 + i, y + 4 - i, 1, len)
+          else ctx.fillRect(x + 5 - i, y + 4 - i, 1, len)
+        }
+      }
     }
 
     function loop(now: number) {

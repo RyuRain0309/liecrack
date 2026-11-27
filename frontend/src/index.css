@@ -527,7 +527,8 @@ ol {
 
 /* --- 조사 화면: 도트 맵 --- */
 
-/* PC에서 스크롤 없이 한 화면: 상단 줄을 뺀 높이 안에 위치 줄, 맵, 조작 안내를 세로로 쌓고 맵이 남는 높이를 채운다 */
+/* PC에서 스크롤 없이 한 화면: 상단 줄을 뺀 높이 안에 위치 줄과 맵을 세로로 쌓고 맵이 남는 높이를 채운다.
+   조작 키는 글로 늘어놓지 않고 쓰는 자리에 보인다(맵의 이름표·방향키, 단추 옆 키 표시) */
 .page.wide {
   max-width: 1200px;
   height: calc(100dvh - var(--topbar-h));
@@ -790,10 +791,6 @@ canvas.world:focus-visible {
   min-width: 0;
 }
 
-.chat-help {
-  margin: 6px 0 0;
-}
-
 /* 스프라이트(16×32)의 머리 부분을 4배로 */
 .face {
   flex: none;
@@ -873,18 +870,10 @@ canvas.world:focus-visible {
   margin-top: 4px;
 }
 
-.dialog-next kbd {
-  margin-left: 6px;
-}
-
 .dialog-menu {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-}
-
-.controls-help {
-  margin: 10px 0 0;
 }
 
 /* 키보드 키: 버튼과 같은 갈색 테두리에 아래쪽만 두껍게 */
@@ -897,18 +886,6 @@ kbd {
   border: 1px solid var(--frame);
   border-bottom-width: 2px;
   padding: 0 4px;
-}
-
-/* 맵의 ? 표시와 같은 모양(상아색 칸에 짙은 갈색 글자) */
-.marker-sample {
-  font-family: var(--pixel);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-  color: var(--accent-ink);
-  background: var(--ink);
-  border: 1px solid var(--outline);
-  padding: 0 3px;
 }
 
 /* --- 목록 --- */
@@ -1351,14 +1328,6 @@ section > .btn.primary,
   margin: 0;
 }
 
-.clue-detail-actions kbd {
-  margin-left: 6px;
-}
-
-.clue-modal-keys {
-  margin: 10px 0 0;
-}
-
 /* 좁은 화면: 자세히 칸을 그림 칸 목록 아래로 */
 @media (max-width: 720px) {
   .clue-modal-body {
@@ -1495,6 +1464,11 @@ legend {
 
 .btn:hover:not(:disabled) {
   background: var(--raised-hover);
+}
+
+/* 단추가 어느 키와 같은지: 글자 뒤에 키 표시(다음 Space, 닫기 Esc, 수첩 Tab) */
+.btn kbd {
+  margin-left: 6px;
 }
 
 .btn:active:not(:disabled) {

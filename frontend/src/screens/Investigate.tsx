@@ -126,7 +126,7 @@ export function Investigate(props: Props) {
         </p>
         <div className="turnbar-actions">
           <button className="btn" onClick={() => setDialog(dialog?.kind === 'notebook' ? null : { kind: 'notebook' })}>
-            수첩 {view.notebook.length}
+            수첩 {view.notebook.length} <kbd>Tab</kbd>
           </button>
           <button className="btn" onClick={() => setDialog(dialog?.kind === 'log' ? null : { kind: 'log' })}>
             기록
@@ -194,7 +194,7 @@ export function Investigate(props: Props) {
             <div className="overlay-head">
               <h2>수첩</h2>
               <button className="btn" onClick={() => setDialog(null)}>
-                닫기
+                닫기 <kbd>Esc</kbd>
               </button>
             </div>
             <Notebook caseInfo={caseInfo} people={view.people} notes={view.notebook} />
@@ -206,7 +206,7 @@ export function Investigate(props: Props) {
             <div className="overlay-head">
               <h2>조사 방법</h2>
               <button className="btn" onClick={() => setDialog(null)}>
-                닫기
+                닫기 <kbd>Esc</kbd>
               </button>
             </div>
             <HowtoGuide
@@ -222,7 +222,7 @@ export function Investigate(props: Props) {
             <div className="overlay-head">
               <h2>기록</h2>
               <button className="btn" onClick={() => setDialog(null)}>
-                닫기
+                닫기 <kbd>Esc</kbd>
               </button>
             </div>
             <ol className="log">
@@ -236,11 +236,6 @@ export function Investigate(props: Props) {
         )}
       </div>
 
-      <p className="muted small controls-help">
-        <kbd>방향키</kbd>·<kbd>WASD</kbd> 걷기, <kbd>Space</kbd>·<kbd>Enter</kbd> 조사·말 걸기·다음, <kbd>Tab</kbd> 수첩(
-        <kbd>Q</kbd>·<kbd>E</kbd> 칸 이동), <kbd>Esc</kbd> 창 닫기. 머리 위 <span className="marker-sample">?</span>는 아직
-        안 본 곳·모르는 사람, 작은 점은 살펴본 곳. 막히면 승무원에게 조언을 구한다.
-      </p>
     </main>
   )
 }

@@ -157,18 +157,18 @@ export function HowtoGuide({ maxCredibility, aiEnabled, onClose }: Props) {
 
       <div className="guide-nav">
         <button className="btn" disabled={index === 0} onClick={() => setIndex(index - 1)}>
-          이전
+          이전 <kbd>←</kbd>
         </button>
         <span className="muted small">
-          {index + 1} / {all.length} · Space·←/→ 키로도 넘긴다
+          {index + 1} / {all.length}
         </span>
         {last ? (
           <button className="btn primary" onClick={onClose}>
-            닫고 조사하기
+            닫고 조사하기 <kbd>Space</kbd>
           </button>
         ) : (
           <button className="btn primary" onClick={() => setIndex(index + 1)}>
-            다음
+            다음 <kbd>Space</kbd>
           </button>
         )}
       </div>
