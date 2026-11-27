@@ -1,7 +1,8 @@
 import { Face } from '../components/Face'
 import { Pips } from '../components/Pips'
 import { eulReul, iGa, ieotda } from '../josa'
-import type { Ending, GameView, RevealView } from '../types'
+import { HEADLINE } from '../ending'
+import type { GameView, RevealView } from '../types'
 import { personSprite } from '../world/look'
 
 interface Props {
@@ -9,11 +10,6 @@ interface Props {
   onNewGame: () => void
 }
 
-const HEADLINE: Record<Ending, string> = {
-  SOLVED: '사건 해결',
-  WRONG_CULPRIT: '엉뚱한 사람을 지목했다',
-  CREDIBILITY_LOST: '수사에서 빠졌다',
-}
 
 type Rebuttal = RevealView['rebuttals'][number]
 
