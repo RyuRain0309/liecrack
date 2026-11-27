@@ -48,6 +48,13 @@ interface Props {
   onNotebookKey: () => void
 }
 
+/** 바라보는 것을 찾을 때 살피는 발 앞 거리(가로, 세로 픽셀): 가까운 곳부터 */
+const REACH = [
+  [7, 6],
+  [12, 14],
+] as const
+/** 카운터 너머 사람과 "똑바로 마주 섰다"고 보는 가로 어긋남(픽셀). 사람 몸 폭의 절반쯤 */
+const FACE_TO_FACE = 5
 /** 짙은 벽의 밝은 테두리 색 */
 const BORDER_LINE = '#e6dccb'
 /** 걷는 속도(픽셀/초). 한 타일은 16픽셀 */
@@ -224,22 +231,28 @@ export function WorldCanvas(props: Props) {
     }
 
     /**
-     * 바라보는 쪽 바로 앞의 물건·사람(발 앞 몇 픽셀을 살핀다). 카운터·책상을 올려다보는데 그 너머에 사람이 서 있으면
-     * 그 사람이다(카운터를 사이에 두고 말을 건다). 가구는 너머에 사람이 없는 칸 앞에서 살핀다.
+     * 바라보는 쪽 바로 앞의 물건·사람. 발 앞을 가까운 곳(가로 7, 세로 6픽셀)부터 먼 곳(가로 12, 세로 14픽셀)까지 살핀다:
+     * 먼 곳만 보면 한 줄 깊이 카운터(진료 책상, 안내 데스크)에 바짝 붙었을 때 카운터를 건너뛰고 그 너머 칸을 짚는다.
+     * 카운터·책상을 올려다보는데 그 너머에 선 사람과 똑바로 마주 서 있으면 그 사람이다(카운터를 사이에 두고 말을 건다).
+     * 조금이라도 비켜 서면 카운터 자체를 조사한다.
      */
     function faced(): Thing | null {
       const [dx, dy] = DIRS[me.dir]
-      // 칸 안 어디에 서 있어도 바로 앞 칸을 짚도록: 가로 12, 세로 14픽셀 앞(발 상자 크기 기준)
       const cy = me.py - 4
-      const side = [0, -4, 4]
-      for (const s of side) {
-        const x = me.px + dx * 12 + (dy !== 0 ? s : 0)
-        const y = cy + dy * 14 + (dx !== 0 ? s / 2 : 0)
-        const tx = Math.floor(x / TILE)
-        const t = world.occupied.get(at(world, tx, Math.floor(y / TILE)))
-        if (!t) continue
-        if (me.dir === 'up' && t.kind !== 'person') return personBehind(world, t, tx) ?? t
-        return t
+      // 바로 앞 줄(가운데)을 가까운 곳부터 먼 곳까지 먼저, 그다음 양옆으로 4픽셀 비낀 줄
+      for (const s of [0, -4, 4]) {
+        for (const [ax, ay] of REACH) {
+          const x = me.px + dx * ax + (dy !== 0 ? s : 0)
+          const y = cy + dy * ay + (dx !== 0 ? s / 2 : 0)
+          const tx = Math.floor(x / TILE)
+          const t = world.occupied.get(at(world, tx, Math.floor(y / TILE)))
+          if (!t) continue
+          if (me.dir === 'up' && t.kind !== 'person') {
+            const p = personBehind(world, t, tx)
+            return p && Math.abs(me.px - (p.fx * TILE + 8)) <= FACE_TO_FACE ? p : t
+          }
+          return t
+        }
       }
       return null
     }
