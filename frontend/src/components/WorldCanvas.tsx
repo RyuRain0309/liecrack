@@ -535,6 +535,18 @@ export function WorldCanvas(props: Props) {
       if (open(x, y + 1)) ctx.fillRect(dx, dy + TILE - 2, TILE, 2)
       if (open(x - 1, y)) ctx.fillRect(dx, dy, 2, TILE)
       if (open(x + 1, y)) ctx.fillRect(dx + TILE - 2, dy, 2, TILE)
+      // 벽이 만나거나 꺾이는 안쪽 모서리(ㅓ ㅏ ㅗ ㅜ, ㄱ ㄴ): 양옆 칸이 벽이라 테두리를 긋지 않아도 대각선 칸이 트여 있으면
+      // 두 테두리가 만나는 모서리 한 점이 비어 보인다. 그 점을 채워 테두리를 잇는다
+      for (const [sx, sy] of [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ]) {
+        if (open(x + sx, y + sy) && !open(x + sx, y) && !open(x, y + sy)) {
+          ctx.fillRect(sx < 0 ? dx : dx + TILE - 2, sy < 0 ? dy : dy + TILE - 2, 2, 2)
+        }
+      }
     }
 
     function drawThing(t: Thing, now: number) {
