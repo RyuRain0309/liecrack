@@ -63,7 +63,7 @@ public final class GameViewMapper {
         String foundAt = pointLabel(g, c.victim().foundAtPointId());
         return new CaseInfo(c.meta().title(), c.intro(), g.map().name(), g.map().detective().name(),
                 g.map().detective().description(), c.victim().name(), c.victim().description(), foundAt,
-                roomName(g, g.map().startRoomId()));
+                c.victim().foundAtPointId(), roomName(g, g.map().startRoomId()));
     }
 
     private PlanView plan(Game g) {
@@ -115,7 +115,11 @@ public final class GameViewMapper {
     private List<PersonView> people(Game g) {
         List<PersonView> out = new ArrayList<>();
         for (Person p : g.people().values()) {
+            boolean met = g.met(p.npcId());
             List<SuggestionView> suggestions = new ArrayList<>();
+            if (!met) {
+                suggestions.add(new SuggestionView(Game.INTRO, Game.INTRO_QUESTION, false));
+            }
             for (Topic t : Topic.forPerson(p.suspect())) {
                 suggestions.add(new SuggestionView(t.name(), t.question(),
                         g.topicProgress(p.npcId(), t) != Game.Progress.NOT_YET));
@@ -125,7 +129,7 @@ public final class GameViewMapper {
             }
             List<LineView> lines = g.conversation(p.npcId()).stream().map(GameViewMapper::line).toList();
             out.add(new PersonView(p.npcId(), p.name(), p.title(), p.description(), p.roomId(),
-                    roomName(g, p.roomId()), p.suspect(), p.specialty(), g.isCleared(p.npcId()), suggestions, lines));
+                    roomName(g, p.roomId()), p.suspect(), p.specialty(), g.isCleared(p.npcId()), met, suggestions, lines));
         }
         return out;
     }

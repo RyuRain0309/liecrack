@@ -39,6 +39,7 @@ public record GameView(
             String victimName,
             String victimDescription,
             String victimFoundAt,
+            String victimPointId,
             String startRoomName) {
     }
 
@@ -90,7 +91,9 @@ public record GameView(
     /**
      * @param title     용의자는 "용의자", 수사관은 직책
      * @param specialty 감정 분야(수사관만)
-     * @param suggestions 채팅 입력창 위에 띄우는 추천 질문: 기본 주제(용의자와 승무원이 다르다), 승무원은 끝에 조언 구하기
+     * @param met         말을 나눈 적이 있는지. 처음 보는 사람이면 화면이 이름·프로필을 숨기고 말을 걸 때 자기소개(INTRO)를 청한다
+     * @param suggestions 채팅 입력창 위에 띄우는 추천 질문: 처음 보는 사람이면 맨 앞에 자기소개, 기본 주제(용의자와 승무원이 다르다),
+     *                    승무원은 끝에 조언 구하기
      */
     public record PersonView(
             String npcId,
@@ -102,6 +105,7 @@ public record GameView(
             boolean suspect,
             String specialty,
             boolean cleared,
+            boolean met,
             List<SuggestionView> suggestions,
             List<LineView> lines) {
     }

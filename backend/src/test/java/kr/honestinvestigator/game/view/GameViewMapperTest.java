@@ -80,6 +80,19 @@ class GameViewMapperTest {
     }
 
     @Test
+    void 처음_보는_사람에게는_자기소개를_먼저_청하고_만나면_빠진다() {
+        Game g = started();
+        PersonView before = person(mapper.toView(g, false), "n_culprit");
+        assertThat(before.met()).isFalse();
+        assertThat(before.suggestions().getFirst().id()).isEqualTo(Game.INTRO);
+        g.scriptedTalk("n_culprit", Game.INTRO, null, null);
+        PersonView after = person(mapper.toView(g, false), "n_culprit");
+        assertThat(after.met()).isTrue();
+        assertThat(after.suggestions()).extracting(GameView.SuggestionView::id).doesNotContain(Game.INTRO);
+        assertThat(mapper.toView(g, false).caseInfo().victimPointId()).isEqualTo("p_start");
+    }
+
+    @Test
     void 인물은_대화_기록과_주제_진척을_보여_준다() {
         Game g = started();
         g.ask("n_culprit", Topic.ALIBI);
@@ -94,8 +107,9 @@ class GameViewMapperTest {
 
         PersonView doc = person(mapper.toView(g, false), "i_doc");
         assertThat(doc.title()).isEqualTo("선의");
-        // 승무원은 주제 두 개 뒤에 조언 구하기
-        assertThat(doc.suggestions()).extracting(GameView.SuggestionView::id).containsExactly("DUTY", "PASSENGERS", "ADVICE");
+        // 아직 말을 나누지 않은 승무원: 자기소개, 주제 두 개, 조언 구하기
+        assertThat(doc.suggestions()).extracting(GameView.SuggestionView::id)
+                .containsExactly("INTRO", "DUTY", "PASSENGERS", "ADVICE");
         assertThat(doc.suggestions().getLast().question()).isEqualTo(Game.ADVICE_QUESTION);
         assertThat(culprit.suggestions()).extracting(GameView.SuggestionView::id)
                 .containsExactly("ALIBI", "VICTIM", "NIGHT");

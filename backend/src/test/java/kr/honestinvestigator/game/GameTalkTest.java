@@ -43,6 +43,21 @@ class GameTalkTest {
     }
 
     @Test
+    void 처음_만난_사람은_자기소개를_하고_단서는_생기지_않는다() {
+        Game g = started();
+        assertThat(g.met("n_culprit")).isFalse();
+        Game.TalkTurn turn = g.scriptedTalk("n_culprit", Game.INTRO, null, null);
+        assertThat(turn.lines().getFirst().text()).isEqualTo(Game.INTRO_QUESTION);
+        assertThat(turn.lines().get(1).text()).startsWith("범인입니다.");
+        assertThat(turn.lines().get(1).revealed()).isEmpty();
+        assertThat(g.met("n_culprit")).isTrue();
+        assertThat(g.notebook()).isEmpty();
+
+        g.scriptedTalk("i_doc", Game.INTRO, null, null);
+        assertThat(g.conversation("i_doc").getLast().text()).contains("시신 감정");
+    }
+
+    @Test
     void 승무원에게_조언을_구하는_추천_질문() {
         Game g = started();
         Game.TalkTurn turn = g.scriptedTalk("i_doc", Game.ADVICE, null, null);

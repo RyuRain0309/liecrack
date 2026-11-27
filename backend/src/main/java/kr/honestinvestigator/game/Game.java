@@ -48,6 +48,12 @@ public final class Game {
     /** 조언을 구할 때 탐정이 하는 말. */
     public static final String ADVICE_QUESTION = "지금 무엇부터 보는 게 좋을까요?";
 
+    /** 처음 만난 사람에게 누구인지 묻는 추천 질문의 id. 화면은 처음 말을 걸 때 이것을 저절로 보낸다. */
+    public static final String INTRO = "INTRO";
+
+    /** 처음 만난 사람에게 탐정이 하는 말. */
+    public static final String INTRO_QUESTION = "실례합니다. 이번 일을 조사하고 있습니다. 누구신가요?";
+
     /** 진척 표시: 아직 안 함 / 했음 / 했는데 지금 다시 하면 새로 나올 것이 있음. */
     public enum Progress {
         NOT_YET,
@@ -382,6 +388,8 @@ public final class Game {
         int from = talk(npcId).size();
         if (clueId != null) {
             show(who, clueId, message);
+        } else if (INTRO.equals(suggestion)) {
+            introduce(who);
         } else if (ADVICE.equals(suggestion)) {
             advise(npcId);
         } else if (suggestion != null) {
@@ -391,6 +399,25 @@ public final class Game {
         }
         List<Line> lines = talk(npcId);
         return new TalkTurn(npcId, from, lines.subList(from, lines.size()));
+    }
+
+    /**
+     * 처음 만난 사람이 자기를 소개한다: 이름과 공개 프로필(승무원은 감정 분야까지). 단서는 아니다.
+     * 대본 대사는 프로필을 그대로 옮긴 것이라 딱딱하고, AI가 있으면 그 인물의 말투로 바뀐다.
+     */
+    private void introduce(Person who) {
+        walkTo(who.roomId());
+        List<Line> talk = talk(who.npcId());
+        talk.add(Line.detective(INTRO_QUESTION));
+        String intro = who.suspect()
+                ? "%s입니다. %s".formatted(who.name(), who.description())
+                : "%s입니다. %s 제가 봐 드릴 수 있는 건 %s입니다.".formatted(who.name(), who.description(), who.specialty());
+        talk.add(Line.npc(intro));
+    }
+
+    /** 이 사람과 말을 나눈 적이 있는지(처음 보는 사람인지). */
+    public synchronized boolean met(String npcId) {
+        return !talk(npcId).isEmpty();
     }
 
     private static Topic topicOf(String suggestion) {
