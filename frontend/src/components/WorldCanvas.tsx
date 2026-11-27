@@ -19,7 +19,7 @@ import {
   type World,
   walkable,
 } from '../world/build'
-import { DETECTIVE_SPRITE, FLOOR_SHEET, PIXEL_FONT } from '../world/look'
+import { DETECTIVE_POINT, DETECTIVE_SPRITE, FLOOR_SHEET, PIXEL_FONT } from '../world/look'
 
 export type Dir = 'down' | 'up' | 'left' | 'right'
 /** ? 처음 보는 곳·안 만난 사람, · 이미 조사한 곳. 다시 볼 곳은 알려 주지 않는다(플레이어가 추리한다). */
@@ -30,12 +30,32 @@ export interface Target {
   id: string
 }
 
+/**
+ * 범인 지목 장면(모두를 한 방에 모았다)에서만 쓰는 연출. 매 프레임 읽으므로 바꾸면 바로 보인다(start만 처음 한 번).
+ */
+export interface Stage {
+  /** 이 방 바닥 안에서만 걷는다(문턱·통로로 나가지 않는다) */
+  room: string
+  /** 처음 설 칸(맵 칸)과 보는 방향 */
+  start: { x: number; y: number; dir: Dir }
+  /** 바라보거나 눌러서 고를 수 있는 사람(용의자). 나머지는 이름표도 띄우지 않는다 */
+  targets: ReadonlySet<string>
+  /** 탐정이 바라보고 모인 사람들이 돌아보는 사람(지목한 사람). 그 사람은 탐정을 본다 */
+  lookAt: string | null
+  /** 비추는 사람(대결 중인 범인): 그 사람과 탐정 둘레만 밝고 나머지는 어둡다 */
+  spotlight: string | null
+  /** 모인 사람들 머리 위 반응. key(대사 한 장)가 바뀔 때마다 새로 띄운다 */
+  reaction: { mark: '!' | '?'; key: object } | null
+  /** 탐정이 lookAt을 손가락으로 가리키기 시작한 시각(performance.now) */
+  pointAt: number | null
+}
+
 interface Props {
   world: World
   /** 처음 설 방(저장된 위치가 없을 때) */
   startRoomId: string
-  /** 탐정 위치를 기억할 키(판마다) */
-  storageKey: string
+  /** 탐정 위치를 기억할 키(판마다). 없으면 기억하지 않는다 */
+  storageKey?: string
   /** 물건·사람 id → 머리 위 표시 */
   markers: Record<string, Marker>
   /** id → 이름(가까이 가면 보여 준다) */
@@ -43,9 +63,11 @@ interface Props {
   /** 대사창이 열려 있으면 멈춘다 */
   paused: boolean
   onInteract: (t: Target) => void
-  onEnterRoom: (roomId: string) => void
+  onEnterRoom?: (roomId: string) => void
   /** 맵에 포커스가 있을 때 Tab */
   onNotebookKey: () => void
+  /** 범인 지목 장면 */
+  stage?: Stage
 }
 
 /** 바라보는 것을 찾을 때 살피는 발 앞 거리(가로, 세로 픽셀): 가까운 곳부터 */
@@ -55,6 +77,8 @@ const REACH = [
 ] as const
 /** 카운터 너머 사람과 "똑바로 마주 섰다"고 보는 가로 어긋남(픽셀). 사람 몸 폭의 절반쯤 */
 const FACE_TO_FACE = 5
+/** 모인 사람들 머리 위 반응(!, ?)을 띄워 두는 시간(ms) */
+const REACT_MS = 1400
 /** 짙은 벽의 밝은 테두리 색 */
 const BORDER_LINE = '#e6dccb'
 /** 걷는 속도(픽셀/초). 한 타일은 16픽셀 */
@@ -145,13 +169,23 @@ export function WorldCanvas(props: Props) {
     const canvas = canvasRef.current!
     const ctx = canvas.getContext('2d')!
     const world = props.world
+    const byId = new Map(world.things.map((t) => [t.id, t]))
+    // 모두 모인 장면이면 그 방 바닥 안에서만 걷는다
+    const confine = props.stage ? (world.rooms.find((b) => b.id === props.stage?.room) ?? null) : null
+    const inConfine = (tx: number, ty: number) =>
+      !confine || (tx > confine.x0 && ty >= confine.y0 + 3 && roomAt(world, tx, ty) === confine.id)
+    /** 바라보거나 눌러서 고를 수 있는지(모인 장면에서는 용의자만) */
+    const targetable = (t: Thing) => !propsRef.current.stage || propsRef.current.stage.targets.has(t.id)
+
     /** 발 상자가 벽(바닥이 아닌 칸)이나 물건·사람의 충돌 사각형에 걸리는지 */
     function blocked(px: number, py: number): boolean {
       const xs = [px - FOOT_HW, px + FOOT_HW - 0.01]
       const ys = [py - WALL_H, py - 0.01]
       for (const x of xs) {
         for (const y of ys) {
-          if (!walkable(world, Math.floor(x / TILE), Math.floor(y / TILE))) return true
+          const tx = Math.floor(x / TILE)
+          const ty = Math.floor(y / TILE)
+          if (!walkable(world, tx, ty) || !inConfine(tx, ty)) return true
         }
       }
       return hitsSolid(world, px, py, FOOT_HW, BODY_H)
@@ -184,9 +218,12 @@ export function WorldCanvas(props: Props) {
     }
     const anchorX = (t: Thing) => anchors.get(t) ?? Math.round((t.x + t.w / 2) * TILE)
 
-    const saved = loadPos(props.storageKey)
+    const saved = props.storageKey ? loadPos(props.storageKey) : null
     let start: SavedPos
-    if (saved && !blocked(saved.px, saved.py)) {
+    if (props.stage) {
+      const f = tileFoot(props.stage.start.x, props.stage.start.y)
+      start = { px: f.x, py: f.y, dir: props.stage.start.dir }
+    } else if (saved && !blocked(saved.px, saved.py)) {
       start = saved
     } else {
       const t = spawnIn(world, props.startRoomId)
@@ -221,6 +258,13 @@ export function WorldCanvas(props: Props) {
     let camY = 0
     let raf = 0
     let last = performance.now()
+    /** 비추는 사람과 비추기 시작한 시각, 어둠을 그리는 판 */
+    let spotId: string | null = null
+    let spotAt = 0
+    let shade: HTMLCanvasElement | null = null
+    /** 지금 띄운 반응과 띄운 시각 */
+    let reactKey: object | null = null
+    let reactAt = 0
 
     function resize() {
       const dpr = window.devicePixelRatio || 1
@@ -246,7 +290,7 @@ export function WorldCanvas(props: Props) {
           const y = cy + dy * ay + (dx !== 0 ? s / 2 : 0)
           const tx = Math.floor(x / TILE)
           const t = world.occupied.get(at(world, tx, Math.floor(y / TILE)))
-          if (!t) continue
+          if (!t || !targetable(t)) continue
           if (me.dir === 'up' && t.kind !== 'person') {
             const p = personBehind(world, t, tx)
             return p && Math.abs(me.px - (p.fx * TILE + 8)) <= FACE_TO_FACE ? p : t
@@ -366,6 +410,10 @@ export function WorldCanvas(props: Props) {
         me.walkTime += dt
         walked = true
       }
+      // 모인 장면에서 지목한 사람이 있으면 그 사람을 본다
+      const look = propsRef.current.stage?.lookAt
+      const target = look ? byId.get(look) : undefined
+      if (target && !moved) me.dir = dirToward(me.px, me.py - 3, target.fx * TILE + 8, target.fy * TILE + 8)
 
       if (!paused && me.path.length === 0 && me.pending) {
         const t = me.pending
@@ -378,12 +426,13 @@ export function WorldCanvas(props: Props) {
       const room = roomAt(world, here.x, here.y)
       if (room && room !== currentRoom) {
         currentRoom = room
-        propsRef.current.onEnterRoom(room)
+        propsRef.current.onEnterRoom?.(room)
       }
       saveTick += dt
-      if (saveTick > 500) {
+      const key = propsRef.current.storageKey
+      if (key && saveTick > 500) {
         saveTick = 0
-        savePos(propsRef.current.storageKey, me)
+        savePos(key, me)
       }
     }
 
@@ -502,10 +551,32 @@ export function WorldCanvas(props: Props) {
         ctx.fillRect(px - FOOT_HW, py - BODY_H, FOOT_HW * 2, BODY_H)
       }
 
+      // 모인 장면: 대결 중인 범인과 탐정만 비추고, 반응(!, ?)은 어둠 위에 띄운다
+      const st = propsRef.current.stage
+      const spot = st?.spotlight ?? null
+      if (spot !== spotId) {
+        spotId = spot
+        spotAt = now
+      }
+      const lit = spotId ? byId.get(spotId) : undefined
+      if (lit) drawSpotlight(lit, now)
+      const rk = st?.reaction?.key ?? null
+      if (rk !== reactKey) {
+        reactKey = rk
+        reactAt = now
+      }
+      if (st?.reaction && now - reactAt < REACT_MS) {
+        const focus = st.spotlight ?? st.lookAt
+        for (const t of world.things) {
+          if (t.kind === 'person' && t.id !== focus) drawReaction(t, st.reaction.mark, now - reactAt)
+        }
+      }
+
       // 머리 위 표시와 이름(가장 위에)
       if (mouse) {
         const m = tileAt(mouse)
-        hover = thingAt(world, m.x, m.y)
+        const h = thingAt(world, m.x, m.y)
+        hover = h && targetable(h) ? h : null
         canvas.style.cursor = hover ? 'pointer' : 'default'
       }
       // 이름표(바라보는 것, 마우스를 올린 것)는 머리 표시를 다 그린 뒤에 그려 가려지지 않게 한다
@@ -515,8 +586,10 @@ export function WorldCanvas(props: Props) {
         const mark = propsRef.current.markers[t.id]
         if (mark) drawMarker(t, mark, now)
       }
-      if (hover && hover !== near) drawName(hover)
-      if (near && near.kind !== 'decor') drawName(near)
+      // 누군가를 지목한 뒤(대결, 마무리)에는 이름표를 띄우지 않는다(누가 말하는지는 대사창에)
+      const quiet = !!st?.lookAt || !!lit
+      if (!quiet && hover && hover !== near) drawName(hover)
+      if (!quiet && near && near.kind !== 'decor') drawName(near)
       // 처음 걷기 전까지 머리 위에 방향키. 바라보는 것이 있으면 그 이름표가 먼저다
       const named = near !== null && !!propsRef.current.names[near.id]
       if (!walked && !propsRef.current.paused && !named) drawMoveKeys(px, py)
@@ -551,8 +624,7 @@ export function WorldCanvas(props: Props) {
 
     function drawThing(t: Thing, now: number) {
       if (t.kind === 'person') {
-        const dir = facing.get(t.id) ?? 'down'
-        const img = image(`${t.sprite}/idle_${dir}`)
+        const img = image(`${t.sprite}/idle_${personDir(t)}`)
         const frame = Math.floor(now / 260 + t.fx) % 4
         if (img) ctx.drawImage(img, frame * 16, 0, 16, 32, t.x * TILE, t.y * TILE, 16, 32)
         else placeholder(t, '#c8a24a')
@@ -565,18 +637,39 @@ export function WorldCanvas(props: Props) {
       else placeholder(t, t.kind === 'point' ? '#8f6b4a' : '#4d5566')
     }
 
+    /** 사람이 보는 쪽: 말을 걸면 탐정 쪽. 모인 장면에서 누군가를 지목하면 그 사람은 탐정을, 나머지는 그 사람을 본다 */
+    function personDir(t: Thing): Dir {
+      const st = propsRef.current.stage
+      const focus = st ? (st.spotlight ?? st.lookAt) : null
+      const f = focus ? byId.get(focus) : undefined
+      if (!f) return facing.get(t.id) ?? 'down'
+      const x = t.fx * TILE + 8
+      const y = t.fy * TILE + 12
+      return f === t ? dirToward(x, y, me.px, me.py) : dirToward(x, y, f.fx * TILE + 8, f.fy * TILE + 12)
+    }
+
     function placeholder(t: Thing, color: string) {
       ctx.fillStyle = color
       ctx.fillRect(t.x * TILE + 1, t.y * TILE + 1, t.w * TILE - 2, t.h * TILE - 2)
     }
 
     function drawMe(px: number, py: number, now: number) {
-      const anim = me.moving ? 'walk' : 'idle'
-      const img = image(`${DETECTIVE_SPRITE}/${anim}_${me.dir}`)
-      const frame = me.moving ? Math.floor(me.walkTime / (running ? 110 / RUN : 110)) % 4 : Math.floor(now / 260) % 4
       // 발끝(py)이 그림 아래쪽에서 4픽셀 위에 오도록
       const x = Math.round(px - 8)
       const y = Math.round(py + 4 - 32)
+      // 범인 지목: 지목한 사람 쪽을 손가락으로 가리킨다(바로 위·아래에 있으면 오른쪽). 한 번 넘기고 마지막 장에 멈춘다
+      const st = propsRef.current.stage
+      const target = st?.lookAt ? byId.get(st.lookAt) : undefined
+      const point = st?.pointAt != null && target && !me.moving ? image(DETECTIVE_POINT[target.fx * TILE + 8 < px - 2 ? 'left' : 'right']) : null
+      if (point && st?.pointAt != null) {
+        const frames = Math.max(1, Math.floor(point.width / 16))
+        const frame = Math.min(frames - 1, Math.floor((now - st.pointAt) / 80))
+        ctx.drawImage(point, frame * 16, 0, 16, 32, x, y, 16, 32)
+        return
+      }
+      const anim = me.moving ? 'walk' : 'idle'
+      const img = image(`${DETECTIVE_SPRITE}/${anim}_${me.dir}`)
+      const frame = me.moving ? Math.floor(me.walkTime / (running ? 110 / RUN : 110)) % 4 : Math.floor(now / 260) % 4
       if (img) ctx.drawImage(img, frame * 16, 0, 16, 32, x, y, 16, 32)
       else {
         ctx.fillStyle = '#e0c068'
@@ -608,6 +701,66 @@ export function WorldCanvas(props: Props) {
       ctx.textAlign = 'left'
       ctx.textBaseline = 'alphabetic'
       ctx.fillText(mark, cx - 2, top + 8)
+    }
+
+    /**
+     * 범인과 탐정만 비춘다: 화면 전체를 어둡게 덮고 두 사람 둘레를 동그랗게 걷어 낸다(0.5초에 걸쳐 어두워진다).
+     * 어둠은 화면 크기의 따로 그린 판에 그려 한 번에 덮는다(둥근 구멍 둘이 겹쳐도 깨끗하게).
+     */
+    function drawSpotlight(t: Thing, now: number) {
+      const W = canvas.width
+      const H = canvas.height
+      if (!shade) shade = document.createElement('canvas')
+      if (shade.width !== W || shade.height !== H) {
+        shade.width = W
+        shade.height = H
+      }
+      const s = shade.getContext('2d')
+      if (!s) return
+      const fade = Math.min(1, (now - spotAt) / 500)
+      s.globalCompositeOperation = 'source-over'
+      s.clearRect(0, 0, W, H)
+      s.fillStyle = `rgba(10, 6, 4, ${0.62 * fade})`
+      s.fillRect(0, 0, W, H)
+      s.globalCompositeOperation = 'destination-out'
+      const ox = Math.round(camX * scale)
+      const oy = Math.round(camY * scale)
+      // 사람 그림(16×32)의 몸 가운데
+      for (const [hx, hy] of [
+        [t.fx * TILE + 8, t.fy * TILE],
+        [me.px, me.py - 12],
+      ]) {
+        const cx = hx * scale - ox
+        const cy = hy * scale - oy
+        const r = 26 * scale
+        const g = s.createRadialGradient(cx, cy, r * 0.55, cx, cy, r)
+        g.addColorStop(0, 'rgba(0, 0, 0, 1)')
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+        s.fillStyle = g
+        s.beginPath()
+        s.arc(cx, cy, r, 0, Math.PI * 2)
+        s.fill()
+      }
+      ctx.save()
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.drawImage(shade, 0, 0)
+      ctx.restore()
+    }
+
+    /** 모인 사람 머리 위 반응: ?·! 표시와 같은 상자가 아래에서 톡 튀어 오른다 */
+    function drawReaction(t: Thing, mark: '!' | '?', age: number) {
+      const cx = Math.round((t.x + t.w / 2) * TILE)
+      const rise = Math.min(1, age / 150)
+      const top = Math.round(t.y * TILE + (t.inset ?? 0) - 8 - 3 * rise)
+      ctx.fillStyle = '#1d150f'
+      ctx.fillRect(cx - 5, top - 1, 10, 11)
+      ctx.fillStyle = '#f1e9dc'
+      ctx.fillRect(cx - 4, top, 8, 9)
+      ctx.fillStyle = mark === '!' ? '#a8322a' : '#1d150f'
+      ctx.font = PIXEL_FONT
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'alphabetic'
+      ctx.fillText(mark, Math.round(cx - (ctx.measureText(mark).width - 1) / 2), top + 8)
     }
 
     /**
@@ -720,12 +873,13 @@ export function WorldCanvas(props: Props) {
       running = ev.shiftKey
       if (propsRef.current.paused) return
       const { x, y } = tileAt(ev)
-      const t = thingAt(world, x, y)
+      const hit = thingAt(world, x, y)
+      const t = hit && targetable(hit) ? hit : null
       if (t) {
         // 카운터 뒤에 선 사람은 카운터 앞으로 가서 말을 건다(안쪽으로 돌아 들어가지 않게). 앞에 갈 수 없을 때만 옆으로
         const across = t.kind === 'person' ? acrossCounter(world, t) : null
         if (!across || !walkTo(new Set([at(world, across.x, across.y)]), t)) walkTo(approachTiles(world, t), t)
-      } else if (free(world, x, y)) {
+      } else if (free(world, x, y) && inConfine(x, y)) {
         walkTo(new Set([at(world, x, y)]), null)
       }
     }
@@ -754,7 +908,7 @@ export function WorldCanvas(props: Props) {
     canvas.addEventListener('mouseleave', onLeave)
     canvas.addEventListener('blur', onBlur)
     canvas.focus()
-    if (currentRoom && currentRoom !== props.startRoomId) props.onEnterRoom(currentRoom)
+    if (currentRoom && currentRoom !== props.startRoomId) props.onEnterRoom?.(currentRoom)
     raf = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(raf)

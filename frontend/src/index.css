@@ -403,67 +403,10 @@ ol {
 }
 
 
-/* --- 범인 지목·최후의 반론: 왼쪽에서 고르고 오른쪽 수첩을 읽는다. 한 화면 높이, 대화와 수첩만 안에서 스크롤 --- */
-
-.page.accuse {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 440px;
-  gap: 40px;
-  height: calc(100dvh - var(--topbar-h));
-  min-height: 520px;
-  padding-top: 24px;
-  padding-bottom: 16px;
-}
-
-.accuse-main {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.accuse-main .talk {
-  flex: 0 1 auto;
-  min-height: 96px;
-  max-height: none;
-}
-
-/* 대결에서 물러나기: 주된 행동(증거 제시)과 떨어뜨려 왼쪽 칸 맨 아래에 둔다 */
-.retreat {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: auto;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-
-.retreat p {
-  margin: 0;
-}
-
 /* 막히기 쉬운 상황 알림: 상자 없이 굵은 앞말과 경고색 한 줄 */
 .warning {
   color: var(--danger);
   margin: 8px 0 0;
-}
-
-.notebook-panel {
-  min-height: 0;
-  overflow-y: auto;
-  margin: 2px;
-  padding: 12px 18px;
-}
-
-@media (max-width: 960px) {
-  .page.accuse {
-    display: block;
-    height: auto;
-  }
-
-  .notebook-panel {
-    max-height: 60vh;
-    margin-top: 32px;
-  }
 }
 
 /* --- 상단 줄 --- */
@@ -645,6 +588,61 @@ canvas.world:focus-visible {
   align-self: flex-start;
 }
 
+/* --- 범인 지목: 모두 모인 로비 장면의 대사창. 화면 아래에 한 마디씩, 왼쪽 얼굴(지문은 얼굴 없이 흐린 글자) --- */
+
+.dialog.speech {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-height: 128px;
+}
+
+.speech-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.speech-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 6px;
+}
+
+.speech-name {
+  font-family: var(--pixel);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  font-synthesis: none;
+}
+
+.speech-text {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.speech-text.narration {
+  color: var(--muted);
+}
+
+.speech-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.speech-note {
+  text-align: right;
+}
+
 /* --- 인물과의 채팅: 맵 오른쪽에 붙는 창. 위에서부터 대화 기록, 힌트(추천 질문), 입력줄 --- */
 
 .dialog-wrap.side {
@@ -818,33 +816,16 @@ canvas.world:focus-visible {
   background-position: 0 -30px;
 }
 
-/* 얼굴 + 글: 소개의 인물 목록, 대결 머리 */
-.person-row,
-.face-head {
+/* 얼굴 + 글: 수첩의 인물 목록 */
+.person-row {
   display: flex;
   align-items: flex-start;
   gap: 16px;
 }
 
-.face-head {
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.face-head h1,
-.face-head .lead {
-  margin: 0;
-}
-
 
 .dialog-text {
   margin: 0 0 8px;
-}
-
-/* .talk(360px)보다 뒤에 와야 하므로 두 클래스로 묶는다: 대화창은 맵이 보이도록 낮게 */
-.talk.dialog-talk {
-  max-height: 168px;
-  margin-bottom: 12px;
 }
 
 /* 조사 결과 창: 새 단서는 그림 카드로 한 장씩, 아래에 다음·닫기(Space) */
@@ -920,13 +901,6 @@ kbd {
   padding: 4px 0;
 }
 
-.end-turn {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: 32px;
-}
-
 section > .btn.primary,
 .page > .btn.primary {
   margin-top: 32px;
@@ -961,26 +935,7 @@ section > .btn.primary,
   font-variant-numeric: tabular-nums;
 }
 
-/* --- 대화 --- */
-
-.talk {
-  max-height: 360px;
-  overflow-y: auto;
-  margin-top: 16px;
-  border-top: 1px solid var(--line);
-}
-
-.line {
-  padding: 8px 0;
-}
-
-.line + .line {
-  border-top: 1px solid var(--line);
-}
-
-.line p {
-  margin: 4px 0 0;
-}
+/* --- 대화 표시: 말한 사람, 모순·반론을 깼다/헛짚었다 --- */
 
 .who,
 .mark-broken,
@@ -994,11 +949,6 @@ section > .btn.primary,
 
 .who {
   margin-right: 8px;
-}
-
-.line.me .who,
-.line.me .log-text {
-  color: var(--muted);
 }
 
 .mark-broken {
@@ -1340,14 +1290,6 @@ section > .btn.primary,
   }
 }
 
-.rebut {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  margin-top: 12px;
-}
-
 /* --- 입력 --- */
 
 .field {
@@ -1400,43 +1342,6 @@ input[type='text']:disabled {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
-}
-
-.check-row {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 4px 0;
-  cursor: pointer;
-}
-
-.check-row input {
-  margin-top: 6px;
-  accent-color: var(--accent);
-}
-
-.suspect-pick {
-  align-items: center;
-}
-
-.suspect-pick input {
-  margin-top: 0;
-}
-
-.suspect-pick.cleared .face {
-  opacity: 0.5;
-}
-
-fieldset {
-  border: 0;
-  padding: 0;
-  margin: 24px 0 0;
-}
-
-legend {
-  font-size: 24px;
-  line-height: 32px;
-  margin-bottom: 8px;
 }
 
 /* 버튼: 픽셀 띠 + 아래쪽 그림자 줄. 누르면 그림자 줄이 위로 가서 눌린 것처럼 보인다. */

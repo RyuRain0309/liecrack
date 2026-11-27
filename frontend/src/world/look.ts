@@ -307,6 +307,53 @@ export const PERSON_SPOT: Record<string, [number, number]> = {
 }
 
 /**
+ * 범인 지목: 모두를 중앙 로비에 모은다(로비 바닥 칸, 바닥 왼쪽 위가 0,0).
+ * 용의자는 가운데 줄에 서버가 준 차례대로 왼쪽부터 한 칸씩 띄워 서고, 승무원은 그 뒤 줄 사이사이에서 지켜본다
+ * (객실 매니저는 늘 서는 안내 데스크 뒤). 탐정은 아래쪽 가운데에서 용의자들을 올려다보며 시작한다.
+ */
+export const GATHERING: {
+  room: string
+  suspects: [number, number][]
+  crew: [number, number][]
+  fixed: Record<string, [number, number]>
+  detective: [number, number]
+} = {
+  room: 'lobby',
+  suspects: [
+    [6, 3],
+    [8, 3],
+    [10, 3],
+    [12, 3],
+  ],
+  crew: [
+    [7, 1],
+    [9, 1],
+    [11, 1],
+    [5, 1],
+  ],
+  fixed: { purser: [13, 0] },
+  detective: [9, 7],
+}
+
+/** 모인 사람마다 설 자리(방 바닥 칸). 자리가 모자라 빠진 사람은 방의 빈 칸에 선다(build.ts placePeople) */
+export function gatheringSpots(people: { npcId: string; suspect: boolean }[]): Record<string, [number, number]> {
+  const spots: Record<string, [number, number]> = {}
+  const suspects = people.filter((p) => p.suspect)
+  const crew = people.filter((p) => !p.suspect && !GATHERING.fixed[p.npcId])
+  suspects.forEach((p, i) => {
+    if (GATHERING.suspects[i]) spots[p.npcId] = GATHERING.suspects[i]
+  })
+  crew.forEach((p, i) => {
+    if (GATHERING.crew[i]) spots[p.npcId] = GATHERING.crew[i]
+  })
+  for (const p of people) {
+    const fixed = GATHERING.fixed[p.npcId]
+    if (fixed) spots[p.npcId] = fixed
+  }
+  return spots
+}
+
+/**
  * 사건마다 시신이 있는 조사 지점의 그림(scripts/compose-assets.py가 만든 소품). 맵은 같아도 사건마다 시신 자리가 다르므로
  * 그 사건의 시신 자리(caseInfo.victimPointId)일 때만 원래 소품 대신 쓴다. 크기는 원래 소품과 같거나 바닥 칸에 맞춘다.
  * 게임 기준이 잔혹 묘사 없는 추리라서 피는 그리지 않는다.
@@ -334,6 +381,8 @@ export function pointLook(pointId: string, victimPointId?: string): { room: Room
 }
 
 export const DETECTIVE_SPRITE = cast('Roaring_Twenties', 'detective')
+/** 범인을 지목할 때 손가락으로 가리키는 동작(12장을 한 번 넘기고 마지막 장에 멈춘다) */
+export const DETECTIVE_POINT = { left: `${DETECTIVE_SPRITE}/point_left`, right: `${DETECTIVE_SPRITE}/point_right` }
 export const DEFAULT_PERSON_SPRITE = cast('Cruise_Ship', 'first_officer')
 
 /** 인물의 걷기 스프라이트(배정이 없으면 기본 승무원) */

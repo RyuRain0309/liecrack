@@ -25,7 +25,7 @@ backend/    Spring Boot 4 (Java 21, Gradle)
     maps/                  cruise_01.json
     cases/                 case_001.json, case_002.json
 frontend/   React + TypeScript + Vite
-  src/screens/             메인 화면(이어하기·사건 파일), 소개, 조사(도트 맵 + 대사창), 범인 지목, 결과
+  src/screens/             메인 화면(이어하기·사건 파일), 소개, 조사(도트 맵 + 대사창), 범인 지목(모두 모인 로비 장면), 결과
   src/world/               도트 맵: look.ts(방마다 가구 배치·인물 자리·스프라이트, 사건별 시신 그림, 도움말 조사 방법 그림), build.ts(타일 맵·충돌·경로),
                            assets.ts(쓰는 에셋 목록, scripts/gen-assets.py가 look.ts에서 생성)
   src/components/          WorldCanvas(Canvas 렌더러·이동·입력), PersonDialog(대화창), Notebook, CluePicker,
@@ -135,9 +135,13 @@ cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
 4. **감정 의뢰:** 승무원에게 단서를 첨부해 보내면 분야에 맞을 때 분석 결과가 새 단서가 된다(시신 → 선상 의사, 통신 기록 → 통신 담당 등). 분야가 아니면 거절할 뿐 벌점은 없다.
 5. **모순 지적:** 채팅의 용의자 증언 말풍선에서 "이 증언에 모순 지적"을 누르고 맞지 않는 증거 하나를 고른다. 맞으면 숨기던 것을 털어놓고(그 말도 다시 깰 수 있다),
    틀리면 **신뢰도**가 1 깎인다. 신뢰도 5칸을 모두 잃으면 실패.
-6. **범인 지목과 최후의 반론:** 범인을 고른다. 엉뚱한 사람이면 실패. 맞으면 범인이 기회·수단·동기에 대해 차례로 반론하고,
+6. **범인 지목과 최후의 반론:** "범인 지목하러 가기"를 누르면 **용의자와 승무원 모두가 중앙 로비에 모인다**(용의자는 가운데 줄,
+   승무원은 뒤 줄, 객실 매니저는 안내 데스크 뒤). 로비 안에서 걸어 다니다 범인 앞에서 Space(또는 클릭)로 지목하고 한 번 더 확인한다.
+   엉뚱한 사람이면 실패. 맞으면 탐정이 손가락으로 가리키고, 그 자리에서 범인이 기회·수단·동기에 대해 차례로 반론한다.
+   반론과 대답은 화면 아래 대사창에 한 마디씩(Space로 넘김) 나오고, 범인과 탐정만 비추며 반론을 깨면 모인 사람들 머리 위에 !.
    반론마다 수첩의 증거를 하나 내밀어 깬다(틀리면 신뢰도 -1). 범인은 바꿀 수 없지만, 내밀 증거가 없으면 신뢰도 1을 내고
-   **물러나** 더 조사할 수 있다. 다시 지목하러 가면 같은 범인의 남은 반론부터 이어 간다. 마지막 반론까지 깨면 자백.
+   **물러나** 더 조사할 수 있다. 다시 지목하러 가면 같은 범인의 남은 반론부터 이어 간다. 마지막 반론까지 깨면 로비에서 자백을
+   들은 뒤 결과로 간다(빗나간 지목, 신뢰도를 다 잃은 끝도 로비에서 한 줄 보여 준 뒤).
 7. **결과:** 진상, 최후의 반론과 깰 수 있었던 증거, 짚지 못한 거짓말, 실제 타임라인.
 
 처음 열거나 새로고침하면 하던 화면으로 바로 가지 않고 **메인 화면**부터 뜬다. 이 브라우저에서 하던 게임이 서버에 남아 있으면
@@ -159,7 +163,7 @@ cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
 | POST | `/api/games/{id}/investigate` | `{pointId}` |
 | POST | `/api/games/{id}/talk` | `{npcId, message?, suggestion?, clueId?}` — 대화(채팅). `suggestion`은 추천 질문 id(용의자 `ALIBI`/`VICTIM`/`NIGHT`, 승무원 `DUTY`/`PASSENGERS`/`ADVICE`, 맞지 않으면 `WRONG_TOPIC`), `clueId`는 수첩 단서 첨부(용의자: 보여 주며 묻기, 승무원: 감정 의뢰 + 그 단서에 대한 증언). 이 둘은 사건 데이터로 답이 정해지고 AI는 말투만 입힌다(실패·키 없음·횟수 소진이면 대본 대사). 문장만 보내면 AI 자유 질문(키가 없으면 `AI_UNAVAILABLE`, AI 오류는 `AI_ERROR`). 말투 입히기도 AI 횟수(게임당 200)에 들어간다 |
 | POST | `/api/games/{id}/contradict` | `{statementId, evidenceId}` — 틀리면 신뢰도 -1 |
-| POST | `/api/games/{id}/accusation/begin` | 범인 지목 화면으로 |
+| POST | `/api/games/{id}/accusation/begin` | 범인 지목 화면으로(모두를 모은 로비를 그리도록 지목·대결 중에도 `plan`을 보낸다) |
 | POST | `/api/games/{id}/accusation/cancel` | 조사로 돌아가기 |
 | POST | `/api/games/{id}/accuse` | `{culpritNpcId}` — 맞으면 최후의 반론(CONFRONT), 틀리면 실패 |
 | POST | `/api/games/{id}/rebut` | `{evidenceId}` — 지금 반론에 증거 내밀기. 틀리면 신뢰도 -1 |
@@ -180,7 +184,7 @@ cd backend && ./gradlew test
 | `GameTalkTest` | 채팅의 대본 차례: 추천 질문 = 주제 질문, 조언, 없는 질문 거절, 단서 첨부(승무원 감정·증언·분야 밖 거절, 용의자 보여 주기), 말투 재료(이번에 할 말·이미 한 말만), 말투 바꾸기, 그사이 대화가 바뀌면 그대로, 횟수 소진 |
 | `PromptBuilderTest` | **프롬프트 유출 검사**: 범인의 프롬프트에 진상·타임라인·잠긴 자백·다른 인물 단서가 없음, 털어놓을 후보 = 버튼 질문으로 얻을 수 있는 것, 메시지 교대 규칙 |
 | `ClaudeVoiceTest`, `AiConfigTest` | 응답 형식(말할 항목 → 대사 → 실제로 말한 항목 순서), 두 목록을 합친 기록, 응답 해석(코드 펜스·앞뒤 글 허용), 키에 따른 연결처 선택(BAZE 우선). 실제 API는 부르지 않음 |
-| `GameViewMapperTest` | 평면도(맵 생성 재료), 수첩(출처·증언 여부·깨짐·헛짚은 증거), 인물, 추궁·결과 화면 |
+| `GameViewMapperTest` | 평면도(맵 생성 재료, 지목·대결 중에도), 수첩(출처·증언 여부·깨짐·헛짚은 증거), 인물, 추궁·결과 화면(대결 도중 끝나면 마지막 말과 자백까지 대결 기록) |
 | `GameControllerTest` | REST API, 오류 코드, 사건 목록에 비공개 정보가 없는지 |
 | `SampleScenariosTest` | 샘플 맵/사건이 오류·경고 없이 통과, 모든 단서와 모순에 닿을 수 있음, **결정적 증거가 늦게 열림**(기회·동기 반론 증거 3단계 이상) |
 | `CaseSolverTest` | 풀이 가능성 계산(감정으로만 열리는 단서, 모순을 깨야 나오는 자백, 증거는 하나만 있어도 됨, 순환) |

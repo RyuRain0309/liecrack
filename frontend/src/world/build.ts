@@ -410,9 +410,19 @@ function sizeOf(key: string): { w: number; h: number } {
   return { w: Math.max(1, Math.round(img.naturalWidth / TILE)), h: Math.max(1, Math.round(img.naturalHeight / TILE)) }
 }
 
-/** 평면도(방의 격자 위치·문)와 인물 배치로 타일 맵을 만든다. 같은 입력이면 늘 같은 맵이다. */
-/** @param victimPointId 이 사건의 시신 자리. 그 조사 지점은 시신이 있는 그림으로 바꾼다(VICTIM_LOOK) */
-export function buildWorld(plan: PlanView, people: Person[], victimPointId?: string): World {
+/** 범인 지목 장면: 모두를 한 방에 모은다 */
+export interface Gathering {
+  room: string
+  /** npcId → 그 방 바닥 칸(바닥 왼쪽 위가 0,0) */
+  spots: Record<string, [number, number]>
+}
+
+/**
+ * 평면도(방의 격자 위치·문)와 인물 배치로 타일 맵을 만든다. 같은 입력이면 늘 같은 맵이다.
+ * @param victimPointId 이 사건의 시신 자리. 그 조사 지점은 시신이 있는 그림으로 바꾼다(VICTIM_LOOK)
+ * @param gathering 있으면 사람들은 제 방 대신 모두 그 방의 정한 자리에 선다(범인 지목)
+ */
+export function buildWorld(plan: PlanView, people: Person[], victimPointId?: string, gathering?: Gathering): World {
   const cols = plan.cols * CELL
   const rows = plan.rows * CELL
   const w: World = {
@@ -477,11 +487,12 @@ export function buildWorld(plan: PlanView, people: Person[], victimPointId?: str
     placeLayout(w, box, pointIds, reserved, victimPointId)
     const missing = pointIds.filter((id) => !w.things.some((t) => t.id === id))
     if (missing.length > 0) placeAlongTopWall(w, box, missing, reserved)
-    placePeople(
-      w,
-      box,
-      r.people.map((id) => people.find((p) => p.npcId === id)).filter((p): p is Person => !!p),
-    )
+    const here = gathering
+      ? r.roomId === gathering.room
+        ? people
+        : []
+      : r.people.map((id) => people.find((p) => p.npcId === id)).filter((p): p is Person => !!p)
+    placePeople(w, box, here, gathering?.spots ?? PERSON_SPOT)
   }
   buildSolids(w)
   return w
@@ -653,13 +664,13 @@ function placeAlongTopWall(w: World, box: RoomBox, pointIds: string[], reserved:
   }
 }
 
-/** 사람은 look.ts의 자리에, 없으면 방 아래쪽 줄에 고르게 선다. */
-function placePeople(w: World, box: RoomBox, people: Person[]) {
+/** 사람은 정한 자리(look.ts)에, 없으면 방 아래쪽 줄에 고르게 선다. */
+function placePeople(w: World, box: RoomBox, people: Person[], spots: Record<string, [number, number]>) {
   const left = box.x0 + 1
   const span = box.x1 - 1 - left
   const row = box.y1 - 2
   people.forEach((p, n) => {
-    const spot = PERSON_SPOT[p.npcId]
+    const spot = spots[p.npcId]
     const candidates: [number, number][] = []
     if (spot) candidates.push([box.x0 + 1 + spot[0], box.y0 + 3 + spot[1]])
     const want = left + Math.round(((n + 1) * span) / (people.length + 1))

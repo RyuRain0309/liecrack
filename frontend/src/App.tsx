@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from './api'
 import { Credibility } from './components/Credibility'
-import { Accuse } from './screens/Accuse'
 import { CaseSelect } from './screens/CaseSelect'
+import { Gathering } from './screens/Gathering'
 import { Intro } from './screens/Intro'
 import { Investigate } from './screens/Investigate'
 import { Reveal } from './screens/Reveal'
@@ -44,6 +44,8 @@ function App() {
   const [view, setView] = useState<GameView | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** 지목·대결 도중 끝난 결과. 로비 장면에서 마무리(자백·빗나간 지목)를 다 보여 준 뒤 결과 화면으로 넘긴다 */
+  const [finale, setFinale] = useState<GameView | null>(null)
 
   const loadCases = useCallback(() => {
     api
@@ -96,10 +98,28 @@ function App() {
     }
   }
 
+  /** 범인 지목 장면의 행동: 게임이 끝났으면(REVEAL) 바로 결과로 가지 않고 장면에 마무리를 맡긴다 */
+  async function runScene(action: () => Promise<GameView>): Promise<boolean> {
+    setBusy(true)
+    setError(null)
+    try {
+      const next = await action()
+      if (next.phase === 'REVEAL') setFinale(next)
+      else setView(next)
+      return true
+    } catch (e) {
+      setError(errorText(e))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
   /** 메인 화면으로. 하던 게임은 그대로 두고 "이어하기"로 돌아온다 */
   function toMainMenu() {
     setSaved(view)
     setView(null)
+    setFinale(null)
     setError(null)
     if (!cases) loadCases()
   }
@@ -109,6 +129,7 @@ function App() {
     saveGameId(null)
     setSaved(null)
     setView(null)
+    setFinale(null)
     setError(null)
     if (!cases) loadCases()
   }
@@ -117,6 +138,7 @@ function App() {
   function continueGame(game: GameView) {
     setBusy(true)
     setError(null)
+    setFinale(null)
     api
       .getGame(game.gameId)
       .then(setView)
@@ -175,13 +197,18 @@ function App() {
     case 'ACCUSE':
     case 'CONFRONT':
       screen = (
-        <Accuse
+        <Gathering
           view={view}
+          finale={finale}
           busy={busy}
-          onAccuse={(culprit) => run(() => api.accuse(id, culprit))}
-          onRebut={(evidenceId) => run(() => api.rebut(id, evidenceId))}
-          onRetreat={() => run(() => api.retreat(id))}
+          onAccuse={(culprit) => runScene(() => api.accuse(id, culprit))}
+          onRebut={(evidenceId) => runScene(() => api.rebut(id, evidenceId))}
+          onRetreat={() => runScene(() => api.retreat(id))}
           onCancel={() => run(() => api.cancelAccusation(id))}
+          onFinaleDone={() => {
+            if (finale) setView(finale)
+            setFinale(null)
+          }}
         />
       )
       break
@@ -194,7 +221,7 @@ function App() {
     <>
       <div className={view.phase === 'REVEAL' ? 'topbar report-width' : 'topbar'}>
         <span className="topbar-title">{view.caseInfo.title}</span>
-        {view.phase !== 'REVEAL' && <Credibility value={view.credibility} max={view.maxCredibility} />}
+        {view.phase !== 'REVEAL' && <Credibility value={(finale ?? view).credibility} max={view.maxCredibility} />}
         <button className="link" disabled={busy} onClick={toMainMenu}>
           메인 화면
         </button>
