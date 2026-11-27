@@ -239,64 +239,45 @@ ol {
   margin-top: 16px;
 }
 
-/* --- 사건 소개: PC에서는 한 화면에 개요·피해자 / 용의자·승무원 / 조사 방법을 쌓는다 --- */
+/* --- 사건 브리핑: 무슨 일이 언제 어디서 일어났는지만. 인물은 게임 안에서 알아낸다 --- */
 
-.page.intro {
-  padding-top: 20px;
-  padding-bottom: 16px;
-}
-
-.intro h2 {
-  margin: 0 0 8px;
-}
-
-.intro-head {
+.page.briefing {
+  min-height: calc(100dvh - var(--topbar-h));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 16px 48px;
-  align-items: start;
-  margin-bottom: 16px;
+  place-items: center;
+  max-width: 820px;
 }
 
-.intro-head h1 {
-  margin-bottom: 8px;
+.briefing-window {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 28px 32px;
 }
 
-.intro-head .lead {
-  margin: 0;
+.briefing-window .sprite {
+  --sx: 4;
 }
 
-.intro-people {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 48px;
+.briefing-window h1 {
+  margin-bottom: 12px;
 }
 
-.intro-people .rows > li {
-  padding: 8px 0;
-}
-
-.howto {
+.briefing-window .btn.primary {
   margin-top: 16px;
 }
 
-.howto-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 8px;
+@media (max-width: 640px) {
+  .briefing-window {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
-.howto-head p {
-  margin: 0;
-}
+/* --- 도움말(조사 방법) --- */
 
-.howto-head .btn {
-  margin-left: auto;
-}
-
-.howto-head h2 {
-  margin: 0;
+.help-keys {
+  margin: 16px 0 0;
 }
 
 /* 한 판의 순서라서 번호를 붙인다 */
@@ -389,11 +370,6 @@ ol {
 }
 
 @media (max-width: 960px) {
-  .intro-head,
-  .intro-people {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1009,6 +985,53 @@ section > .btn.primary,
   line-height: 1.6;
   font-weight: 400;
   color: var(--muted);
+}
+
+/* 수첩 칸(개요·인물·단서): 작은 픽셀 버튼, 고른 칸은 강조색 */
+.tabs {
+  display: flex;
+  gap: 12px;
+  margin: 2px 2px 14px;
+}
+
+.tab {
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  font-synthesis: none;
+  color: var(--ink);
+  background: var(--raised);
+  border: 0;
+  padding: 4px 10px 6px;
+  cursor: pointer;
+  box-shadow:
+    0 -2px 0 var(--frame),
+    0 2px 0 var(--frame),
+    -2px 0 0 var(--frame),
+    2px 0 0 var(--frame),
+    inset 0 -2px 0 var(--outline);
+}
+
+.tab[aria-selected='true'] {
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow:
+    0 -2px 0 var(--accent),
+    0 2px 0 var(--accent),
+    -2px 0 0 var(--accent),
+    2px 0 0 var(--accent),
+    inset 0 -2px 0 var(--accent-shade);
+}
+
+.notes h3 {
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  font-synthesis: none;
+  color: var(--muted);
+  margin: 0 0 4px;
 }
 
 .filters {

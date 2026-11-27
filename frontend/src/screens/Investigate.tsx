@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { HowtoSteps } from '../components/HowtoSteps'
 import { Notebook } from '../components/Notebook'
 import { PersonDialog } from '../components/PersonDialog'
 import { WorldCanvas, type Marker, type Target } from '../components/WorldCanvas'
 import type { TalkRequest } from '../api'
-import type { GameView, PlanPoint } from '../types'
+import type { CaseInfo, GameView, PlanPoint } from '../types'
 import { ASSET_URL, preload } from '../world/assets'
 import { buildWorld, type World } from '../world/build'
 import { personSprite, PIXEL_FONT } from '../world/look'
@@ -19,14 +20,32 @@ interface Props {
 }
 
 /** 지금 열린 창. 조사 지점은 조사를 시작한 시점의 기록 길이를 기억해 그 뒤의 결과만 보여 준다. */
-type Dialog = { kind: 'point'; id: string; from: number } | { kind: 'person'; id: string } | { kind: 'notebook' } | { kind: 'log' }
+type Dialog =
+  | { kind: 'point'; id: string; from: number }
+  | { kind: 'person'; id: string }
+  | { kind: 'notebook' }
+  | { kind: 'log' }
+  | { kind: 'help' }
+
+/** 도움말(조사 방법)을 이 브라우저에서 본 적이 있는지. 처음 조사 화면에 들어오면 한 번 저절로 띄운다. */
+const HELP_SEEN_KEY = 'honest-investigator.help-seen'
+
+function firstVisit(): boolean {
+  try {
+    if (localStorage.getItem(HELP_SEEN_KEY)) return false
+    localStorage.setItem(HELP_SEEN_KEY, '1')
+    return true
+  } catch {
+    return false
+  }
+}
 
 /** 조사 화면: 배를 걸어 다니며 조사 지점을 살피고 사람들과 이야기한다. */
 export function Investigate(props: Props) {
   const { view, busy, onAccuse } = props
   const plan = view.plan!
   const [world, setWorld] = useState<World | null>(null)
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [dialog, setDialog] = useState<Dialog | null>(() => (firstVisit() ? { kind: 'help' } : null))
   const viewRef = useRef(view)
   useEffect(() => {
     viewRef.current = view
@@ -40,7 +59,10 @@ export function Investigate(props: Props) {
     let alive = true
     const font = document.fonts.load(PIXEL_FONT).catch(() => [])
     Promise.all([preload(Object.keys(ASSET_URL)), font]).then(() => {
-      if (alive) setWorld(buildWorld(viewRef.current.plan!, viewRef.current.people))
+      if (alive) {
+        const v = viewRef.current
+        setWorld(buildWorld(v.plan!, v.people, v.caseInfo.victimPointId))
+      }
     })
     return () => {
       alive = false
@@ -60,12 +82,14 @@ export function Investigate(props: Props) {
     return m
   }, [plan, view.people])
 
+  // 처음 보는 사람은 이름 대신 "처음 보는 사람"(말을 걸면 자기를 소개한다). 시신 자리는 "○○의 시신"
+  const caseInfo = view.caseInfo
   const names = useMemo(() => {
     const n: Record<string, string> = {}
-    for (const r of plan.rooms) for (const p of r.points) n[p.pointId] = p.name
-    for (const p of view.people) n[p.npcId] = p.name
+    for (const r of plan.rooms) for (const p of r.points) n[p.pointId] = pointName(p, caseInfo)
+    for (const p of view.people) n[p.npcId] = p.met ? p.name : '처음 보는 사람'
     return n
-  }, [plan, view.people])
+  }, [plan, view.people, caseInfo])
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -105,6 +129,9 @@ export function Investigate(props: Props) {
           </button>
           <button className="btn" onClick={() => setDialog(dialog?.kind === 'log' ? null : { kind: 'log' })}>
             기록
+          </button>
+          <button className="btn" onClick={() => setDialog(dialog?.kind === 'help' ? null : { kind: 'help' })}>
+            도움말
           </button>
           <button className="btn" disabled={busy} onClick={onAccuse}>
             {view.confrontPaused ? '최후의 반론으로 돌아가기' : '범인 지목하러 가기'}
@@ -149,6 +176,7 @@ export function Investigate(props: Props) {
           <div className="dialog-wrap">
             <PointDialog
               point={point}
+              name={pointName(point, caseInfo)}
               lines={view.log.slice(dialog.from).filter((l) => !l.text.endsWith('이동했다.'))}
               titleOf={(id) => view.notebook.find((n) => n.clueId === id)?.title ?? id}
               busy={busy}
@@ -160,12 +188,24 @@ export function Investigate(props: Props) {
         {dialog?.kind === 'notebook' && (
           <section className="overlay" aria-label="수첩">
             <div className="overlay-head">
-              <h2>수첩 {view.notebook.length}</h2>
+              <h2>수첩</h2>
               <button className="btn" onClick={() => setDialog(null)}>
                 닫기
               </button>
             </div>
-            <Notebook notes={view.notebook} />
+            <Notebook caseInfo={caseInfo} people={view.people} notes={view.notebook} />
+          </section>
+        )}
+
+        {dialog?.kind === 'help' && (
+          <section className="overlay" aria-label="조사 방법">
+            <div className="overlay-head">
+              <h2>조사 방법</h2>
+              <button className="btn" onClick={() => setDialog(null)}>
+                닫기
+              </button>
+            </div>
+            <HowtoSteps aiEnabled={view.aiEnabled} />
           </section>
         )}
 
@@ -189,29 +229,34 @@ export function Investigate(props: Props) {
       </div>
 
       <p className="muted small controls-help">
-        <kbd>방향키</kbd>·<kbd>WASD</kbd> 걷기, <kbd>Space</kbd>·<kbd>Enter</kbd> 바라보는 사람·물건 조사, 클릭하면 그곳까지
-        걷기, <kbd>Tab</kbd> 수첩, <kbd>Esc</kbd> 창 닫기. 머리 위 <span className="marker-sample">?</span>는 처음 보는 곳·안
-        만난 사람, 작은 점은 조사한 곳. 새로 알아낸 것이 있으면 어디를 다시 볼지 떠올려 보고, 막히면 승무원에게 조언을
-        구한다.
+        <kbd>방향키</kbd>·<kbd>WASD</kbd> 걷기, <kbd>Space</kbd>·<kbd>Enter</kbd> 조사·말 걸기, <kbd>Tab</kbd> 수첩,{' '}
+        <kbd>Esc</kbd> 창 닫기. 머리 위 <span className="marker-sample">?</span>는 처음 보는 곳·처음 보는 사람, 작은 점은
+        살펴본 곳. 새로 알아낸 것이 있으면 어디를 다시 볼지 떠올려 보고, 막히면 승무원에게 조언을 구한다.
       </p>
     </main>
   )
 }
 
+/** 시신이 있는 조사 지점은 "○○의 시신"으로 부른다(사건마다 자리가 다르다) */
+function pointName(p: PlanPoint, c: CaseInfo): string {
+  return p.pointId === c.victimPointId ? `${c.victimName}의 시신` : p.name
+}
+
 interface PointDialogProps {
   point: PlanPoint
+  name: string
   lines: { text: string; clueIds: string[] }[]
   titleOf: (clueId: string) => string
   busy: boolean
   onClose: () => void
 }
 
-function PointDialog({ point, lines, titleOf, busy, onClose }: PointDialogProps) {
+function PointDialog({ point, name, lines, titleOf, busy, onClose }: PointDialogProps) {
   const found = lines.flatMap((l) => l.clueIds)
   return (
-    <section className="dialog" aria-label={point.name}>
+    <section className="dialog" aria-label={name}>
       <div className="dialog-head">
-        <h2>{point.name}</h2>
+        <h2>{name}</h2>
         <button className="btn dialog-close" onClick={onClose} aria-label="닫기">
           닫기
         </button>

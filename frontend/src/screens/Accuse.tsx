@@ -43,7 +43,7 @@ export function Accuse({ view, busy, onAccuse, onRebut, onRetreat, onCancel }: P
         <h2 id="notebook-panel-title" className="window-label">
           수첩 {view.notebook.length}
         </h2>
-        <Notebook notes={view.notebook} />
+        <Notebook caseInfo={view.caseInfo} people={view.people} notes={view.notebook} />
       </aside>
     </main>
   )
@@ -52,6 +52,8 @@ export function Accuse({ view, busy, onAccuse, onRebut, onRetreat, onCancel }: P
 function PickCulprit({ view, busy, onAccuse, onCancel }: Omit<Props, 'onRebut' | 'onRetreat'>) {
   const a = view.accusation!
   const [culprit, setCulprit] = useState('')
+  // 말을 나눈 적 없는 용의자는 얼굴만 알고 이름은 모른다
+  const metIds = new Set(view.people.filter((p) => p.met).map((p) => p.npcId))
   return (
     <>
       <h1>범인 지목</h1>
@@ -79,8 +81,8 @@ function PickCulprit({ view, busy, onAccuse, onCancel }: Omit<Props, 'onRebut' |
               onChange={() => setCulprit(s.id)}
             />
             <Face sprite={personSprite(s.id)} size="small" />
-            <span className={s.cleared ? 'muted' : undefined}>
-              {s.name}
+            <span className={s.cleared || !metIds.has(s.id) ? 'muted' : undefined}>
+              {metIds.has(s.id) ? s.name : '처음 보는 사람'}
               {s.cleared && ' · 혐의 풀림'}
             </span>
           </label>

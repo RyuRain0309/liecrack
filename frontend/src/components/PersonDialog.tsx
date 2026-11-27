@@ -40,6 +40,15 @@ export function PersonDialog(props: Props) {
     if (el) el.scrollTop = el.scrollHeight
   }, [person.lines.length, waiting])
 
+  // 처음 보는 사람에게 말을 걸면 먼저 누구인지 묻는다(한 번만. 개발 모드에서 효과가 두 번 돌아도 한 번 보낸다)
+  const introduced = useRef(false)
+  useEffect(() => {
+    if (person.met || introduced.current) return
+    introduced.current = true
+    void say({ suggestion: 'INTRO' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const noteOf = (id: string) => notes.find((n) => n.clueId === id)
   const titleOf = (id: string) => noteOf(id)?.title ?? id
   /** 이 용의자의 깨지지 않은 증언이면 그 말풍선에서 지적할 수 있다 */
@@ -71,24 +80,23 @@ export function PersonDialog(props: Props) {
   const canSend = !disabled && (attach !== '' || (aiEnabled && text.trim() !== ''))
   const statement = target ? noteOf(target) : undefined
   const role = person.suspect ? (person.cleared ? '용의자 · 혐의 풀림' : '용의자') : person.title
+  // 자기소개를 듣기 전에는 이름도 직함도 모른다
+  const name = person.met ? person.name : '처음 보는 사람'
 
   return (
-    <section className="dialog chat" aria-label={`${gwaWa(person.name)} 대화`}>
+    <section className="dialog chat" aria-label={`${gwaWa(name)} 대화`}>
       <div className="dialog-head">
         <Face sprite={props.sprite} />
         <div>
-          <h2>{person.name}</h2>
-          <p className="muted small">
-            {role} · {person.roomName}
-          </p>
+          <h2>{name}</h2>
+          <p className="muted small">{person.met ? `${role} · ${person.roomName}` : person.roomName}</p>
         </div>
         <button className="btn dialog-close" onClick={props.onClose} aria-label="대화 닫기">
           닫기
         </button>
       </div>
 
-      <ol className="chat-log" ref={logRef} aria-label={`${gwaWa(person.name)} 나눈 대화`} aria-live="polite">
-        {person.lines.length === 0 && <li className="chat-note muted small">{person.description}</li>}
+      <ol className="chat-log" ref={logRef} aria-label={`${gwaWa(name)} 나눈 대화`} aria-live="polite">
         {person.lines.map((l, i) => (
           <li key={i} className={l.detective ? 'bubble me' : 'bubble'}>
             {l.mark === 'BROKEN' && <span className="mark-broken">모순을 짚었다</span>}
@@ -103,7 +111,7 @@ export function PersonDialog(props: Props) {
               ))}
           </li>
         ))}
-        {waiting && <li className="bubble typing">{iGa(person.name)} 대답을 고르는 중…</li>}
+        {waiting && <li className="bubble typing">{iGa(name)} 대답을 고르는 중…</li>}
       </ol>
 
       {statement ? (
@@ -143,7 +151,7 @@ export function PersonDialog(props: Props) {
               />
             )}
             <label className="sr-only" htmlFor={`say-${person.npcId}`}>
-              {person.name}에게 할 말
+              {name}에게 할 말
             </label>
             <input
               id={`say-${person.npcId}`}
@@ -165,10 +173,12 @@ export function PersonDialog(props: Props) {
             </button>
           </form>
           <p className="muted small chat-help">
-            {person.suspect
-              ? '단서를 붙여 보내면 보여 주며 묻는다. 증언 말풍선에서 모순을 지적한다.'
-              : `단서를 붙여 보내면 감정을 맡긴다. 분야: ${person.specialty ?? '-'}`}
-            {aiEnabled && ` AI가 ${eulReul(person.name)} 연기한다.`}
+            {!person.met
+              ? '처음 보는 사람이다. 먼저 누구인지 물어보자.'
+              : person.suspect
+                ? '단서를 붙여 보내면 보여 주며 묻는다. 증언 말풍선에서 모순을 지적한다.'
+                : `단서를 붙여 보내면 감정을 맡긴다. 분야: ${person.specialty ?? '-'}`}
+            {aiEnabled && ` AI가 ${eulReul(name)} 연기한다.`}
           </p>
         </div>
       )}

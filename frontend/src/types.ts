@@ -40,6 +40,8 @@ export interface CaseInfo {
   victimName: string
   victimDescription: string
   victimFoundAt: string
+  /** 시신이 있는 조사 지점(맵에 시신을 그리고, 살펴본 뒤 수첩 개요에 피해자 정보를 보여 준다) */
+  victimPointId: string
   startRoomName: string
 }
 
@@ -97,7 +99,9 @@ export interface Person {
   specialty: string | null
   /** 함정 용의자의 거짓말을 깨서 혐의가 풀렸는지 */
   cleared: boolean
-  /** 채팅 입력창 위의 추천 질문. 용의자: ALIBI/VICTIM/NIGHT, 승무원: DUTY/PASSENGERS/ADVICE(조언 구하기) */
+  /** 말을 나눈 적이 있는지. 처음 보는 사람이면 이름·프로필을 숨기고, 말을 걸 때 자기소개(INTRO)를 청한다 */
+  met: boolean
+  /** 채팅 입력창 위의 추천 질문. 처음 보는 사람이면 맨 앞에 INTRO, 용의자: ALIBI/VICTIM/NIGHT, 승무원: DUTY/PASSENGERS/ADVICE */
   suggestions: Suggestion[]
   lines: Line[]
 }
