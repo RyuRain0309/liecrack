@@ -5,8 +5,10 @@
  * (scripts/gen-assets.py가 이 파일의 키를 모아 assets.ts를 만든다).
  *
  * 좌표는 방 바닥의 왼쪽 위 칸이 (0, 0)이다. 벽 정면은 y = -2, -1.
- * 가구의 (x, y)는 그림의 왼쪽 위. 밟을 수 없는 부분은 그림이 덮는 바닥 줄 전부(벽 정면에 걸친 줄과 위쪽의 투명한 줄은 뺀다).
- * 그래서 가구 그림 뒤로 들어가 몸이 가려지는 일이 없다. 직원이 뒤에 서는 카운터만 staff로 맨 위 한 줄을 직원 자리로 둔다.
+ * 가구의 (x, y)는 그림의 왼쪽 위. 칸 단위로 차지하는 곳(바라보기·배치 판단)은 그림이 덮는 바닥 줄 전부(벽 정면에 걸친 줄과
+ * 위쪽의 투명한 줄은 뺀다). 걸을 때 부딪히는 곳은 그림의 실제 윤곽(바닥 그림자 뺌)이라 가까이 붙을 수 있고,
+ * 윤곽 위쪽 몇 픽셀만 뒤에 설 수 있어 발끝만 살짝 가려진다(build.ts buildSolids). 직원이 뒤에 서는 카운터만 staff로
+ * 맨 위 한 줄을 직원 자리로 둔다.
  * 벽에 기대 세우려면 y = 1 - 높이(바닥 첫 줄에 발이 닿는다).
  *
  * 보는 쪽: 쓰는 사람이 보는 쪽이 맞게 둔다. 위쪽 벽에 붙인 것은 앞모습(아래를 본다), 아래쪽 벽 앞의 의자·장비는
@@ -169,7 +171,9 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${CUSTOM}/office/lockers_bench`, x: 12, y: 12 },
     ],
   },
-  // 15×5. 왼쪽 약품장, 진료 책상(선상 의사는 책상 뒤), 칸막이 진찰대, 아래쪽 대기 의자와 병상.
+  // 15×5. 위쪽 벽: 약장·유리장·백신 냉장고·산소통, 진료 책상(선상 의사는 책상 뒤), 벽에 건 엑스레이 판독기,
+  // 링거대·협탁과 머리를 벽에 댄 병상, 입구 오른쪽 벽에 시력표 / 아래쪽: 왼쪽 대기 의자와 화분, 오른쪽 칸막이 친 진찰대.
+  // 가운데는 비워 로비 입구(위 오른쪽)와 기관실 통로(아래 가운데)를 잇는다.
   infirmary: {
     floor: [0, 3],
     wall: WALLS.galley,
@@ -178,13 +182,19 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOSP}/pharmacy/medicine_shelf_wide`, x: 0, y: -1, point: 'infirmary_cabinet' },
       { sprite: `${HOSP}/pharmacy/glass_cabinet`, x: 2, y: -1 },
       { sprite: `${HOSP}/pharmacy/vaccine_fridge`, x: 3, y: -1 },
+      { sprite: `${HOSP}/medical/oxygen_tank`, x: 4, y: -1 },
       // 의사가 책상 뒤에 서므로 모니터 화면과 서랍은 의사 쪽(환자 쪽에서는 뒷면)
       { sprite: `${CUSTOM}/medical/doctor_desk`, x: 5, y: 0, point: 'infirmary_logbook', staff: true },
-      { sprite: `${CUSTOM}/medical/exam_corner`, x: 7, y: -1 },
+      { sprite: `${HOSP}/exam/lightbox`, x: 7, y: -2, pass: true },
+      { sprite: `${HOSP}/ward/iv_stand`, x: 7, y: -1 },
+      { sprite: `${HOSP}/ward/bedside_table`, x: 8, y: -1 },
+      // 병상은 머리를 위쪽 벽에 댄다
+      { sprite: `${HOSP}/ward/bed_blue`, x: 9, y: 0 },
+      { sprite: `${HOSP}/exam/eye_chart`, x: 14, y: -2, pass: true },
       // 아래쪽 벽 앞의 대기 의자는 방 안(위)을 본다(뒷모습)
       { sprite: `${CUSTOM}/medical/seats_blue_2_back`, x: 0, y: 3 },
-      { sprite: `${CUSTOM}/medical/ward_bed`, x: 9, y: 3 },
-      { sprite: `${HOSP}/medical/oxygen_tank`, x: 14, y: 2 },
+      { sprite: `${HOSP}/decor/plant`, x: 2, y: 3 },
+      { sprite: `${CUSTOM}/medical/exam_corner`, x: 10, y: 3 },
     ],
   },
   // 15×5. 왼쪽은 침실(킹 침대·협탁·스탠드, 침대 발치 벤치, 왼쪽 아래 구석에 세워 둔 여행 가방), 가운데는 로비에서 들어오는 통로,

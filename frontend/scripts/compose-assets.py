@@ -211,18 +211,8 @@ def lockers_bench():
     save(img, 'office/lockers_bench')
 
 
-def ward_bed():
-    """병상: 커튼, 침대, 침대 옆 탁자, 링거대(80×32)."""
-    img = canvas(80, 32)
-    img.alpha_composite(load('Modern_Hospital/props/ward/curtain_blue_gathered'), (0, 0))
-    img.alpha_composite(load('Modern_Hospital/props/ward/bed_blue'), (14, 0))
-    img.alpha_composite(load('Modern_Hospital/props/ward/bedside_table'), (46, 0))
-    img.alpha_composite(load('Modern_Hospital/props/ward/iv_stand'), (60, 0))
-    save(img, 'medical/ward_bed')
-
-
 def exam_corner():
-    """칸막이와 진찰대, 의료 폐기물통(64×32)."""
+    """칸막이와 진찰대, 의료 폐기물통(64×32). 의무실 오른쪽 아래 구석의 진찰 자리."""
     img = canvas(64, 32)
     img.alpha_composite(load('Modern_Hospital/props/ward/folding_screen_blue'), (0, 0))
     img.alpha_composite(load('Modern_Hospital/props/exam/exam_table'), (28, 0))
@@ -448,7 +438,6 @@ if __name__ == '__main__':
     meeting_whiteboard()
     meeting_table()
     lockers_bench()
-    ward_bed()
     exam_corner()
     card_terminal()
     guest_desk_back()

@@ -6,7 +6,9 @@ import {
   approachTiles,
   at,
   findPath,
+  FOOT_HW,
   free,
+  hitsSolid,
   Kind,
   personBehind,
   roomAt,
@@ -15,6 +17,7 @@ import {
   TILE,
   type Thing,
   type World,
+  walkable,
 } from '../world/build'
 import { DETECTIVE_SPRITE, FLOOR_SHEET, PIXEL_FONT } from '../world/look'
 
@@ -48,11 +51,12 @@ interface Props {
 /** 걷는 속도(픽셀/초). 한 타일은 16픽셀 */
 const SPEED = 84
 /**
- * 발 충돌 상자: 발끝(py)에서 위로 BOX_H, 좌우로 BOX_HW. 위로 한 칸에 가깝게(12) 잡아 위쪽 벽·가구 앞에서
- * 발이 바닥 칸 아래쪽에 서게 한다(머리가 벽 정면을 한 칸만 덮는다). 칸 가운데 발끝(y*16+12)에서 상자가 그 칸을 넘지 않는 최대값이다.
+ * 발 충돌 상자: 발끝(py)에서 좌우로 FOOT_HW.
+ * 벽에는 위로 WALL_H(12): 위쪽 벽 앞에서 발이 바닥 칸 아래쪽에 서서 머리가 벽 정면을 한 칸만 덮는다.
+ * 물건·사람에는 위로 BODY_H(4): 물건 그림의 실제 윤곽(build.ts 충돌 사각형)에 가까이 붙어 선다.
  */
-const BOX_HW = 6
-const BOX_H = 12
+const WALL_H = 12
+const BODY_H = 4
 /** 벽 모서리에 걸렸을 때 옆으로 밀어 주는 최대 거리(문 통과를 돕는다) */
 const NUDGE = 10
 /** 화면 가로에 보이는 타일 수(대략) */
@@ -128,16 +132,16 @@ export function WorldCanvas(props: Props) {
     const canvas = canvasRef.current!
     const ctx = canvas.getContext('2d')!
     const world = props.world
-    /** 발 상자가 벽·가구·사람에 걸리는지 */
+    /** 발 상자가 벽(바닥이 아닌 칸)이나 물건·사람의 충돌 사각형에 걸리는지 */
     function blocked(px: number, py: number): boolean {
-      const xs = [px - BOX_HW, px + BOX_HW - 0.01]
-      const ys = [py - BOX_H, py - 0.01]
+      const xs = [px - FOOT_HW, px + FOOT_HW - 0.01]
+      const ys = [py - WALL_H, py - 0.01]
       for (const x of xs) {
         for (const y of ys) {
-          if (!free(world, Math.floor(x / TILE), Math.floor(y / TILE))) return true
+          if (!walkable(world, Math.floor(x / TILE), Math.floor(y / TILE))) return true
         }
       }
-      return false
+      return hitsSolid(world, px, py, FOOT_HW, BODY_H)
     }
 
     const saved = loadPos(props.storageKey)
@@ -403,10 +407,10 @@ export function WorldCanvas(props: Props) {
       for (const t of world.things) {
         if (t.x * TILE > camX + viewW || (t.x + t.w) * TILE < camX) continue
         if (t.y * TILE > camY + viewH || (t.y + t.h) * TILE < camY) continue
-        sprites.push({ foot: (t.fy + t.fh) * TILE, x: t.x * TILE, drawIt: () => drawThing(t, now) })
+        sprites.push({ foot: t.rect ? t.rect.y1 : (t.fy + t.fh) * TILE, x: t.x * TILE, drawIt: () => drawThing(t, now) })
       }
       sprites.push({
-        foot: py + 4,
+        foot: py,
         x: px,
         me: true,
         drawIt: () => drawMe(px, py, now),

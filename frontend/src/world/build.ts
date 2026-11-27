@@ -53,6 +53,18 @@ export interface Thing {
   fh: number
   /** 그림 위쪽의 빈 줄(픽셀). 머리 표시·이름표는 그린 부분 바로 위에 둔다 */
   inset?: number
+  /** 걸을 때 부딪히는 물건·사람(벽에 붙은 것, 바닥을 차지하지 않는 장식은 아니다) */
+  solid?: boolean
+  /** 걸을 때 부딪히는 사각형(픽셀). 그림의 실제 윤곽에서 바닥 그림자를 빼고, 위쪽 BEHIND픽셀은 뒤에 설 수 있게 남긴다 */
+  rect?: Rect
+}
+
+/** 픽셀 사각형. x1·y1은 포함하지 않는다 */
+export interface Rect {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
 }
 
 /** 바닥에 깐 러그(3×3) */
@@ -75,9 +87,20 @@ export interface World {
   rooms: RoomBox[]
   things: Thing[]
   rugs: Rug[]
-  /** 물건이 차지한 타일 → 물건 */
+  /** 물건이 차지한 타일 → 물건(바라보는 것·배치·카운터 판단용, 칸 단위) */
   occupied: Map<number, Thing>
+  /** 칸 → 그 칸에 걸치는 충돌 사각형(걷기 판정용) */
+  solidAt: Map<number, Rect[]>
+  /** 칸 단위 길찾기에서 지나갈 수 있는 칸(1). 맵을 다 만든 뒤 충돌 사각형으로 채운다 */
+  pass?: Uint8Array
 }
+
+/** 탐정 발 상자의 좌우 반폭(픽셀). 걷기 판정과 길찾기 칸 계산이 같이 쓴다 */
+export const FOOT_HW = 5
+/** 물건 그림의 위쪽 이만큼(픽셀)은 뒤에 설 수 있다: 뒤에 서면 발끝만 살짝 가려진다 */
+const BEHIND = 4
+/** 팩 소품의 바닥 그림자 색(충돌 윤곽에서 뺀다) */
+const SHADOW = [143, 142, 160]
 
 export const at = (w: World, x: number, y: number) => y * w.cols + x
 export const inside = (w: World, x: number, y: number) => x >= 0 && y >= 0 && x < w.cols && y < w.rows
@@ -89,8 +112,122 @@ export function walkable(w: World, x: number, y: number): boolean {
   return k === Kind.Floor
 }
 
+/** 설 수 있는 칸: 맵을 만드는 동안은 물건이 차지하지 않은 칸, 다 만든 뒤에는 충돌 사각형에 걸리지 않는 칸 */
 export function free(w: World, x: number, y: number): boolean {
-  return walkable(w, x, y) && !w.occupied.has(at(w, x, y))
+  if (!walkable(w, x, y)) return false
+  const i = at(w, x, y)
+  return w.pass ? w.pass[i] === 1 : !w.occupied.has(i)
+}
+
+/** 발 상자(좌우 반폭 hw, 발끝 py에서 위로 h)가 물건·사람의 충돌 사각형에 걸리는지 */
+export function hitsSolid(w: World, px: number, py: number, hw: number, h: number): boolean {
+  const x0 = px - hw
+  const x1 = px + hw
+  const y0 = py - h
+  const y1 = py
+  for (let ty = Math.floor(y0 / TILE); ty <= Math.floor((y1 - 0.01) / TILE); ty++) {
+    for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x1 - 0.01) / TILE); tx++) {
+      for (const r of w.solidAt.get(at(w, tx, ty)) ?? []) {
+        if (x0 < r.x1 && x1 > r.x0 && y0 < r.y1 && y1 > r.y0) return true
+      }
+    }
+  }
+  return false
+}
+
+const solidBoxes = new Map<string, { x0: number; y0: number; x1: number; y1: number } | null>()
+
+/** 그림에서 바닥 그림자와 반투명 픽셀을 뺀 실제 윤곽(포함하지 않는 끝). 읽을 수 없으면 null */
+function solidBoxOf(key: string) {
+  if (solidBoxes.has(key)) return solidBoxes.get(key)!
+  let box: { x0: number; y0: number; x1: number; y1: number } | null = null
+  const img = key ? image(key) : null
+  if (img) {
+    try {
+      const c = document.createElement('canvas')
+      c.width = img.naturalWidth
+      c.height = img.naturalHeight
+      const g = c.getContext('2d')
+      if (g) {
+        g.drawImage(img, 0, 0)
+        const d = g.getImageData(0, 0, c.width, c.height).data
+        let x0 = c.width
+        let y0 = c.height
+        let x1 = -1
+        let y1 = -1
+        for (let y = 0; y < c.height; y++) {
+          for (let x = 0; x < c.width; x++) {
+            const i = (y * c.width + x) * 4
+            if (d[i + 3] < 128) continue
+            if (d[i] === SHADOW[0] && d[i + 1] === SHADOW[1] && d[i + 2] === SHADOW[2]) continue
+            if (x < x0) x0 = x
+            if (x > x1) x1 = x
+            if (y < y0) y0 = y
+            if (y > y1) y1 = y
+          }
+        }
+        if (x1 >= 0) box = { x0, y0, x1: x1 + 1, y1: y1 + 1 }
+      }
+    } catch {
+      box = null
+    }
+  }
+  solidBoxes.set(key, box)
+  return box
+}
+
+/**
+ * 걸을 때 부딪히는 사각형을 만든다(맵을 다 만든 뒤 한 번).
+ * 물건: 그림의 실제 윤곽(바닥 그림자 뺌)에서 위쪽 BEHIND픽셀을 남기고, 좌우는 1픽셀 안쪽. 벽 정면에 걸친 부분은 벽이 막으므로 바닥부터.
+ * 사람: 발이 닿는 칸 안(머리 쪽 칸은 비워 둔다. 사람 뒤를 지나갈 수 있게).
+ * 그다음 칸 단위 길찾기용으로, 칸 가운데 세로줄(발 상자 폭)에 사각형이 걸리는 칸은 지나갈 수 없게 둔다.
+ */
+function buildSolids(w: World) {
+  for (const t of w.things) {
+    if (!t.solid) continue
+    let r: Rect
+    if (t.kind === 'person') {
+      r = { x0: t.fx * TILE + 3, y0: t.fy * TILE + 2, x1: t.fx * TILE + 13, y1: (t.fy + 1) * TILE }
+    } else {
+      const b = solidBoxOf(t.sprite)
+      const px = t.x * TILE
+      const py = t.y * TILE
+      r = b
+        ? { x0: px + b.x0 + 1, y0: py + b.y0 + BEHIND, x1: px + b.x1 - 1, y1: py + b.y1 }
+        : { x0: t.fx * TILE, y0: t.fy * TILE, x1: (t.fx + t.fw) * TILE, y1: (t.fy + t.fh) * TILE }
+      const box = w.rooms.find((b2) => b2.id === t.room)
+      if (box) r.y0 = Math.max(r.y0, (box.y0 + 3) * TILE)
+      if (r.y1 - r.y0 < 4) r.y0 = r.y1 - 4
+      if (r.x1 - r.x0 < 4) {
+        const cx = (r.x0 + r.x1) / 2
+        r.x0 = cx - 2
+        r.x1 = cx + 2
+      }
+    }
+    t.rect = r
+    for (let ty = Math.floor(r.y0 / TILE); ty <= Math.floor((r.y1 - 0.01) / TILE); ty++) {
+      for (let tx = Math.floor(r.x0 / TILE); tx <= Math.floor((r.x1 - 0.01) / TILE); tx++) {
+        const i = at(w, tx, ty)
+        const list = w.solidAt.get(i)
+        if (list) list.push(r)
+        else w.solidAt.set(i, [r])
+      }
+    }
+  }
+  const pass = new Uint8Array(w.cols * w.rows)
+  for (let y = 0; y < w.rows; y++) {
+    for (let x = 0; x < w.cols; x++) {
+      if (!walkable(w, x, y)) continue
+      // 칸 가운데를 지나는 발 상자 폭, 칸 높이 전체
+      const x0 = x * TILE + 8 - FOOT_HW
+      const x1 = x * TILE + 8 + FOOT_HW
+      const y0 = y * TILE
+      const y1 = (y + 1) * TILE
+      const hit = (w.solidAt.get(at(w, x, y)) ?? []).some((r) => x0 < r.x1 && x1 > r.x0 && y0 < r.y1 && y1 > r.y0)
+      if (!hit) pass[at(w, x, y)] = 1
+    }
+  }
+  w.pass = pass
 }
 
 const insets = new Map<string, number>()
@@ -146,6 +283,7 @@ export function buildWorld(plan: PlanView, people: Person[], victimPointId?: str
     things: [],
     rugs: [],
     occupied: new Map(),
+    solidAt: new Map(),
   }
 
   for (const r of plan.rooms) {
@@ -203,6 +341,7 @@ export function buildWorld(plan: PlanView, people: Person[], victimPointId?: str
     )
     closeStaffRows(w)
   }
+  buildSolids(w)
   return w
 }
 
@@ -330,6 +469,7 @@ function placeLayout(w: World, box: RoomBox, pointIds: string[], reserved: Set<n
       return
     }
     const thing: Thing = {
+      solid: !p.wall,
       inset: p.wall ? 0 : insetOf(p.sprite),
       id: p.point ?? `${box.id}_${n}`,
       kind: p.point ? 'point' : 'decor',
@@ -402,6 +542,7 @@ function placePeople(w: World, box: RoomBox, people: Person[]) {
         addThing(w, {
           id: p.npcId,
           kind: 'person',
+          solid: true,
           sprite: personSprite(p.npcId),
           room: box.id,
           x,
