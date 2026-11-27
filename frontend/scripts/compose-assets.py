@@ -82,51 +82,42 @@ def banquet_table():
 
 
 def console_safe():
-    """낮은 수납장 위에 올린 전자식 객실 금고(32×32). 조사 지점 '개인 금고'.
-    팩의 작은 금고는 이 크기에서 상자처럼만 보여, 수납장 폭에 가깝게 크게 그린다: 짙은 강철 몸통에 두꺼운 문,
-    모서리 리벳과 왼쪽 경첩, 눈금 다이얼, 놋쇠 바퀴 손잡이, 놋쇠 명판, 전자 표시창과 키패드."""
-    body=(66,70,86,255); body_hi=(98,104,124,255); body_dk=(48,51,64,255)
-    door=(78,83,102,255); door_hi=(112,118,140,255)
-    silver=(206,210,220,255); silver_dk=(146,152,170,255)
-    brass=(212,178,102,255); brass_dk=(176,138,68,255)
-    led=(124,198,138,255); disp=(20,30,24,255)
-    img=canvas(32,32)
-    img.alpha_composite(load('Modern_Hotel/props/rooms/tv_console'),(0,16))
-    d=ImageDraw.Draw(img)
-    x0,y0,x1,y1=4,0,27,21
-    d.rectangle((x0,y0,x1,y1),fill=OUTLINE)
-    d.rectangle((x0+1,y0+1,x1-1,y0+2),fill=body_hi)          # 윗면
-    d.rectangle((x0+1,y0+3,x1-1,y1-1),fill=body)
-    d.rectangle((x1-1,y0+3,x1-1,y1-1),fill=body_dk)           # 오른쪽 그늘
-    # 두꺼운 문
-    dx0,dy0,dx1,dy1=x0+3,y0+5,x1-3,y1-3
-    d.rectangle((dx0,dy0,dx1,dy1),fill=OUTLINE)
-    d.rectangle((dx0+1,dy0+1,dx1-1,dy1-1),fill=door)
-    d.rectangle((dx0+1,dy0+1,dx1-1,dy0+1),fill=door_hi)
-    for x,y in ((dx0+2,dy0+3),(dx1-2,dy0+3),(dx0+2,dy1-2),(dx1-2,dy1-2)):
-        d.point((x,y),fill=silver)                              # 리벳
-    for y in (dy0+2,dy1-3):                                     # 경첩
-        d.rectangle((x0+1,y,x0+2,y+2),fill=silver_dk)
-    # 다이얼(눈금)
-    cx,cy=dx0+6,dy0+7
-    d.ellipse((cx-4,cy-4,cx+4,cy+4),fill=OUTLINE)
-    d.ellipse((cx-3,cy-3,cx+3,cy+3),fill=silver)
-    d.ellipse((cx-1,cy-1,cx+1,cy+1),fill=silver_dk)
-    for px,py in ((cx,cy-3),(cx+3,cy),(cx,cy+3),(cx-3,cy)):
-        d.point((px,py),fill=OUTLINE)
-    # 바퀴 손잡이(살 셋)
-    hx,hy=dx1-5,dy0+7
-    d.ellipse((hx-3,hy-3,hx+3,hy+3),outline=brass,fill=None)
-    d.line((hx,hy-3,hx,hy+3),fill=brass_dk); d.line((hx-3,hy,hx+3,hy),fill=brass_dk)
-    d.point((hx,hy),fill=brass)
-    # 전자 표시창과 키패드
-    d.rectangle((dx0+2,dy1-3,dx0+8,dy1-2),fill=disp)
-    d.point((dx0+3,dy1-3),fill=led); d.point((dx0+4,dy1-3),fill=led)
-    for i in range(3): d.point((dx1-7+i*2,dy1-2),fill=silver_dk)
-    # 놋쇠 명판
-    d.rectangle((x0+9,y0+3,x1-9,y0+3),fill=brass)
-    d.rectangle((x0+1,y1,x1-1,y1),fill=body_dk)
+    """낮은 수납장 위에 올린 객실 금고(32×32). 조사 지점 '개인 금고'.
+    팩의 작은 금고는 이 크기에서 상자처럼만 보여, 금고라고 바로 알 수 있는 것만 남겨 깔끔하게 그린다:
+    밝은 강철 몸통(윗면 밝게, 오른쪽 그늘), 문 틈, 다이얼 하나, 세로 손잡이."""
+    top, body, side, seam = (150, 156, 174, 255), (116, 122, 142, 255), (92, 98, 118, 255), (80, 86, 106, 255)
+    dial, dial_dk = (214, 218, 228, 255), (140, 146, 164, 255)
+    img = canvas(32, 32)
+    img.alpha_composite(load('Modern_Hotel/props/rooms/tv_console'), (0, 16))
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = 8, 3, 23, 20  # 16×18, 아래 끝이 수납장 윗면에 닿는다
+    d.rectangle((x0, y0, x1, y1), fill=OUTLINE)
+    d.rectangle((x0 + 1, y0 + 1, x1 - 1, y0 + 2), fill=top)
+    d.rectangle((x0 + 1, y0 + 3, x1 - 1, y1 - 1), fill=body)
+    d.rectangle((x1 - 1, y0 + 3, x1 - 1, y1 - 1), fill=side)
+    d.rectangle((x0 + 2, y0 + 4, x1 - 2, y1 - 2), outline=seam)  # 문 틈
+    cx, cy = x0 + 6, y0 + 11  # 다이얼
+    d.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), fill=OUTLINE)
+    d.ellipse((cx - 2, cy - 2, cx + 2, cy + 2), fill=dial)
+    d.point((cx, cy), fill=dial_dk)
+    d.point((cx, cy - 2), fill=dial_dk)
+    hx = x1 - 4  # 손잡이
+    d.rectangle((hx - 1, cy - 3, hx + 1, cy + 3), fill=OUTLINE)
+    d.rectangle((hx, cy - 2, hx, cy + 2), fill=dial)
     save(img, 'cabin/console_safe')
+
+
+def trolley_suitcase():
+    """손잡이를 뽑아 세워 둔 여행 가방(16×32). 팩의 빨간 캐리어를 황갈색 가죽 색으로 바꾼다.
+    펼친 여행 가방은 흰·빨강·파랑 옷 칸이 국기처럼 보여서 이것으로 바꿨다."""
+    img = load('Cruise_Ship/props/cabin/suitcase')
+    recolor = {(236, 134, 112): (214, 170, 120), (208, 94, 78): (176, 130, 86), (168, 66, 58): (132, 92, 60)}
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            if px[x, y][3] and px[x, y][:3] in recolor:
+                px[x, y] = (*recolor[px[x, y][:3]], 255)
+    save(img, 'cabin/suitcase_trolley')
 
 
 def row(img, part, xs, y):
@@ -449,6 +440,7 @@ if __name__ == '__main__':
     umbrella_table()
     banquet_table()
     console_safe()
+    trolley_suitcase()
     bar_counter()
     round_table_chairs()
     piano_bench()

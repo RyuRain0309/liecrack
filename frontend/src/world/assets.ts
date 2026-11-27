@@ -68,7 +68,7 @@ export const ASSET_URL: Record<string, string> = {
   'Modern_Hotel/props/rooms/bed_king_navy': new URL('../../../assets/Modern_Hotel/props/rooms/bed_king_navy.png', import.meta.url).href,
   'Modern_Hotel/props/rooms/floor_lamp': new URL('../../../assets/Modern_Hotel/props/rooms/floor_lamp.png', import.meta.url).href,
   'Custom/props/rooms/bed_bench_wide': new URL('../../../assets/Custom/props/rooms/bed_bench_wide.png', import.meta.url).href,
-  'Cruise_Ship/props/cabin/suitcase_open': new URL('../../../assets/Cruise_Ship/props/cabin/suitcase_open.png', import.meta.url).href,
+  'Custom/props/cabin/suitcase_trolley': new URL('../../../assets/Custom/props/cabin/suitcase_trolley.png', import.meta.url).href,
   'Custom/props/rooms/desk_with_chair': new URL('../../../assets/Custom/props/rooms/desk_with_chair.png', import.meta.url).href,
   'Custom/props/cabin/console_safe': new URL('../../../assets/Custom/props/cabin/console_safe.png', import.meta.url).href,
   'Modern_Hotel/props/rooms/wardrobe': new URL('../../../assets/Modern_Hotel/props/rooms/wardrobe.png', import.meta.url).href,

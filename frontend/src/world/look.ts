@@ -184,7 +184,7 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOSP}/medical/oxygen_tank`, x: 14, y: 2 },
     ],
   },
-  // 15×5. 왼쪽은 침실(킹 침대·협탁·스탠드, 침대 발치 벤치, 아래 펼친 여행 가방), 가운데는 로비에서 들어오는 통로,
+  // 15×5. 왼쪽은 침실(킹 침대·협탁·스탠드, 침대 발치 벤치, 왼쪽 아래 구석에 세워 둔 여행 가방), 가운데는 로비에서 들어오는 통로,
   // 오른쪽은 거실(벽 쪽 의자를 밀어 넣은 필기 책상, 그 옆 낮은 수납장 위 금고, 옷장 / 러그 위 커피 테이블을 사이에 두고
   // 마주 보는 안락의자 둘). 입구에서 책상·금고로 곧장 가도록 바닥 둘째 줄(y = 1)은 비워 둔다.
   vip_suite: {
@@ -199,7 +199,7 @@ export const ROOM_LOOK: Record<string, RoomLook> = {
       { sprite: `${HOTEL}/rooms/bed_king_navy`, x: 1, y: -1, point: 'vip_suite_bed' },
       { sprite: `${HOTEL}/rooms/floor_lamp`, x: 4, y: -1 },
       { sprite: `${CUSTOM}/rooms/bed_bench_wide`, x: 1, y: 2 },
-      { sprite: `${C}/cabin/suitcase_open`, x: 0, y: 3 },
+      { sprite: `${CUSTOM}/cabin/suitcase_trolley`, x: 0, y: 3 },
       // 의자는 책상 밑에 밀어 넣은 한 소품(바닥은 책상 한 줄만): 따로 두면 입구에서 오른쪽으로 가는 길을 막는다
       { sprite: `${CUSTOM}/rooms/desk_with_chair`, x: 9, y: -2, point: 'vip_suite_desk' },
       { sprite: `${CUSTOM}/cabin/console_safe`, x: 11, y: -1, point: 'vip_suite_safe' },
