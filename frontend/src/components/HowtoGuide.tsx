@@ -63,8 +63,8 @@ function steps(aiEnabled: boolean): Step[] {
       overlay: <span className="scene-chip">모순 지적</span>,
       text: (
         <>
-          증언과 맞지 않는 증거를 찾았다면 그 증언에 모순을 지적하세요. 틀리면 신뢰도가 1 깎이고, 다 잃으면 수사에서
-          빠지게 돼요.
+          증언과 맞지 않는 증거를 찾았다면 그 증언에 모순을 지적하세요. 틀리면 신뢰도가 1 깎이고, 다 잃으면 더 이상 수사를
+          진행할 수 없게 돼요.
         </>
       ),
     },
