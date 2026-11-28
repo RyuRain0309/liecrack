@@ -127,10 +127,19 @@ public class GameService {
         }
     }
 
-    /** AI가 옮긴 말이 대본 길이에 맞는지: 대본의 두 배 또는 대본 + 80자까지 */
+    /** 헛짚은 증거에 받아치는 말은 증거를 짚어 새로 쓰므로 이만큼까지 둔다 */
+    static final int MISS_REPLY_MAX = 160;
+
+    /** AI가 옮긴 말이 대본 길이에 맞는지: 대본의 두 배 또는 대본 + 80자까지(헛짚음 받아치기는 160자까지) */
     public static boolean fits(Game.TalkTurn turn, String reply) {
+        if (reply == null || reply.isBlank()) {
+            return false;
+        }
+        if (turn.lines().stream().anyMatch(l -> l.mark() == Line.Mark.MISS)) {
+            return reply.length() <= MISS_REPLY_MAX;
+        }
         int script = turn.lines().stream().skip(1).mapToInt(l -> l.text().length()).sum();
-        return reply != null && !reply.isBlank() && reply.length() <= Math.max(script * 2, script + 80);
+        return reply.length() <= Math.max(script * 2, script + 80);
     }
 
     /**

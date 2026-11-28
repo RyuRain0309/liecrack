@@ -480,8 +480,11 @@ public final class Game {
         Set<String> now = new HashSet<>();
         replies.forEach(l -> now.addAll(l.revealed()));
         // 자기소개 대본은 인물 소개 글(3인칭, 옷차림 묘사 포함)이라 본인 말로 옮길 때 고를 것을 알려 준다
-        String intro = INTRO_QUESTION.equals(turn.lines().getFirst().text())
-                ? "자기소개다. 이름·나이·하는 일을 1인칭으로 말하고, 옷차림이나 겉모습 묘사는 뺀다" : null;
+        String asked = turn.lines().getFirst().text();
+        String intro = INTRO_QUESTION.equals(asked)
+                ? "자기소개다. 이름·나이·하는 일을 1인칭으로 말하고, 옷차림이나 겉모습 묘사는 뺀다"
+                : ADVICE_QUESTION.equals(asked)
+                        ? "조언이다. 이 조언 하나만 말투만 바꿔 옮긴다. 다른 조언, 볼 곳, 사람을 덧붙이지 않는다" : null;
         List<VoiceRequest.Fact> deliver = replies.stream()
                 .map(l -> new VoiceRequest.Fact(l.revealed().isEmpty() ? "" : l.revealed().getFirst(), "", l.text(),
                         intro != null ? intro : noteFor(who, l)))
@@ -493,7 +496,9 @@ public final class Game {
         VoiceRequest request = new VoiceRequest(who.name(), who.title(), who.description(), who.persona(), who.suspect(),
                 map.name() + ". " + caseFile.intro(), map.detective().name(), said, List.of(), history,
                 turn.lines().getFirst().text(), deliver);
-        if (turn.shown() != null && notebook.contains(turn.shown())) {
+        // 막힌 감정에는 단서 본문을 넘기지 않는다(본문의 '권한으로만 열린다' 같은 말을 핑계로 삼지 않게)
+        boolean locked = replies.stream().anyMatch(l -> l.text().equals(LOCKED_ANALYSIS));
+        if (turn.shown() != null && notebook.contains(turn.shown()) && !locked) {
             Clue c = index.clue(turn.shown()).orElseThrow();
             request = request.withShown(new VoiceRequest.Fact(c.clueId(), c.title(), c.text(), null));
         }
@@ -509,7 +514,11 @@ public final class Game {
             return "모순이라며 내민 증거가 네 말과 맞지 않는다고 받아치는 말이다. 이 문장을 그대로 쓰지 않아도 된다. "
                     + "그 증거가 왜 네 말과 상관없는지 네가 아는 것과 증거에 적힌 것만으로 한두 문장으로 받아친다";
         }
-        if (l.text().equals(who.deflect()) || l.text().equals(LOCKED_ANALYSIS)) {
+        if (l.text().equals(LOCKED_ANALYSIS)) {
+            return "네 분야라 볼 수는 있지만, 이것과 이어지는 단서가 더 있어야 알 수 있다는 뜻이다. "
+                    + "권한이나 기록이 없다는 핑계는 대지 않는다. 이 문장을 그대로 쓰지 않아도 되고, 앞에서 한 표현을 되풀이하지 않는다";
+        }
+        if (l.text().equals(who.deflect())) {
             return "모르거나 지금은 더 말할 게 없다는 뜻만 짧게 전한다. 이 문장을 그대로 쓰지 않아도 되고, 앞에서 한 표현을 되풀이하지 않는다";
         }
         return null;
