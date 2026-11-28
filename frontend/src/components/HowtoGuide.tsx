@@ -24,14 +24,19 @@ function steps(aiEnabled: boolean): Step[] {
       scene: HOWTO_SCENES.investigate,
       label: '탐정이 머리 위에 ?가 뜬 괘종시계 앞에서 Space를 누르는 그림',
       overlay: <kbd className="scene-key">Space</kbd>,
-      text: <>?가 뜬 곳을 바라보고 Space를 누르면 조사한다. 먼저 시신부터 살펴보자.</>,
+      text: (
+        <>
+          머리 위에 <MapMark />가 뜬 곳 앞에 서서 <kbd>Space</kbd>를 누르면 살펴볼 수 있어요. 먼저 시신부터 확인해
+          보세요.
+        </>
+      ),
     },
     {
       title: '다시 보기',
       scene: HOWTO_SCENES.revisit,
       label: '이미 조사한 책상을 다시 살피자 새 단서가 나오는 그림',
       overlay: <span className="scene-chip">새 단서</span>,
-      text: <>새로 알게 된 것이 있으면 이미 조사한 곳도 다시 살펴보자. 처음엔 없던 단서가 나올 수 있다.</>,
+      text: <>새로 알게 된 게 있으면 이미 본 곳도 다시 살펴보세요. 처음엔 못 보던 단서가 나오기도 해요.</>,
     },
     {
       title: '대화',
@@ -40,8 +45,8 @@ function steps(aiEnabled: boolean): Step[] {
       overlay: <span className="scene-chip">누구신가요?</span>,
       text: (
         <>
-          {aiEnabled ? '말을 걸어 추천 질문이나 직접 쓴 문장으로 묻는다.' : '말을 걸어 추천 질문으로 묻는다.'} 수첩의 단서를
-          첨부하면 그 단서를 보여 주며 묻는다.
+          사람에게 말을 걸면 {aiEnabled ? '추천 질문을 누르거나 하고 싶은 말을 직접 써서' : '추천 질문을 눌러'} 물어볼 수
+          있어요. 수첩의 단서를 첨부하면 그걸 보여 주며 물어봐요.
         </>
       ),
     },
@@ -50,23 +55,42 @@ function steps(aiEnabled: boolean): Step[] {
       scene: HOWTO_SCENES.analyze,
       label: '탐정이 의무실에서 선상 의사에게 감정을 맡기는 그림',
       overlay: <span className="scene-chip">감정 의뢰</span>,
-      text: <>승무원에게 단서를 첨부해 보내면 감정해 준다. 막히면 승무원에게 조언을 구하자.</>,
+      text: <>승무원에게 단서를 첨부해 보내면 감정해 줘요. 어디부터 봐야 할지 막막하면 승무원에게 조언을 구해 보세요.</>,
     },
     {
       title: '모순 지적',
       scene: HOWTO_SCENES.contradict,
       label: '탐정이 용의자를 가리키며 모순을 지적하는 그림',
       overlay: <span className="scene-chip">모순 지적</span>,
-      text: <>증언과 맞지 않는 증거를 찾으면 그 증언에 모순을 지적한다. 틀리면 신뢰도가 1 깎이고, 모두 잃으면 수사에서 빠진다.</>,
+      text: (
+        <>
+          증언과 맞지 않는 증거를 찾았다면 그 증언에 모순을 지적하세요. 틀리면 신뢰도가 1 깎이고, 다 잃으면 수사에서
+          빠지게 돼요.
+        </>
+      ),
     },
     {
       title: '범인 지목',
       scene: HOWTO_SCENES.accuse,
       label: '탐정이 범인을 가리키자 범인이 움찔하는 그림',
       overlay: <span className="scene-mark">반론을 깼다</span>,
-      text: <>모두가 모인 로비에서 범인 앞에 서서 지목한다. 반론에는 단서를 첨부해 반박하고, 범인이 아니면 어떤 증거로도 깨지지 않는다.</>,
+      text: (
+        <>
+          범인 지목을 누르면 모두가 로비에 모여요. 범인 앞에서 지목하고, 반론마다 맞는 단서를 첨부해 반박하세요. 범인이
+          아니라면 어떤 증거로도 반론이 깨지지 않아요.
+        </>
+      ),
     },
   ]
+}
+
+/** 맵에서 조사할 곳 머리 위에 뜨는 ? 상자와 같은 모양 */
+function MapMark() {
+  return (
+    <span className="map-mark" role="img" aria-label="물음표 표시">
+      ?
+    </span>
+  )
 }
 
 interface Props {
@@ -133,7 +157,7 @@ export function HowtoGuide({ aiEnabled, onClose }: Props) {
         <HowtoScene key={step.title} scene={step.scene} label={step.label} zoom={zoom}>
           {step.overlay}
         </HowtoScene>
-        <div className="guide-text" style={{ maxWidth: 128 * zoom }}>
+        <div className="guide-card" style={{ width: 128 * zoom }}>
           <h3>
             {index + 1}. {step.title}
           </h3>
@@ -141,12 +165,14 @@ export function HowtoGuide({ aiEnabled, onClose }: Props) {
         </div>
       </div>
 
-      <div className="guide-nav">
+      <div className="guide-nav" style={{ width: 128 * zoom }}>
         <button className="btn" disabled={index === 0} onClick={() => setIndex(index - 1)}>
           이전 <kbd>←</kbd>
         </button>
-        <span className="muted small">
-          {index + 1} / {all.length}
+        <span className="guide-dots" aria-label={`${all.length}단계 중 ${index + 1}단계`}>
+          {all.map((s, n) => (
+            <span key={s.title} className={n === index ? 'pip on' : 'pip'} />
+          ))}
         </span>
         {last ? (
           <button className="btn primary" onClick={onClose}>
