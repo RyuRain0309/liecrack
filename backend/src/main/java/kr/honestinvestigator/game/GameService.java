@@ -126,6 +126,66 @@ public class GameService {
         }
     }
 
+    /**
+     * 최후의 반론에 증거를 내민다(탐정이 쓴 말을 함께). 깨졌는지는 내민 증거로 사건 데이터가 먼저 정하고,
+     * AI가 쓸 수 있으면 지목당한 사람이 받아친 말에 그 말과 증거에 맞춘 말투를 입힌다. 실패하면 대본 대사를 그대로 둔다.
+     */
+    public GameView rebut(String gameId, String evidenceId, String message) {
+        if (message != null && message.strip().length() > limits.maxMessageLength()) {
+            throw new GameRuleException(RuleViolation.BAD_MESSAGE,
+                    "할 말은 %d자까지 쓸 수 있다".formatted(limits.maxMessageLength()));
+        }
+        Game game = find(gameId);
+        Game.ConfrontTurn turn;
+        VoiceRequest request = null;
+        synchronized (game) {
+            turn = game.present(evidenceId, message);
+            if (voice.available()) {
+                request = game.prepareConfrontVoice(turn, limits);
+            }
+        }
+        if (request != null) {
+            try {
+                VoiceReply reply = voice.reply(request);
+                synchronized (game) {
+                    game.applyConfrontVoice(turn, reply);
+                }
+            } catch (RuntimeException e) {
+                log.warn("대결 말투 입히기 실패, 대본 대사로 둔다 (game {}): {}", gameId, e.getMessage());
+            }
+        }
+        return view(game);
+    }
+
+    /**
+     * 최후의 반론 중 증거 없이 하는 말. AI가 지목당한 사람을 연기해 받아친다(판정·신뢰도 변화 없음).
+     * AI 호출은 게임 잠금 밖에서 하고, 실패하면 횟수를 차감하지 않고 AI_ERROR로 알린다.
+     */
+    public GameView confrontTalk(String gameId, String message) {
+        if (!voice.available()) {
+            throw new GameRuleException(RuleViolation.AI_UNAVAILABLE, "AI가 연결되지 않아 증거 없이 말할 수는 없다");
+        }
+        Game game = find(gameId);
+        VoiceRequest request;
+        String npcId;
+        synchronized (game) {
+            request = game.prepareConfrontTalk(message, limits);
+            npcId = game.accusedNpcId();
+        }
+        VoiceReply reply;
+        try {
+            reply = voice.reply(request);
+        } catch (VoiceException e) {
+            log.warn("대결 중 말하기 실패 (game {}, npc {}): {}", gameId, npcId, e.getMessage());
+            throw new GameRuleException(RuleViolation.AI_ERROR,
+                    Josa.iGa(request.npcName()) + " 대답하지 못했다. 잠시 뒤 다시 말해 보자.");
+        }
+        synchronized (game) {
+            game.applyConfrontTalk(npcId, message, reply);
+            return mapper.toView(game, aiEnabled());
+        }
+    }
+
     private boolean aiEnabled() {
         return voice.available();
     }

@@ -102,6 +102,105 @@ class GameServiceChatTest {
         });
     }
 
+    /** case_001: 시신만 조사하고 그 사람을 지목해 대결을 시작한다 */
+    private static String confronting(GameService service, String npcId) {
+        String id = service.create("case_001").gameId();
+        service.act(id, g -> {
+            g.start();
+            g.investigate("vip_suite_bed");
+            g.beginAccusation();
+            g.accuse(npcId);
+        });
+        return id;
+    }
+
+    @Test
+    void 대결에서는_내민_증거로_판정하고_AI는_받아친_말에만_말투를_입힌다() {
+        FakeVoice voice = new FakeVoice();
+        GameService service = new GameService(SCENARIOS, voice, 200, 300, 12);
+        String id = confronting(service, "jeong_taeo");
+        String claim = service.find(id).currentClaim();
+
+        // AI가 단서를 털어놓았다고 해도 판정과 수첩은 서버가 정한 그대로다
+        voice.next = new VoiceReply("시신이 내 말과 무슨 상관이오? 생사람 잡지 마시오.", List.of("c1_sat_call"));
+        GameView v = service.rebut(id, "c1_body", "당신이 회장님을 이렇게 만들었소");
+
+        VoiceRequest sent = voice.last.get();
+        assertThat(sent.accused()).isTrue();
+        assertThat(sent.voiceOnly()).isTrue();
+        assertThat(sent.revealable()).isEmpty();
+        assertThat(sent.deliver()).extracting(VoiceRequest.Fact::text)
+                .containsExactly("그게 내 말과 무슨 상관이오? 생사람 잡지 마시오.");
+        assertThat(sent.accusation().claim()).isEqualTo(claim);
+        assertThat(sent.accusation().shown().gist()).isEqualTo("회장의 시신");
+        assertThat(sent.message()).isEqualTo("당신이 회장님을 이렇게 만들었소 (회장의 시신)");
+
+        assertThat(v.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
+        assertThat(v.accusation().lines()).extracting(GameView.ConfrontLineView::text)
+                .containsExactly(claim, "당신이 회장님을 이렇게 만들었소 (회장의 시신)",
+                        "시신이 내 말과 무슨 상관이오? 생사람 잡지 마시오.");
+        assertThat(v.accusation().lines().getLast().mark()).isEqualTo(Line.Mark.MISS);
+        assertThat(v.notebook()).extracting(GameView.NoteView::clueId).doesNotContain("c1_sat_call");
+        LeakCheck.assertNoLeak(service.find(id), v);
+    }
+
+    @Test
+    void 대결에서_말투_입히기가_실패하거나_AI가_없으면_대본_대사를_그대로_둔다() {
+        FakeVoice voice = new FakeVoice();
+        voice.fail = true;
+        GameService service = new GameService(SCENARIOS, voice, 200, 300, 12);
+        String id = confronting(service, "jeong_taeo");
+        GameView v = service.rebut(id, "c1_body", null);
+        assertThat(v.accusation().lines()).extracting(GameView.ConfrontLineView::text)
+                .endsWith("이걸 보십시오. (회장의 시신)", "그게 내 말과 무슨 상관이오? 생사람 잡지 마시오.");
+        assertThat(service.find(id).chatCalls()).isZero();
+
+        GameService offline = new GameService(SCENARIOS, NpcVoice.DISABLED, 200, 300, 12);
+        String other = confronting(offline, "jeong_taeo");
+        GameView w = offline.rebut(other, "c1_body", "보시오");
+        assertThat(w.accusation().lines().getLast().text()).isEqualTo("그게 내 말과 무슨 상관이오? 생사람 잡지 마시오.");
+    }
+
+    @Test
+    void 대결_중_증거_없이_한_말에는_AI가_받아치고_판정은_없다() {
+        FakeVoice voice = new FakeVoice();
+        GameService service = new GameService(SCENARIOS, voice, 1, 300, 12);
+        String id = confronting(service, "han_jaemin");
+        String claim = service.find(id).currentClaim();
+
+        voice.next = new VoiceReply("증거도 없이 저를 몰아가지 마세요.", List.of("c1_jaemin_heard"));
+        GameView v = service.confrontTalk(id, "당신이 범인이지?");
+
+        VoiceRequest sent = voice.last.get();
+        assertThat(sent.accused()).isTrue();
+        assertThat(sent.voiceOnly()).isFalse();
+        assertThat(sent.revealable()).isEmpty();
+        assertThat(sent.accusation()).isEqualTo(new VoiceRequest.Accusation(claim, null));
+        assertThat(v.accusation().lines()).extracting(GameView.ConfrontLineView::text)
+                .containsExactly(claim, "당신이 범인이지?", "증거도 없이 저를 몰아가지 마세요.");
+        assertThat(v.accusation().confront().claim()).isEqualTo(claim);
+        assertThat(v.credibility()).isEqualTo(Game.MAX_CREDIBILITY);
+        assertThat(v.notebook()).extracting(GameView.NoteView::clueId).containsExactly("c1_body");
+        // AI 횟수를 다 쓰면 더 말할 수 없다(증거는 계속 내밀 수 있다)
+        assertRule(() -> service.confrontTalk(id, "또 묻겠소"), RuleViolation.AI_LIMIT);
+        LeakCheck.assertNoLeak(service.find(id), v);
+    }
+
+    @Test
+    void AI가_없거나_실패하면_대결_중_증거_없이_말할_수_없다() {
+        GameService offline = new GameService(SCENARIOS, NpcVoice.DISABLED, 200, 300, 12);
+        String id = confronting(offline, "han_jaemin");
+        assertRule(() -> offline.confrontTalk(id, "범인이지?"), RuleViolation.AI_UNAVAILABLE);
+
+        FakeVoice voice = new FakeVoice();
+        voice.fail = true;
+        GameService service = new GameService(SCENARIOS, voice, 200, 300, 12);
+        String other = confronting(service, "han_jaemin");
+        assertRule(() -> service.confrontTalk(other, "범인이지?"), RuleViolation.AI_ERROR);
+        assertThat(service.find(other).confrontLines()).hasSize(1);
+        assertThat(service.find(other).chatCalls()).isZero();
+    }
+
     private static GameView.PersonView person(GameView v, String npcId) {
         return v.people().stream().filter(p -> p.npcId().equals(npcId)).findFirst().orElseThrow();
     }

@@ -177,7 +177,7 @@ class GameViewMapperTest {
         assertThat(c.total()).isEqualTo(3);
         assertThat(c.claim()).isEqualTo("범인의 기회 반론");
         assertThat(v.accusation().lines()).containsExactly(
-                new GameView.ConfrontLineView("n_culprit", "범인의 기회 반론", Line.Mark.NONE));
+                new GameView.ConfrontLineView("n_culprit", "범인의 기회 반론", Line.Mark.NONE, true));
         assertThat(v.confrontPaused()).isFalse();
         LeakCheck.assertNoLeak(g, v);
     }
@@ -252,7 +252,7 @@ class GameViewMapperTest {
         assertThat(v.plan()).isNull();
         assertThat(v.accusation().confront().accusedId()).isEqualTo("n_other");
         assertThat(v.accusation().lines()).last()
-                .isEqualTo(new GameView.ConfrontLineView("n_other", "다른 사람의 반박 대사", Line.Mark.MISS));
+                .isEqualTo(new GameView.ConfrontLineView("n_other", "다른 사람의 반박 대사", Line.Mark.MISS, false));
         assertThat(v.reveal().ending()).isEqualTo(Verdict.Ending.WRONG_CULPRIT);
         assertThat(v.reveal().accusedId()).isEqualTo("n_other");
     }

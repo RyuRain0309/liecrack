@@ -7,11 +7,13 @@ import java.util.List;
  * 진상, 범인 여부, 아직 깨지 않은 모순의 자백, 다른 인물의 증언은 넣지 않는다.
  * 두 가지로 쓴다: 자유 질문(AI가 revealable에서 털어놓을 것을 고른다)과
  * 말투 입히기(deliver에 대본으로 정해진 대답이 있고, AI는 그 내용을 인물 말투로 옮기기만 한다. revealable은 비어 있다).
+ * 범인으로 지목당해 맞서는 중(accusation)에도 같은 두 가지로 쓰되, 털어놓을 말은 없다. 그 사람이 범인인지는 담지 않는다.
  *
  * @param said       이미 한 말(어긋나지 않게)
  * @param revealable 질문이 닿으면 털어놓을 수 있는 말. 추천 질문으로 얻을 수 있는 것과 같은 집합
  * @param history    최근 대화(오래된 것부터)
- * @param deliver    대본으로 정해진 이번 대답(추천 질문·단서 첨부). 비어 있지 않으면 말투 입히기
+ * @param deliver    대본으로 정해진 이번 대답(추천 질문·단서 첨부·대결에서 받아친 말). 비어 있지 않으면 말투 입히기
+ * @param accusation 범인으로 지목당해 맞서는 중이면 그 반론과 방금 내민 증거(아니면 null)
  */
 public record VoiceRequest(
         String npcName,
@@ -25,13 +27,22 @@ public record VoiceRequest(
         List<Fact> revealable,
         List<Turn> history,
         String message,
-        List<Fact> deliver) {
+        List<Fact> deliver,
+        Accusation accusation) {
 
     public VoiceRequest {
         said = List.copyOf(said);
         revealable = List.copyOf(revealable);
         history = List.copyOf(history);
         deliver = List.copyOf(deliver);
+    }
+
+    /** 대본 대사에 말투 입히기 또는 자유 질문(지목 장면이 아니다). */
+    public VoiceRequest(String npcName, String npcTitle, String npcDescription, String persona, boolean suspect,
+                        String setting, String detectiveName, List<Fact> said, List<Fact> revealable, List<Turn> history,
+                        String message, List<Fact> deliver) {
+        this(npcName, npcTitle, npcDescription, persona, suspect, setting, detectiveName, said, revealable, history,
+                message, deliver, null);
     }
 
     /** 자유 질문(대본으로 정해진 대답이 없다). */
@@ -45,6 +56,20 @@ public record VoiceRequest(
     /** 대본 대사에 말투만 입히는 요청인지. */
     public boolean voiceOnly() {
         return !deliver.isEmpty();
+    }
+
+    /** 범인으로 지목당해 맞서는 중인지. */
+    public boolean accused() {
+        return accusation != null;
+    }
+
+    /**
+     * 지목당한 사람이 맞서는 상황. 범인인지, 반론을 깰 증거가 무엇인지는 담지 않는다.
+     *
+     * @param claim 지목당한 뒤 지금 내세우는 반론(이미 한 말)
+     * @param shown 탐정이 방금 내민 증거(말만 했으면 null)
+     */
+    public record Accusation(String claim, Fact shown) {
     }
 
     /**

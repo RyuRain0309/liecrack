@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import kr.honestinvestigator.ai.VoiceReply;
+import kr.honestinvestigator.ai.VoiceRequest;
 import kr.honestinvestigator.scenario.Fixtures;
 import kr.honestinvestigator.scenario.model.Topic;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -329,7 +331,8 @@ class GameTest {
         g.beginAccusation();
         g.accuse("n_culprit");
         assertThat(g.phase()).isEqualTo(GamePhase.CONFRONT);
-        assertThat(g.confrontLines().getLast()).isEqualTo(new ConfrontLine("n_culprit", "범인의 기회 반론", Line.Mark.NONE));
+        assertThat(g.confrontLines().getLast())
+                .isEqualTo(new ConfrontLine("n_culprit", "범인의 기회 반론", Line.Mark.NONE, true));
 
         assertThat(g.rebut("k_trace")).isEmpty();
         assertThat(g.rebuttalIndex()).isEqualTo(1);
@@ -346,19 +349,62 @@ class GameTest {
     }
 
     @Test
+    void 증거를_내밀며_한_말은_탐정의_대사로만_남고_판정은_증거로_한다() {
+        Game g = collected();
+        g.beginAccusation();
+        g.accuse("n_culprit");
+        // 말이 그럴듯해도 증거가 틀리면 헛짚은 것이다
+        Game.ConfrontTurn miss = g.present("k_motive", "  당신이 흔적을 남겼소  ");
+        assertThat(miss.lines()).extracting(ConfrontLine::text).containsExactly("당신이 흔적을 남겼소 (동기)", "범인의 반박 대사");
+        assertThat(miss.claim()).isEqualTo("범인의 기회 반론");
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
+
+        Game.ConfrontTurn hit = g.present("k_trace", null);
+        assertThat(hit.lines()).containsExactly(
+                new ConfrontLine(null, "이걸 보십시오. (흔적)", Line.Mark.NONE, false),
+                new ConfrontLine("n_culprit", "기회 반론이 깨진 대사", Line.Mark.BROKEN, false),
+                new ConfrontLine("n_culprit", "범인의 수단 반론", Line.Mark.NONE, true));
+    }
+
+    @Test
+    void 대결_중_증거_없이_한_말은_판정_없이_남고_AI_횟수에_들어간다() {
+        ChatLimits limits = new ChatLimits(200, 300, 12);
+        Game g = collected();
+        g.beginAccusation();
+        g.accuse("n_other");
+        VoiceRequest r = g.prepareConfrontTalk("솔직히 말하시오", limits);
+        assertThat(r.accused()).isTrue();
+        assertThat(r.voiceOnly()).isFalse();
+        assertThat(r.revealable()).isEmpty();
+        assertThat(r.accusation()).isEqualTo(new VoiceRequest.Accusation("다른 사람의 반론", null));
+
+        g.applyConfrontTalk("n_other", "솔직히 말하시오", new VoiceReply("저는 아무 짓도 안 했어요.", List.of("k_motive")));
+        assertThat(g.confrontLines()).extracting(ConfrontLine::text)
+                .containsExactly("다른 사람의 반론", "솔직히 말하시오", "저는 아무 짓도 안 했어요.");
+        assertThat(g.confrontLines().getLast().claim()).isFalse();
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY);
+        assertThat(g.chatCalls()).isEqualTo(1);
+        assertThat(g.currentClaim()).isEqualTo("다른 사람의 반론");
+        assertRule(() -> g.prepareConfrontTalk(" ", limits), RuleViolation.BAD_MESSAGE);
+        assertRule(() -> g.applyConfrontTalk("n_culprit", "누구죠", new VoiceReply("-", List.of())),
+                RuleViolation.WRONG_PHASE);
+    }
+
+    @Test
     void 범인이_아닌_사람을_지목해도_대결이_시작되고_어떤_증거로도_깨지지_않는다() {
         Game g = collected();
         g.beginAccusation();
         g.accuse("n_other");
         assertThat(g.phase()).isEqualTo(GamePhase.CONFRONT);
         assertThat(g.currentClaim()).isEqualTo("다른 사람의 반론");
-        assertThat(g.confrontLines().getLast()).isEqualTo(new ConfrontLine("n_other", "다른 사람의 반론", Line.Mark.NONE));
+        assertThat(g.confrontLines().getLast())
+                .isEqualTo(new ConfrontLine("n_other", "다른 사람의 반론", Line.Mark.NONE, true));
 
         // 범인의 첫 반론을 깨는 증거도 소용없다. 범인에게 틀린 증거를 낸 것과 똑같이 신뢰도가 깎인다
         assertThat(g.rebut("k_trace")).isEmpty();
         assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
         assertThat(g.confrontLines().getLast())
-                .isEqualTo(new ConfrontLine("n_other", "다른 사람의 반박 대사", Line.Mark.MISS));
+                .isEqualTo(new ConfrontLine("n_other", "다른 사람의 반박 대사", Line.Mark.MISS, false));
         assertThat(g.stageIndex()).isZero();
         assertThat(g.rebuttalIndex()).isEqualTo(-1);
         assertThat(g.missedRebuttalEvidence()).containsExactly("k_trace");
@@ -427,7 +473,7 @@ class GameTest {
         assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
         assertThat(g.rebuttalIndex()).isZero();
         assertThat(g.confrontLines().getLast())
-                .isEqualTo(new ConfrontLine("n_culprit", "범인의 반박 대사", Line.Mark.MISS));
+                .isEqualTo(new ConfrontLine("n_culprit", "범인의 반박 대사", Line.Mark.MISS, false));
         assertThat(g.missedRebuttalEvidence()).containsExactly("k_motive");
         assertRule(() -> g.rebut("k_motive"), RuleViolation.ALREADY_TRIED);
         assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);

@@ -216,7 +216,7 @@ public final class GameViewMapper {
     }
 
     private static ConfrontLineView confrontLine(ConfrontLine l) {
-        return new ConfrontLineView(l.npcId(), l.text(), l.mark());
+        return new ConfrontLineView(l.npcId(), l.text(), l.mark(), l.claim());
     }
 
     private static LogView log(LogEntry e) {

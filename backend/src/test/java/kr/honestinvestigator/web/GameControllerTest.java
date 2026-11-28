@@ -167,6 +167,17 @@ class GameControllerTest {
         // 문장만 보내면 AI 자유 질문(키가 없으면 쓸 수 없다)
         act(id, "talk", "{\"npcId\":\"jeong_taeo\",\"message\":\"어디 계셨습니까?\"}")
                 .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+        // 대결 중 증거 없이 말하기도 AI가 있어야 한다. 증거를 내밀며 쓴 말은 탐정의 대사로 남는다
+        act(id, "investigate", "{\"pointId\":\"vip_suite_bed\"}");
+        mvc.perform(post("/api/games/" + id + "/accusation/begin"));
+        act(id, "accuse", "{\"culpritNpcId\":\"han_jaemin\"}");
+        act(id, "accusation/talk", "{\"message\":\"당신이 범인이지?\"}")
+                .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+        act(id, "rebut", "{\"evidenceId\":\"c1_body\",\"message\":\"이걸 보시오\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accusation.lines[1].text").value("이걸 보시오 (회장의 시신)"))
+                .andExpect(jsonPath("$.accusation.lines[0].claim").value(true))
+                .andExpect(jsonPath("$.accusation.lines[2].mark").value("MISS"));
         mvc.perform(get("/api/games/nope")).andExpect(status().isNotFound());
         mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON).content("{\"caseId\":\"nope\"}"))
                 .andExpect(status().isNotFound());

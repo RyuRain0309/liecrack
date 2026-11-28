@@ -11,6 +11,8 @@ import kr.honestinvestigator.scenario.ScenarioRegistry;
 import kr.honestinvestigator.scenario.model.CaseFile;
 import kr.honestinvestigator.scenario.model.Clue;
 import kr.honestinvestigator.scenario.model.Contradiction;
+import kr.honestinvestigator.scenario.model.Defense;
+import kr.honestinvestigator.scenario.model.Rebuttal;
 import kr.honestinvestigator.scenario.model.Topic;
 import org.junit.jupiter.api.Test;
 
@@ -102,6 +104,67 @@ class PromptBuilderTest {
         for (Contradiction x : c.contradictions()) {
             assertThat(prompt).doesNotContain(x.reaction());
         }
+    }
+
+    /** 그 사람을 지목해 증거 없이 말을 건다(첫 반론 앞) */
+    private static String accusedPrompt(String npcId) {
+        Game g = case001();
+        g.ask(npcId, Topic.ALIBI);
+        g.beginAccusation();
+        g.accuse(npcId);
+        return PromptBuilder.system(g.prepareConfrontTalk("당신이 범인이지?", LIMITS));
+    }
+
+    @Test
+    void 지목당한_사람의_프롬프트에는_지금_반론과_이미_한_말만_있고_범인인지는_없다() {
+        CaseFile c = CATALOG.cases().get("case_001");
+        String culprit = c.truth().culpritNpcId();
+        for (String npcId : List.of(culprit, "han_jaemin")) {
+            String prompt = accusedPrompt(npcId);
+            String claim = npcId.equals(culprit) ? c.truth().rebuttals().getFirst().claim()
+                    : c.truth().defenses().stream().filter(d -> d.npcId().equals(npcId)).findFirst().orElseThrow().claim();
+
+            assertThat(prompt).as(npcId).contains("범인으로 지목했고", "[지목당한 뒤 네가 내세운 반론]", claim, "굽히지 않는다",
+                    "{\"reply\": \"인물의 말\"}");
+            assertThat(prompt).as(npcId).doesNotContain("[털어놓을 수 있는 말]", "reveal", "[이번에 할 말]",
+                    c.truth().explanation(), c.truth().confession(), "진범", "무고");
+            c.truth().timeline().forEach(e -> assertThat(prompt).doesNotContain(e.event()));
+            for (Rebuttal r : c.truth().rebuttals()) {
+                assertThat(prompt).doesNotContain(r.reply());
+                if (!r.claim().equals(claim)) {
+                    assertThat(prompt).as("지금 반론이 아닌 반론").doesNotContain(r.claim());
+                }
+            }
+            for (Defense d : c.truth().defenses()) {
+                if (!d.claim().equals(claim)) {
+                    assertThat(prompt).as("다른 사람의 반론").doesNotContain(d.claim());
+                }
+            }
+        }
+        // 범인이든 아니든 역할과 규칙은 똑같다(말투로 티가 나지 않게)
+        String rules = "[규칙]";
+        String a = accusedPrompt(culprit);
+        String b = accusedPrompt("han_jaemin");
+        assertThat(a.substring(a.indexOf(rules))).isEqualTo(b.substring(b.indexOf(rules)));
+    }
+
+    @Test
+    void 대결에서_증거를_내밀면_받아친_말에_말투만_입히고_내민_증거를_알려_준다() {
+        Game g = case001();
+        g.investigate("vip_suite_bed");
+        g.beginAccusation();
+        g.accuse("jeong_taeo");
+        Game.ConfrontTurn turn = g.present("c1_body", "이걸 보고도 모른다고 하겠소?");
+        VoiceRequest r = g.prepareConfrontVoice(turn, LIMITS);
+        String prompt = PromptBuilder.system(r);
+        CaseFile c = g.caseFile();
+
+        assertThat(r.voiceOnly()).isTrue();
+        assertThat(prompt).contains("[이번에 할 말]", "그게 내 말과 무슨 상관이오?", "[탐정이 방금 내민 증거]", "회장의 시신",
+                "그 증거를 짚어 받아쳐도 좋다", "{\"reply\": \"인물의 말\"}");
+        assertThat(prompt).doesNotContain("[털어놓을 수 있는 말]", c.truth().explanation(), c.truth().confession());
+        c.truth().rebuttals().forEach(x -> assertThat(prompt).doesNotContain(x.reply()));
+        assertThat(PromptBuilder.messages(r).getLast().text()).isEqualTo("이걸 보고도 모른다고 하겠소? (회장의 시신)");
     }
 
     @Test

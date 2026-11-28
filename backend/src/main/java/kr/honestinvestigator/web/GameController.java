@@ -45,7 +45,11 @@ public class GameController {
     public record AccuseRequest(String culpritNpcId) {
     }
 
-    public record RebutRequest(String evidenceId) {
+    /** @param message 탐정이 직접 쓴 말(비면 "이걸 보십시오.") */
+    public record RebutRequest(String evidenceId, String message) {
+    }
+
+    public record ConfrontTalkRequest(String message) {
     }
 
     @PostMapping
@@ -110,9 +114,15 @@ public class GameController {
         return games.act(id, g -> g.retreat());
     }
 
-    /** 최후의 반론에 증거 내밀기. */
+    /** 최후의 반론에 증거 내밀기(탐정이 쓴 말을 함께. AI가 있으면 지목당한 사람이 그 말에 맞춰 받아친다). */
     @PostMapping("/{id}/rebut")
     public GameView rebut(@PathVariable String id, @RequestBody RebutRequest req) {
-        return games.act(id, g -> g.rebut(req.evidenceId()));
+        return games.rebut(id, req.evidenceId(), req.message());
+    }
+
+    /** 최후의 반론 중 증거 없이 말하기. AI가 지목당한 사람을 연기해 받아친다(판정 없음). */
+    @PostMapping("/{id}/accusation/talk")
+    public GameView confrontTalk(@PathVariable String id, @RequestBody ConfrontTalkRequest req) {
+        return games.confrontTalk(id, req.message());
     }
 }

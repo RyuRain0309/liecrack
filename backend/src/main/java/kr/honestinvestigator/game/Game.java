@@ -87,6 +87,8 @@ public final class Game {
      * 대결에서 오간 말(다른 사람을 다시 지목해도 이어 붙는다), 반론마다 헛짚은 증거(키: {@link #stageKey()})
      */
     private String accusedNpcId;
+    /** 지금 지목한 사람과의 대결이 confrontLines의 어디서 시작했는지(AI에 넘길 최근 대화는 여기서부터) */
+    private int accusedFrom;
     private int rebuttalIndex = -1;
     private final List<ConfrontLine> confrontLines = new ArrayList<>();
     private final Map<String, Set<String>> rebuttalMissed = new HashMap<>();
@@ -648,19 +650,46 @@ public final class Game {
         record("%s 범인으로 지목했다.".formatted(Josa.eulReul(accused.name())), List.of());
         transition(GamePhase.CONFRONT);
         accusedNpcId = npcId;
+        accusedFrom = confrontLines.size();
         if (accusedIsCulprit() && rebuttalIndex < 0) {
             rebuttalIndex = 0;
         }
-        confrontLines.add(ConfrontLine.by(npcId, currentClaim()));
+        confrontLines.add(ConfrontLine.claimBy(npcId, currentClaim()));
+    }
+
+    /**
+     * 대결 한 차례: confrontLines의 [from, from + lines.size())에 남긴 말. 첫 줄은 탐정의 말(내민 증거 제목을 덧붙임),
+     * 둘째 줄은 지목당한 사람이 받아친 말(깨진 대답이나 헛짚은 증거에 받아친 말), 그 뒤는 다음 반론이나 자백.
+     * AI가 받아친 말에 말투를 입힐 때 이 범위가 그대로인지 확인한다.
+     *
+     * @param claim 증거를 내밀 때 지목당한 사람이 내세우던 반론
+     */
+    public record ConfrontTurn(int from, List<ConfrontLine> lines, String evidenceId, String claim) {
+
+        public ConfrontTurn {
+            lines = List.copyOf(lines);
+        }
+
+        int to() {
+            return from + lines.size();
+        }
+    }
+
+    /** 지금 반론에 증거를 내민다({@link #present}에서 탐정의 말 없이). @return 게임이 끝났으면 결과 */
+    public synchronized Optional<Verdict> rebut(String evidenceId) {
+        present(evidenceId, null);
+        return Optional.ofNullable(verdict);
     }
 
     /**
      * 지금 반론에 증거를 내민다. 범인의 반론을 깨면 다음 반론(마지막이면 자백·해결), 아니면 신뢰도 -1.
      * 범인이 아닌 사람에게는 어떤 증거도 맞지 않고, 범인에게 틀린 증거를 낸 것과 똑같이 보인다.
+     * 판정은 내민 증거로만 하고, 탐정의 말은 대사로만 남긴다. AI가 쓸 수 있으면 {@link #prepareConfrontVoice}·
+     * {@link #applyConfrontVoice}로 받아친 말에 말투를 입힌다(대본 대사가 먼저 남아 AI가 실패해도 이어진다).
      *
-     * @return 게임이 끝났으면 결과
+     * @param message 탐정이 직접 쓴 말(비면 "이걸 보십시오.")
      */
-    public synchronized Optional<Verdict> rebut(String evidenceId) {
+    public synchronized ConfrontTurn present(String evidenceId, String message) {
         requirePhase(GamePhase.CONFRONT);
         Clue evidence = inNotebook(evidenceId);
         Set<String> tried = rebuttalMissed.computeIfAbsent(stageKey(), k -> new HashSet<>());
@@ -668,8 +697,11 @@ public final class Game {
             throw new GameRuleException(RuleViolation.ALREADY_TRIED, "이미 내밀었다가 헛짚은 증거다: " + evidence.title());
         }
         presentations++;
+        int from = confrontLines.size();
+        String claim = currentClaim();
         Person accused = people.get(accusedNpcId);
-        confrontLines.add(ConfrontLine.byDetective("이걸 보십시오. (%s)".formatted(evidence.title())));
+        String say = message == null || message.isBlank() ? "이걸 보십시오." : message.strip();
+        confrontLines.add(ConfrontLine.byDetective("%s (%s)".formatted(say, evidence.title())));
         if (accusedIsCulprit() && currentRebuttal().evidence().contains(evidenceId)) {
             Rebuttal r = currentRebuttal();
             confrontLines.add(ConfrontLine.by(accusedNpcId, r.reply(), Line.Mark.BROKEN));
@@ -678,19 +710,99 @@ public final class Game {
             if (rebuttalIndex >= caseFile.truth().rebuttals().size()) {
                 confrontLines.add(ConfrontLine.by(accusedNpcId, caseFile.truth().confession()));
                 record("%s의 범행을 입증했다.".formatted(accused.name()), List.of());
-                return Optional.of(end(Verdict.Ending.SOLVED, accusedNpcId));
+                end(Verdict.Ending.SOLVED, accusedNpcId);
+            } else {
+                confrontLines.add(ConfrontLine.claimBy(accusedNpcId, currentRebuttal().claim()));
             }
-            confrontLines.add(ConfrontLine.by(accusedNpcId, currentRebuttal().claim()));
-            return Optional.empty();
+        } else {
+            tried.add(evidenceId);
+            credibility--;
+            confrontLines.add(ConfrontLine.by(accusedNpcId, accused.retort(), Line.Mark.MISS));
+            record("헛짚었다. 신뢰도 %d/%d".formatted(credibility, MAX_CREDIBILITY), List.of());
+            if (credibility <= 0) {
+                endConfrontation();
+            }
         }
-        tried.add(evidenceId);
-        credibility--;
-        confrontLines.add(ConfrontLine.by(accusedNpcId, accused.retort(), Line.Mark.MISS));
-        record("헛짚었다. 신뢰도 %d/%d".formatted(credibility, MAX_CREDIBILITY), List.of());
-        if (credibility <= 0) {
-            return Optional.of(endConfrontation());
+        return new ConfrontTurn(from, confrontLines.subList(from, confrontLines.size()), evidenceId, claim);
+    }
+
+    /**
+     * 받아친 말에 AI가 말투를 입힐 재료. 이번 차례가 그대로이고 AI 횟수가 남았을 때만 만든다(아니면 null).
+     * 대본으로 정해진 받아친 말, 지목당한 뒤 내세우던 반론, 탐정의 말과 내민 증거, 그 사람이 이미 한 말만 넣는다.
+     * 범인인지, 다음 반론, 반론을 깰 증거, 자백은 넣지 않는다. 게임이 이 차례로 끝났어도 마무리 장면에 쓰도록 입힌다.
+     */
+    public synchronized VoiceRequest prepareConfrontVoice(ConfrontTurn turn, ChatLimits limits) {
+        if (chatCalls >= limits.maxCallsPerGame() || !unchanged(turn)) {
+            return null;
         }
-        return Optional.empty();
+        ConfrontLine said = turn.lines().get(1);
+        Clue shown = index.clue(turn.evidenceId()).orElseThrow();
+        return confrontRequest(person(said.npcId()), turn.from(), limits, turn.lines().getFirst().text(),
+                List.of(new VoiceRequest.Fact("", "", said.text(), null)),
+                new VoiceRequest.Accusation(turn.claim(), new VoiceRequest.Fact(shown.clueId(), shown.title(), shown.text(), null)));
+    }
+
+    /**
+     * AI가 말투를 입힌 말로 이번 차례의 받아친 말을 바꾼다(깨짐·헛짚음 표시는 그대로). 그사이 대결이 바뀌었으면 그대로 둔다.
+     * AI를 부른 횟수에 들어간다. @return 바꿨는지
+     */
+    public synchronized boolean applyConfrontVoice(ConfrontTurn turn, VoiceReply reply) {
+        if (!unchanged(turn)) {
+            return false;
+        }
+        chatCalls++;
+        int i = turn.from() + 1;
+        confrontLines.set(i, confrontLines.get(i).withText(reply.text()));
+        return true;
+    }
+
+    private boolean unchanged(ConfrontTurn turn) {
+        return confrontLines.size() == turn.to()
+                && confrontLines.subList(turn.from(), turn.to()).equals(turn.lines());
+    }
+
+    /**
+     * 대결 중 증거 없이 하는 말 준비. AI가 지목당한 사람을 연기해 받아친다. 털어놓을 말은 없고 판정·신뢰도 변화도 없다.
+     * AI 호출은 잠금 밖에서 하고 {@link #applyConfrontTalk}로 결과를 반영한다.
+     */
+    public synchronized VoiceRequest prepareConfrontTalk(String message, ChatLimits limits) {
+        requirePhase(GamePhase.CONFRONT);
+        String text = message == null ? "" : message.strip();
+        if (text.isEmpty() || text.length() > limits.maxMessageLength()) {
+            throw new GameRuleException(RuleViolation.BAD_MESSAGE,
+                    "할 말은 1~%d자로 해야 한다".formatted(limits.maxMessageLength()));
+        }
+        if (chatCalls >= limits.maxCallsPerGame()) {
+            throw new GameRuleException(RuleViolation.AI_LIMIT,
+                    "이번 게임에서 직접 말할 수 있는 %d번을 모두 썼다".formatted(limits.maxCallsPerGame()));
+        }
+        return confrontRequest(people.get(accusedNpcId), confrontLines.size(), limits, text, List.of(),
+                new VoiceRequest.Accusation(currentClaim(), null));
+    }
+
+    /**
+     * 증거 없이 한 말과 AI의 대답을 대결에 남긴다. 그사이 다른 사람을 지목했거나 대결이 끝났으면 받지 않는다.
+     *
+     * @param npcId 말을 걸 때 지목해 있던 사람
+     */
+    public synchronized void applyConfrontTalk(String npcId, String message, VoiceReply reply) {
+        requirePhase(GamePhase.CONFRONT);
+        if (!npcId.equals(accusedNpcId)) {
+            throw new GameRuleException(RuleViolation.WRONG_PHASE, "그사이 다른 사람을 지목했다");
+        }
+        chatCalls++;
+        confrontLines.add(ConfrontLine.byDetective(message.strip()));
+        confrontLines.add(ConfrontLine.by(accusedNpcId, reply.text()));
+    }
+
+    /** 지목당한 사람을 연기할 재료: 이미 한 말(수첩의 그 사람 증언), 이번 대결에서 오간 최근 말, 지금 반론. */
+    private VoiceRequest confrontRequest(Person who, int upTo, ChatLimits limits, String message,
+                                         List<VoiceRequest.Fact> deliver, VoiceRequest.Accusation accusation) {
+        List<VoiceRequest.Turn> history = confrontLines.subList(Math.max(accusedFrom, upTo - limits.historyLines()), upTo)
+                .stream().map(l -> new VoiceRequest.Turn(l.detective(), l.text())).toList();
+        return new VoiceRequest(who.name(), who.title(), who.description(), who.persona(), who.suspect(),
+                map.name() + ". " + caseFile.intro(), map.detective().name(), saidFacts(who.npcId()), List.of(), history,
+                message, deliver, accusation);
     }
 
     /**

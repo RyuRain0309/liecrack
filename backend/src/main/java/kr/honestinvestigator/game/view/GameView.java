@@ -142,8 +142,11 @@ public record GameView(
     public record AccusationView(List<Option> suspects, List<ConfrontLineView> lines, ConfrontView confront) {
     }
 
-    /** @param npcId 말한 인물(탐정이면 null) */
-    public record ConfrontLineView(String npcId, String text, Line.Mark mark) {
+    /**
+     * @param npcId 말한 인물(탐정이면 null)
+     * @param claim 지목당한 사람이 내세운 반론(지금 반론이면 대사창의 반론 칸에 따로 보인다)
+     */
+    public record ConfrontLineView(String npcId, String text, Line.Mark mark, boolean claim) {
     }
 
     /** @param cleared 혐의가 풀린 용의자 */
