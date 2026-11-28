@@ -1393,6 +1393,17 @@ section > .btn.primary,
   padding: 4px 0 4px 22px;
 }
 
+.person-row > .person-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.testimony-link {
+  flex: none;
+  margin-left: auto;
+  align-self: center;
+}
+
 .helper-list {
   display: flex;
   flex-direction: column;

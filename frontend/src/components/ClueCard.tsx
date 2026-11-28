@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ClueKind, Note, Person } from '../types'
 import { personSprite } from '../world/look'
 import { Face } from './Face'
@@ -52,18 +52,24 @@ function speakerOf(n: Note): string | null {
 export function ClueList({
   notes,
   people,
+  focusWho,
   victimPointId,
   full,
   empty,
 }: {
   notes: Note[]
   people: Person[]
+  /** 이 사람의 증언 묶음을 펼친 채로, 증언만 걸러 열고 그 자리로 옮긴다(용의자 칸에서 넘어올 때) */
+  focusWho?: string | null
   victimPointId?: string
   full?: boolean
   empty: string
 }) {
-  const [filter, setFilter] = useState<Filter>('ALL')
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
+  const [filter, setFilter] = useState<Filter>(focusWho ? 'TESTIMONY' : 'ALL')
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(focusWho ? [`who-${focusWho}`] : []))
+  useEffect(() => {
+    if (focusWho) document.getElementById(`head-${focusWho}`)?.scrollIntoView({ block: 'nearest' })
+  }, [focusWho])
   if (notes.length === 0) return <p className="muted">{empty}</p>
 
   const byId = new Map(notes.map((n) => [n.clueId, n]))
@@ -164,6 +170,7 @@ export function ClueList({
                 return (
                   <li key={key} className="speaker-group">
                     <button
+                      id={`head-${who}`}
                       className="speaker-head"
                       aria-expanded={expanded}
                       aria-controls={key}

@@ -28,6 +28,17 @@ function victimSeen(caseInfo: CaseInfo, notes: Note[]): boolean {
  */
 export function Notebook({ caseInfo: c, people, notes }: Props) {
   const [tab, setTab] = useState<Tab>('CLUES')
+  // 용의자 칸에서 "증언" 단추로 넘어오면 그 사람의 증언 묶음을 펼쳐 보인다
+  const [focusWho, setFocusWho] = useState<string | null>(null)
+  const changeTab = (t: Tab) => {
+    setFocusWho(null)
+    setTab(t)
+  }
+  const showTestimony = (npcId: string) => {
+    play('page')
+    setFocusWho(npcId)
+    setTab('CLUES')
+  }
   const suspects = people.filter((p) => p.met && p.suspect)
   const helpers = people.filter((p) => p.met && !p.suspect)
 
@@ -39,6 +50,7 @@ export function Notebook({ caseInfo: c, people, notes }: Props) {
       if (!step) return
       e.preventDefault()
       play('page')
+      setFocusWho(null)
       setTab((t) => TABS[(TABS.indexOf(t) + step + TABS.length) % TABS.length])
     }
     window.addEventListener('keydown', onKey)
@@ -48,21 +60,23 @@ export function Notebook({ caseInfo: c, people, notes }: Props) {
     <>
       <div className="tabs" role="tablist" aria-label="수첩 칸(Q·E로 이동)">
         <kbd aria-hidden="true">Q</kbd>
-        <Tab id="CASE" current={tab} onSelect={setTab}>
+        <Tab id="CASE" current={tab} onSelect={changeTab}>
           개요
         </Tab>
-        <Tab id="SUSPECTS" current={tab} onSelect={setTab}>
+        <Tab id="SUSPECTS" current={tab} onSelect={changeTab}>
           용의자 {suspects.length}
         </Tab>
-        <Tab id="CLUES" current={tab} onSelect={setTab}>
+        <Tab id="CLUES" current={tab} onSelect={changeTab}>
           단서 {notes.length}
         </Tab>
         <kbd aria-hidden="true">E</kbd>
       </div>
       <div role="tabpanel">
         {tab === 'CASE' && <CaseTab caseInfo={c} notes={notes} helpers={helpers} />}
-        {tab === 'SUSPECTS' && <SuspectsTab suspects={suspects} />}
-        {tab === 'CLUES' && <ClueTab notes={notes} people={people} victimPointId={c.victimPointId} />}
+        {tab === 'SUSPECTS' && <SuspectsTab suspects={suspects} notes={notes} onTestimony={showTestimony} />}
+        {tab === 'CLUES' && (
+          <ClueTab key={focusWho ?? ''} notes={notes} people={people} victimPointId={c.victimPointId} focusWho={focusWho} />
+        )}
       </div>
     </>
   )
@@ -148,7 +162,15 @@ function CaseTab({ caseInfo: c, notes, helpers }: { caseInfo: CaseInfo; notes: N
   )
 }
 
-function SuspectsTab({ suspects }: { suspects: Person[] }) {
+function SuspectsTab({
+  suspects,
+  notes,
+  onTestimony,
+}: {
+  suspects: Person[]
+  notes: Note[]
+  onTestimony: (npcId: string) => void
+}) {
   if (suspects.length === 0) {
     return <p className="muted">아직 말을 나눈 용의자가 없다. 맵에서 사람에게 말을 걸어 보자.</p>
   }
@@ -157,7 +179,7 @@ function SuspectsTab({ suspects }: { suspects: Person[] }) {
       {suspects.map((p) => (
         <li key={p.npcId} className="person-row">
           <Face sprite={personSprite(p.npcId)} size="small" />
-          <div>
+          <div className="person-text">
             <p>
               <strong>{p.name}</strong>{' '}
               <span className="muted small">
@@ -167,18 +189,43 @@ function SuspectsTab({ suspects }: { suspects: Person[] }) {
             </p>
             <p className="small">{p.description}</p>
           </div>
+          <TestimonyLink npcId={p.npcId} notes={notes} onTestimony={onTestimony} />
         </li>
       ))}
     </ul>
   )
 }
 
+/** 용의자 줄 오른쪽: 그 사람의 증언으로 바로 가는 단추(증언이 없으면 없음) */
+function TestimonyLink({ npcId, notes, onTestimony }: { npcId: string; notes: Note[]; onTestimony: (id: string) => void }) {
+  const mine = notes.filter((n) => n.kind === 'TESTIMONY' && (n.speakerNpcId ?? n.npcId) === npcId)
+  if (mine.length === 0) return null
+  const broken = mine.filter((n) => n.broken).length
+  return (
+    <button className="btn testimony-link" data-sfx onClick={() => onTestimony(npcId)}>
+      증언 {mine.length}
+      {broken > 0 && <span className="mark-broken"> · 모순 {broken}</span>} ›
+    </button>
+  )
+}
+
 /** 단서: 물증은 얻은 순서대로, 증언은 말한 사람별로 묶어 그림 카드로. 깨진 증언은 표시한다. */
-function ClueTab({ notes, people, victimPointId }: { notes: Note[]; people: Person[]; victimPointId: string }) {
+function ClueTab({
+  notes,
+  people,
+  victimPointId,
+  focusWho,
+}: {
+  notes: Note[]
+  people: Person[]
+  victimPointId: string
+  focusWho: string | null
+}) {
   return (
     <ClueList
       notes={notes}
       people={people}
+      focusWho={focusWho}
       victimPointId={victimPointId}
       full
       empty="아직 단서가 없다. 조사 지점을 살피거나 사람들에게 물어보자."
