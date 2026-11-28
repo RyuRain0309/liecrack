@@ -82,7 +82,7 @@ export function Gathering(props: Props) {
     focusInput.current = false
     inputRef.current?.focus()
   }, [attach])
-  const [overlay, setOverlay] = useState<'notebook' | 'log' | null>(null)
+  const [overlay, setOverlay] = useState<'notebook' | null>(null)
   const [pointAt, setPointAt] = useState<number | null>(null)
   // 범인을 고르러 들어올 때마다(물러났다 다시 와도) 전환 화면부터. 대결 도중에 다시 열었으면 바로 장면
   const [card, setCard] = useState<'show' | 'leaving' | null>(() => (view.phase === 'ACCUSE' ? 'show' : null))
@@ -411,11 +411,6 @@ export function Gathering(props: Props) {
           <button className="btn" onClick={toggleNotebook}>
             수첩 {view.notebook.length} <kbd>Tab</kbd>
           </button>
-          {a.lines.length > 0 && (
-            <button className="btn" onClick={() => setOverlay(overlay === 'log' ? null : 'log')}>
-              기록
-            </button>
-          )}
           {!c && (
             <button className="btn" disabled={busy || !!accusing || !!finale} onClick={onCancel}>
               조사로 돌아가기
@@ -454,26 +449,6 @@ export function Gathering(props: Props) {
           </section>
         )}
 
-        {overlay === 'log' && a.lines.length > 0 && (
-          <section className="overlay" aria-label="대결 기록">
-            <div className="overlay-head">
-              <h2>기록</h2>
-              <button className="btn" onClick={() => setOverlay(null)}>
-                닫기 <kbd>Esc</kbd>
-              </button>
-            </div>
-            <ol className="log">
-              {a.lines.map((l, i) => (
-                <li key={i}>
-                  <span className="who">{l.npcId === null ? '나' : nameOf(l.npcId)}</span>
-                  {l.mark === 'BROKEN' && <span className="mark-broken">반론을 깼다</span>}
-                  {l.mark === 'MISS' && <span className="mark-miss">헛짚었다 · 신뢰도 -1</span>}
-                  <p className="log-text">{l.text}</p>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
       </div>
 
       {card && (
@@ -536,7 +511,7 @@ function Speech(props: {
   const { sprite, name, meta, mark, narration, note, input, actions, children } = props
   return (
     <section className="dialog speech" aria-live="polite">
-      {sprite && <Face sprite={sprite} />}
+      {sprite && <Face sprite={sprite} size="xl" />}
       <div className="speech-body">
         {(name || meta || mark === 'BROKEN' || mark === 'MISS') && (
           <p className="speech-head">
