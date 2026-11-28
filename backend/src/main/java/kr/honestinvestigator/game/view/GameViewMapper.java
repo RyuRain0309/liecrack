@@ -148,7 +148,8 @@ public final class GameViewMapper {
             }
             List<LineView> lines = g.conversation(p.npcId()).stream().map(GameViewMapper::line).toList();
             out.add(new PersonView(p.npcId(), p.name(), p.title(), p.description(), p.roomId(),
-                    roomName(g, p.roomId()), p.suspect(), p.specialty(), g.isCleared(p.npcId()), met, suggestions, lines));
+                    roomName(g, p.roomId()), p.suspect(), p.specialty(), g.isCleared(p.npcId()), met, suggestions, lines,
+                    List.copyOf(g.missedOn(p.npcId()))));
         }
         return out;
     }

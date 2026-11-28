@@ -94,11 +94,24 @@ public class GameService {
      * 모순 지적. 맞으면 대본 그대로(반응과 털어놓은 말), 헛짚었으면 받아치는 말에 AI가 그 증거를 짚은 말투를 입힌다.
      */
     public GameView contradict(String gameId, String statementId, String evidenceId) {
+        return voicedMiss(gameId, g -> g.contradictTurn(statementId, evidenceId));
+    }
+
+    /** 채팅의 [모순 지적]: 증거를 첨부한 말로 그 사람의 증언 중 어긋나는 것을 짚는다. 헛짚으면 받아치는 말에 AI 말투를 입힌다. */
+    public GameView pointOut(String gameId, String npcId, String evidenceId, String message) {
+        if (message != null && message.strip().length() > limits.maxMessageLength()) {
+            throw new GameRuleException(RuleViolation.BAD_MESSAGE,
+                    "할 말은 %d자까지 쓸 수 있다".formatted(limits.maxMessageLength()));
+        }
+        return voicedMiss(gameId, g -> g.pointOut(npcId, evidenceId, message));
+    }
+
+    private GameView voicedMiss(String gameId, java.util.function.Function<Game, Game.TalkTurn> action) {
         Game game = find(gameId);
         Game.TalkTurn turn;
         VoiceRequest request = null;
         synchronized (game) {
-            turn = game.contradictTurn(statementId, evidenceId);
+            turn = action.apply(game);
             boolean miss = turn.lines().stream().anyMatch(l -> l.mark() == Line.Mark.MISS);
             if (miss && voice.available()) {
                 request = game.prepareVoice(turn, limits);

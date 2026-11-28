@@ -77,6 +77,8 @@ public final class Game {
     private final Set<String> broken = new LinkedHashSet<>();
     /** 헛짚은 (증언, 증거) 조합. 같은 조합은 다시 받지 않는다. */
     private final Map<String, Set<String>> missed = new HashMap<>();
+    /** 사람별로 모순이라며 내밀었다가 헛짚은 증거(채팅의 [모순 지적]) */
+    private final Map<String, Set<String>> missedOn = new HashMap<>();
     private final Map<String, List<Line>> conversations = new LinkedHashMap<>();
     /** 가장 최근에 조사 지점을 살핀 결과(조사 결과 창에 보인다)와 지금까지 살핀 횟수 */
     private Finding finding;
@@ -660,21 +662,70 @@ public final class Game {
                 .formatted(statement.title(), evidence.title())));
 
         if (x.isPresent() && x.get().evidence().contains(evidenceId)) {
-            broken.add(x.get().contradictionId());
-            talk.add(Line.npc(x.get().reaction(), List.of(), Line.Mark.BROKEN));
-            List<Clue> confessions = index.confessions(x.get().contradictionId()).stream()
-                    .filter(c -> !notebook.contains(c.clueId())).toList();
-            reveal(confessions);
-            confessions.forEach(c -> talk.add(Line.npc(c.text(), List.of(c.clueId()), Line.Mark.NONE)));
+            breakWith(x.get(), talk);
             return true;
         }
         missed.computeIfAbsent(statementId, k -> new HashSet<>()).add(evidenceId);
+        missWith(who, talk);
+        return false;
+    }
+
+    /**
+     * 채팅의 [모순 지적]: 증거를 첨부하고 할 말을 써서 그 사람에게 내민다. 어느 증언과 어긋나는지는 고르지 않는다.
+     * 그 사람의 아직 깨지지 않은 증언(수첩에 있는 것) 중 이 증거로 깨지는 것이 있으면 깨고(반응과 털어놓은 말),
+     * 없으면 헛짚음(신뢰도 -1, 받아치는 말). 판정은 사건 데이터로만 한다.
+     *
+     * @param message 탐정이 쓴 말(비면 기본 말)
+     * @return 이번 차례(헛짚었을 때 AI가 받아치는 말에 말투를 입힌다)
+     */
+    public synchronized TalkTurn pointOut(String npcId, String evidenceId, String message) {
+        requirePhase(GamePhase.INVESTIGATE);
+        Person who = person(npcId);
+        if (!who.suspect()) {
+            throw new GameRuleException(RuleViolation.NOT_A_SUSPECT, "용의자에게만 모순을 지적할 수 있다: " + who.name());
+        }
+        Clue evidence = inNotebook(evidenceId);
+        if (missedOn.getOrDefault(npcId, Set.of()).contains(evidenceId)) {
+            throw new GameRuleException(RuleViolation.ALREADY_TRIED,
+                    "이미 %s에게 내밀었다가 헛짚은 증거다: %s".formatted(who.name(), evidence.title()));
+        }
+        Optional<Contradiction> hit = caseFile.contradictions().stream()
+                .filter(x -> notebook.contains(x.statementId()) && !broken.contains(x.contradictionId())
+                        && !x.statementId().equals(evidenceId)
+                        && index.speaker(x.statementId()).filter(npcId::equals).isPresent()
+                        && x.evidence().contains(evidenceId))
+                .findFirst();
+        walkTo(who.roomId());
+        List<Line> talk = talk(npcId);
+        int from = talk.size();
+        String said = message == null || message.isBlank() ? "이건 당신 말과 맞지 않습니다." : message.strip();
+        talk.add(Line.detective("%s (%s)".formatted(said, evidence.title())));
+        if (hit.isPresent()) {
+            breakWith(hit.get(), talk);
+        } else {
+            missedOn.computeIfAbsent(npcId, k -> new HashSet<>()).add(evidenceId);
+            missWith(who, talk);
+        }
+        return new TalkTurn(npcId, from, talk.subList(from, talk.size()), evidenceId);
+    }
+
+    /** 모순을 깬다: 반응(깼다 표시)과 털어놓은 말을 남기고 털어놓은 말을 수첩에 적는다 */
+    private void breakWith(Contradiction x, List<Line> talk) {
+        broken.add(x.contradictionId());
+        talk.add(Line.npc(x.reaction(), List.of(), Line.Mark.BROKEN));
+        List<Clue> confessions = index.confessions(x.contradictionId()).stream()
+                .filter(c -> !notebook.contains(c.clueId())).toList();
+        reveal(confessions);
+        confessions.forEach(c -> talk.add(Line.npc(c.text(), List.of(c.clueId()), Line.Mark.NONE)));
+    }
+
+    /** 헛짚었다: 신뢰도 -1과 받아치는 말. 신뢰도를 다 잃으면 끝난다 */
+    private void missWith(Person who, List<Line> talk) {
         credibility--;
         talk.add(Line.npc(who.retort(), List.of(), Line.Mark.MISS));
         if (credibility <= 0) {
             end(Verdict.Ending.CREDIBILITY_LOST, null);
         }
-        return false;
     }
 
     // ------------------------------------------------------------------ 최종 추궁(최후의 반론)
@@ -1027,6 +1078,11 @@ public final class Game {
     }
 
     /** 이 증언에 내밀었다가 헛짚은 증거 id. */
+    /** 이 사람에게 [모순 지적]으로 내밀었다가 헛짚은 증거 */
+    public synchronized Set<String> missedOn(String npcId) {
+        return Set.copyOf(missedOn.getOrDefault(npcId, Set.of()));
+    }
+
     public synchronized Set<String> missedEvidence(String statementId) {
         return Set.copyOf(missed.getOrDefault(statementId, Set.of()));
     }

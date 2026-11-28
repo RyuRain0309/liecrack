@@ -31,6 +31,9 @@ public class GameController {
     public record InvestigateRequest(String pointId) {
     }
 
+    public record PointOutRequest(String npcId, String evidenceId, String message) {
+    }
+
     public record ContradictRequest(String statementId, String evidenceId) {
     }
 
@@ -85,6 +88,12 @@ public class GameController {
     @PostMapping("/{id}/talk")
     public GameView talk(@PathVariable String id, @RequestBody TalkRequest req) {
         return games.talk(id, req.npcId(), req.message(), req.suggestion(), req.clueId());
+    }
+
+    /** 채팅의 [모순 지적]: 증거를 첨부해 그 사람에게 내민다(어느 증언인지는 서버가 찾는다) */
+    @PostMapping("/{id}/point-out")
+    public GameView pointOut(@PathVariable String id, @RequestBody PointOutRequest req) {
+        return games.pointOut(id, req.npcId(), req.evidenceId(), req.message());
     }
 
     @PostMapping("/{id}/contradict")
