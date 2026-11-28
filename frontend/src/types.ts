@@ -28,7 +28,7 @@ export interface GameView {
   people: Person[]
   log: LogLine[]
   accusation: AccusationView | null
-  /** 최후의 반론에서 물러나 조사 중(다시 지목하러 가면 대결로 바로 돌아간다) */
+  /** 최후의 반론에서 물러난 뒤 아직 다시 지목하지 않았다(다시 지목하면 누구를 지목할지 처음부터 고른다) */
   confrontPaused: boolean
   reveal: RevealView | null
 }
@@ -135,17 +135,29 @@ export interface LogLine {
 
 export interface AccusationView {
   suspects: { id: string; name: string; cleared: boolean }[]
-  /** 최후의 반론 대결. 범인을 고르기 전에는 null */
+  /** 지금까지 대결에서 오간 말(물러났다가 다시 왔으면 앞선 대결의 말도) */
+  lines: ConfrontLine[]
+  /** 지금 맞서는 대결. 지목하기 전에는 null */
   confront: ConfrontView | null
 }
 
+export interface ConfrontLine {
+  /** 말한 인물(탐정이면 null) */
+  npcId: string | null
+  text: string
+  mark: Mark
+}
+
+/** 범인이 아닌 사람과 맞설 때도 범인의 첫 반론과 같은 번호·이름표·반론 수로 온다(맞혔는지 드러내지 않는다) */
 export interface ConfrontView {
+  accusedId: string
   accusedName: string
   label: string
   /** 지금 반론 번호(1부터) */
   number: number
   total: number
-  lines: Line[]
+  /** 지목당한 사람의 지금 반론 */
+  claim: string
   /** 지금 반론에 내밀었다가 헛짚은 증거 id */
   missed: string[]
 }

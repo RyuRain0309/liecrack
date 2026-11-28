@@ -64,7 +64,7 @@ function steps(aiEnabled: boolean): Step[] {
       scene: HOWTO_SCENES.accuse,
       label: '탐정이 범인을 가리키자 범인이 움찔하는 그림',
       overlay: <span className="scene-mark">반론을 깼다</span>,
-      text: <>모두가 모인 로비에서 범인 앞에 서서 지목한다. 이어지는 반론마다 맞는 증거를 내밀어 모두 깨면 자백한다.</>,
+      text: <>모두가 모인 로비에서 범인 앞에 서서 지목한다. 범인의 반론은 맞는 증거로 깨지만, 범인이 아니면 어떤 증거로도 깨지지 않는다.</>,
     },
   ]
 }

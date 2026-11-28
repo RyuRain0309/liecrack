@@ -5,7 +5,7 @@ import { Notebook } from '../components/Notebook'
 import { type Marker, type Stage, type Target, WorldCanvas } from '../components/WorldCanvas'
 import { eulReul, eunNeun } from '../josa'
 import { CONFIRM_KEYS, ignoreKey } from '../keys'
-import type { GameView, Line, Mark } from '../types'
+import type { ConfrontLine, GameView, Mark } from '../types'
 import { ASSET_URL, preload } from '../world/assets'
 import { buildWorld, free, type World } from '../world/build'
 import { DETECTIVE_SPRITE, GATHERING, gatheringSpots, personSprite, PIXEL_FONT } from '../world/look'
@@ -43,14 +43,14 @@ const NO_MARKERS: Record<string, Marker> = {}
 
 /**
  * 범인 지목: 모두를 중앙 로비에 모은 장면. 로비를 걸어 다니다 범인 앞에서 Space로 지목하고(한 번 확인),
- * 맞으면 그 자리에서 최후의 반론이 이어진다. 반론과 대답은 화면 아래 대사창에 한 마디씩, 지금 반론에는 증거 제시와 물러나기.
- * 대결 중에는 범인과 탐정만 비추고, 반론을 깨면 모인 사람들 머리 위에 !. 끝나면 자백(또는 빗나간 지목)을 보여 준 뒤 결과로.
+ * 그 자리에서 최후의 반론이 이어진다. 누구를 지목해도 같은 모습이라 맞혔는지는 반론을 깨야 안다.
+ * 반론과 대답은 화면 아래 대사창에 한 마디씩, 지금 반론에는 증거 제시와 물러나기.
+ * 대결 중에는 지목한 사람과 탐정만 비추고, 반론을 깨면 모인 사람들 머리 위에 !. 끝나면 자백(또는 빗나간 지목)을 보여 준 뒤 결과로.
  */
 export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, onCancel, onFinaleDone }: Props) {
   const a = view.accusation!
   const c = a.confront
-  // 대결 데이터에는 이름만 있어 용의자 목록에서 찾는다
-  const accusedId = c ? (a.suspects.find((s) => s.name === c.accusedName)?.id ?? null) : null
+  const accusedId = c?.accusedId ?? null
   const roomName = view.plan?.rooms.find((r) => r.roomId === GATHERING.room)?.name ?? '로비'
 
   const [scene, setScene] = useState<{ world: World; start: Stage['start'] } | null>(null)
@@ -60,8 +60,8 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
   const [picking, setPicking] = useState(false)
   const [overlay, setOverlay] = useState<'notebook' | 'log' | null>(null)
   const [pointAt, setPointAt] = useState<number | null>(null)
-  /** 대결 기록 중 이미 보여 준 줄 수 */
-  const seen = useRef(c?.lines.length ?? 0)
+  /** 대결에서 오간 말 중 이미 보여 준 줄 수(물러났다 다시 왔으면 앞선 대결의 말은 본 것으로 친다) */
+  const seen = useRef(a.lines.length)
   const viewRef = useRef(view)
   useEffect(() => {
     viewRef.current = view
@@ -87,46 +87,46 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
   }, [gameId])
 
   // 대결에 새 말이 붙으면 대사창에 차례로 띄운다
-  const lines = c?.lines
+  const lines = a.lines
   useEffect(() => {
-    if (!lines || lines.length <= seen.current) return
+    if (lines.length <= seen.current) return
     const fresh = lines.slice(seen.current)
     seen.current = lines.length
     // 마지막이 새 반론이면 대사창의 "지금 반론"으로 보이므로 넘겨 보는 말에서 뺀다
     const tail = fresh[fresh.length - 1]
-    const said = !tail.detective && tail.mark === 'NONE' ? fresh.slice(0, -1) : fresh
-    setBeats((b) => [...b, ...said.map((l) => beatOf(l, accusedId))])
+    const said = tail.npcId !== null && tail.mark === 'NONE' ? fresh.slice(0, -1) : fresh
+    setBeats((b) => [...b, ...said.map(beatOf)])
     setAccusing(null)
-  }, [lines, accusedId])
+  }, [lines])
 
-  // 끝났으면 마지막 말(마지막 반론을 깬 대답과 자백, 헛짚은 반박)과 맺음 한 줄을 띄운다
+  // 끝났으면 마지막 말(마지막 반론을 깬 대답과 자백, 헛짚은 반박)과 맺음 말을 띄운다
   useEffect(() => {
     const r = finale?.reveal
     if (!finale || !r) return
-    const all = finale.accusation?.confront?.lines ?? []
+    const all = finale.accusation?.lines ?? []
     const fresh = all.slice(seen.current)
     seen.current = all.length
-    const end: Beat =
+    const lost: Beat = { who: null, text: '신뢰를 모두 잃었다. 수사에서 빠진다.' }
+    const end: Beat[] =
       r.ending === 'SOLVED'
-        ? { who: null, text: `${r.culpritName}의 범행을 입증했다.`, react: '!', last: true }
+        ? [{ who: null, text: `${r.culpritName}의 범행을 입증했다.`, react: '!', last: true }]
         : r.ending === 'WRONG_CULPRIT'
-          ? { who: null, text: `${eunNeun(r.accusedName ?? '지목한 사람')} 범인이 아니었다.`, react: '?', last: true }
-          : { who: null, text: '신뢰를 모두 잃었다. 수사에서 빠진다.', last: true }
-    setBeats((b) => [...b, ...fresh.map((l) => beatOf(l, r.culpritId)), end])
+          ? [lost, { who: null, text: `${eunNeun(r.accusedName ?? '지목한 사람')} 범인이 아니었다.`, react: '?', last: true }]
+          : [{ ...lost, last: true }]
+    setBeats((b) => [...b, ...fresh.map(beatOf), ...end])
     setAccusing(null)
   }, [finale])
 
   const current = beats[0]
 
   const usable = c ? view.notebook.filter((n) => !c.missed.includes(n.clueId)).length : 0
-  // 지금 깨야 할 반론: 표시 없는 범인의 마지막 말
-  const claim = c ? [...c.lines].reverse().find((l) => !l.detective && l.mark === 'NONE') : undefined
 
   function nameOf(id: string): string {
     if (c && id === accusedId) return c.accusedName
     if (finale?.reveal?.culpritId === id) return finale.reveal.culpritName
     const p = view.people.find((x) => x.npcId === id)
-    return p?.met ? p.name : '???'
+    // 지목해서 맞선 적이 있으면 이름을 안다
+    return p && (p.met || a.lines.some((l) => l.npcId === id)) ? p.name : '???'
   }
 
   function advance() {
@@ -180,7 +180,7 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
       if (e.repeat) return
       if (current) advance()
       else if (confirm) void accuse()
-      else if (c && claim && !busy && !finale && usable > 0) setPicking(true)
+      else if (c && !busy && !finale && usable > 0) setPicking(true)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -228,7 +228,11 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
       <Speech
         sprite={personSprite(confirm)}
         name={nameOf(confirm)}
-        note={view.notebook.length === 0 ? '수첩이 비어 있다. 맞혀도 반론을 깰 증거가 없다.' : '틀리면 그대로 끝난다.'}
+        note={
+          view.notebook.length === 0
+            ? '수첩이 비어 있다. 맞혀도 반론을 깰 증거가 없다.'
+            : '범인이 아니면 어떤 증거로도 반론을 깰 수 없다.'
+        }
         actions={
           <>
             <button className="btn primary" disabled={busy} onClick={() => void accuse()}>
@@ -249,10 +253,10 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
         …
       </Speech>
     )
-  } else if (c && claim && accusedId && !finale) {
+  } else if (c && !finale) {
     box = (
       <Speech
-        sprite={personSprite(accusedId)}
+        sprite={personSprite(c.accusedId)}
         name={c.accusedName}
         meta={`반론 ${c.number}/${c.total} · ${c.label}`}
         note={
@@ -273,7 +277,7 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
           </>
         }
       >
-        {claim.text}
+        {c.claim}
       </Speech>
     )
   }
@@ -289,11 +293,12 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
           <button className="btn" onClick={toggleNotebook}>
             수첩 {view.notebook.length} <kbd>Tab</kbd>
           </button>
-          {c ? (
+          {a.lines.length > 0 && (
             <button className="btn" onClick={() => setOverlay(overlay === 'log' ? null : 'log')}>
               기록
             </button>
-          ) : (
+          )}
+          {!c && (
             <button className="btn" disabled={busy || !!accusing || !!finale} onClick={onCancel}>
               조사로 돌아가기
             </button>
@@ -331,7 +336,7 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
           </section>
         )}
 
-        {overlay === 'log' && c && (
+        {overlay === 'log' && a.lines.length > 0 && (
           <section className="overlay" aria-label="대결 기록">
             <div className="overlay-head">
               <h2>기록</h2>
@@ -340,9 +345,9 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
               </button>
             </div>
             <ol className="log">
-              {c.lines.map((l, i) => (
+              {a.lines.map((l, i) => (
                 <li key={i}>
-                  <span className="who">{l.detective ? '나' : c.accusedName}</span>
+                  <span className="who">{l.npcId === null ? '나' : nameOf(l.npcId)}</span>
                   {l.mark === 'BROKEN' && <span className="mark-broken">반론을 깼다</span>}
                   {l.mark === 'MISS' && <span className="mark-miss">헛짚었다 · 신뢰도 -1</span>}
                   <p className="log-text">{l.text}</p>
@@ -356,7 +361,7 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
       {picking && c && (
         <ClueModal
           title="반론을 깨는 증거 고르기"
-          against={{ label: `${c.accusedName}의 반론 ${c.number}/${c.total} · ${c.label}`, text: claim?.text ?? '' }}
+          against={{ label: `${c.accusedName}의 반론 ${c.number}/${c.total} · ${c.label}`, text: c.claim }}
           notes={view.notebook}
           exclude={c.missed}
           victimPointId={view.caseInfo.victimPointId}
@@ -406,31 +411,30 @@ function Speech(props: {
   )
 }
 
-/** 처음 띄우는 말: 모두를 모았다는 지문과 탐정의 첫마디. 대결로 돌아왔으면 지문만 */
+/** 처음 띄우는 말: 모두를 모았다는 지문과 탐정의 첫마디. 물러났다 다시 모았으면(대결 중에 다시 열었어도) 지문만 */
 function opening(v: GameView, roomName: string): Beat[] {
-  if (v.accusation?.confront) return [{ who: null, text: `다시 모두를 ${roomName}에 모았다.` }]
+  if (v.confrontPaused || v.accusation?.confront) return [{ who: null, text: `다시 모두를 ${roomName}에 모았다.` }]
   return [
     { who: null, text: `모두를 ${roomName}에 모았다.` },
     { who: ME, text: `${v.caseInfo.victimName} 씨 사건의 범인은 이 안에 있습니다.`, react: '!' },
   ]
 }
 
-/** 대결 기록 한 줄 → 대사창 한 장. 반론을 깬 대답에는 모인 사람들이 놀란다 */
-function beatOf(l: Line, npcId: string | null): Beat {
+/** 대결 말 한 줄 → 대사창 한 장. 반론을 깬 대답에는 모인 사람들이 놀란다 */
+function beatOf(l: ConfrontLine): Beat {
   return {
-    who: l.detective ? ME : npcId,
+    who: l.npcId ?? ME,
     text: l.text,
     mark: l.mark,
     react: l.mark === 'BROKEN' ? '!' : undefined,
   }
 }
 
-/** 탐정이 처음 설 칸: 로비 아래쪽 가운데에서 위를 본다. 대결로 돌아왔으면 범인 바로 앞 */
+/** 탐정이 처음 설 칸: 로비 아래쪽 가운데에서 위를 본다. 대결 중에 다시 열었으면 지목한 사람 바로 앞 */
 function startOf(world: World, v: GameView): Stage['start'] {
   const box = world.rooms.find((b) => b.id === GATHERING.room)
   const [dx, dy] = GATHERING.detective
-  const c = v.accusation?.confront
-  const id = c ? v.accusation?.suspects.find((s) => s.name === c.accusedName)?.id : undefined
+  const id = v.accusation?.confront?.accusedId
   const t = id ? world.things.find((x) => x.id === id) : undefined
   if (t && free(world, t.fx, t.fy + 1)) return { x: t.fx, y: t.fy + 1, dir: 'up' }
   return { x: (box?.x0 ?? 0) + 1 + dx, y: (box?.y0 ?? 0) + 3 + dy, dir: 'up' }

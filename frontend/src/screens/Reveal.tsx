@@ -39,7 +39,7 @@ export function Reveal({ view, onNewGame }: Props) {
           <h1>{HEADLINE[r.ending]}</h1>
           <p className="lead">
             범인은 {ieotda(r.culpritName)}.
-            {r.ending === 'WRONG_CULPRIT' && r.accusedName && ` 당신은 ${eulReul(r.accusedName)} 지목했다.`}
+            {r.ending === 'WRONG_CULPRIT' && r.accusedName && ` 당신은 ${eulReul(r.accusedName)} 몰아붙이다 신뢰를 잃었다.`}
             {r.ending === 'CREDIBILITY_LOST' && ' 헛짚기를 거듭해 신뢰를 잃었다.'}
           </p>
         </div>
