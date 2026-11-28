@@ -47,7 +47,8 @@ assets/Cruise_Ship/  Modern_Hotel/  Modern_Hospital/  Modern_Restaurant/  Modern
 - 빌드에는 `frontend/src/world/assets.ts`에 적힌 파일만 들어간다(약 150개, 대부분 JS에 인라인). 폴더 전체를 공개하지 않는다.
 - 에셋이 없으면 화면은 색 사각형으로 대신 그린다. 게임은 그대로 할 수 있다.
 - 효과음은 Kenney [Interface Sounds](https://kenney.nl/assets/interface-sounds)(CC0, OpenGameArt 미러 `kenney_interfaceSounds.zip`)에서 쓰는 13개만 `assets/Kenney_Interface_Sounds/`에 둔다.
-  수첩 소리 3개는 Kenney RPG Audio(CC0, OpenGameArt `RPGsounds_Kenney.zip`)에서 `assets/Kenney_RPG_Audio/`에 둔다.
+  수첩 소리는 CC0 원본 `assets/BookFlip_SFX/BookFlip2.wav`·`BookFlip12.wav`(OpenGameArt "Book Flip Sounds")와 `assets/Kenney_RPG_Audio/bookPlace1.ogg`(OpenGameArt `RPGsounds_Kenney.zip`)를 두고
+  `frontend/scripts/make-sounds.sh`(ffmpeg 필요)로 `assets/Custom/sound/`에 만든다.
   쓰는 파일과 상황은 `frontend/src/sound.ts`에 있다. 폴더가 없어도 빌드되고 소리만 나지 않는다.
 - 에셋을 푼 뒤 한 번 `cd frontend && python3 scripts/compose-assets.py`(Pillow 필요)를 돌린다. 여러 에셋을 합친 소품
   (벤치+재떨이, 파라솔 탁자, 의자를 맞춘 테이블, 스툴 딸린 바, 휴게 세트, 칸막이 친 진찰대, 세로 회의 탁자 등)과,

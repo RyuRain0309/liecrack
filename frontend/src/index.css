@@ -1944,49 +1944,77 @@ input[type='text']:disabled {
   }
 }
 
-/* --- 소리 설정: 위쪽 줄 단추 아래에 뜨는 작은 창(크기 막대, 끄기) --- */
-.sound-settings {
-  position: relative;
-}
-
-.sound-panel {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
+/* --- 소리 설정: 화면 가운데 창. 채널마다 한 줄(이름 · 크기 막대 · 값 · 끄기) --- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
   z-index: 30;
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 240px;
-  padding: 14px 16px;
+  align-items: center;
+  justify-content: center;
+  background: rgb(11 8 6 / 0.7);
+}
+
+.sound-dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 16px 20px 20px;
   background: var(--surface);
+  border: 2px solid var(--outline);
   box-shadow:
     0 -2px 0 var(--frame),
     0 2px 0 var(--frame),
     -2px 0 0 var(--frame),
-    2px 0 0 var(--frame),
-    0 6px 0 var(--outline);
+    2px 0 0 var(--frame);
+}
+
+.sound-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 16px;
+  background: var(--sunken);
+  box-shadow:
+    0 -2px 0 var(--line),
+    0 2px 0 var(--line),
+    -2px 0 0 var(--line),
+    2px 0 0 var(--line);
 }
 
 .sound-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 64px 1fr 36px 56px;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.sound-row + .sound-row {
+  border-top: 1px solid var(--line);
+}
+
+.sound-row label {
+  font-family: var(--pixel);
+  font-size: 12px;
   color: var(--ink);
 }
 
 .sound-row input[type='range'] {
-  flex: 1;
-  min-width: 0;
+  width: 100%;
   accent-color: var(--accent);
 }
 
 .sound-value {
-  width: 24px;
+  font-family: var(--pixel);
+  font-size: 12px;
   text-align: right;
   color: var(--muted);
 }
 
-.sound-panel .btn {
-  align-self: flex-end;
+.sound-row.off label,
+.sound-row.off input {
+  opacity: 0.5;
+}
+
+.sound-row .btn {
+  justify-content: center;
 }
