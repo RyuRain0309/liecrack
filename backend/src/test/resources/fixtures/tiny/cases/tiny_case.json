@@ -41,6 +41,9 @@
       { "label": "수단", "claim": "범인의 수단 반론", "evidence": ["k_cause"], "reply": "수단 반론이 깨진 대사" },
       { "label": "동기", "claim": "범인의 동기 반론", "evidence": ["k_motive"], "reply": "동기 반론이 깨진 대사" }
     ],
+    "defenses": [
+      { "npcId": "n_other", "claim": "다른 사람의 반론" }
+    ],
     "confession": "범인의 최종 자백",
     
     "explanation": "진상 설명 본문"

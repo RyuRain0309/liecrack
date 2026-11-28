@@ -5,6 +5,7 @@ import static kr.honestinvestigator.game.Josa.iGa;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import kr.honestinvestigator.game.ConfrontLine;
 import kr.honestinvestigator.game.Game;
 import kr.honestinvestigator.game.GamePhase;
 import kr.honestinvestigator.game.Line;
@@ -13,6 +14,7 @@ import kr.honestinvestigator.game.Person;
 import kr.honestinvestigator.game.Verdict;
 import kr.honestinvestigator.game.view.GameView.AccusationView;
 import kr.honestinvestigator.game.view.GameView.CaseInfo;
+import kr.honestinvestigator.game.view.GameView.ConfrontLineView;
 import kr.honestinvestigator.game.view.GameView.LineView;
 import kr.honestinvestigator.game.view.GameView.LogView;
 import kr.honestinvestigator.game.view.GameView.MissedLie;
@@ -140,8 +142,8 @@ public final class GameViewMapper {
     }
 
     /**
-     * 지목·대결 도중에 끝났는지(엉뚱한 사람 지목, 대결에서 신뢰도를 다 잃음, 자백). 그러면 결과 화면 앞의 마무리 장면에
-     * 대결의 마지막 말(마지막 반론을 깬 대답, 자백)이 필요하다. 게임이 끝났으니 숨길 것이 없다.
+     * 대결 도중에 끝났는지(자백, 대결에서 신뢰도를 다 잃음). 그러면 결과 화면 앞의 마무리 장면에
+     * 대결의 마지막 말(마지막 반론을 깬 대답, 자백, 헛짚은 증거에 받아친 말)이 필요하다. 게임이 끝났으니 숨길 것이 없다.
      */
     private static boolean endedInAccusation(Game g) {
         return g.phase() == GamePhase.REVEAL && g.verdict() != null && g.verdict().accusedNpcId() != null;
@@ -152,17 +154,17 @@ public final class GameViewMapper {
                 .filter(Person::suspect)
                 .map(p -> new Option(p.npcId(), p.name(), g.isCleared(p.npcId())))
                 .toList();
+        List<ConfrontLineView> lines = g.confrontLines().stream().map(GameViewMapper::confrontLine).toList();
         ConfrontView confront = null;
-        if (g.phase() == GamePhase.CONFRONT || (g.phase() == GamePhase.REVEAL && g.rebuttalIndex() >= 0)) {
+        if (g.phase() == GamePhase.CONFRONT || endedInAccusation(g)) {
+            // 범인이 아니면 범인의 첫 반론 자리(번호·이름표)에 머물러, 범인과 맞설 때와 같은 모양이 된다
             List<Rebuttal> rebuttals = g.caseFile().truth().rebuttals();
-            // 반론을 다 깨고 끝났으면(자백) 마지막 반론에 머문다
-            int i = Math.min(g.rebuttalIndex(), rebuttals.size() - 1);
-            confront = new ConfrontView(g.people().get(g.caseFile().truth().culpritNpcId()).name(),
-                    rebuttals.get(i).label(), i + 1, rebuttals.size(),
-                    g.confrontLines().stream().map(GameViewMapper::line).toList(),
-                    List.copyOf(g.missedRebuttalEvidence()));
+            int i = g.stageIndex();
+            Person accused = g.people().get(g.accusedNpcId());
+            confront = new ConfrontView(accused.npcId(), accused.name(), rebuttals.get(i).label(), i + 1,
+                    rebuttals.size(), g.currentClaim(), List.copyOf(g.missedRebuttalEvidence()));
         }
-        return new AccusationView(suspects, confront);
+        return new AccusationView(suspects, lines, confront);
     }
 
     private RevealView reveal(Game g) {
@@ -211,6 +213,10 @@ public final class GameViewMapper {
 
     private static LineView line(Line l) {
         return new LineView(l.detective(), l.text(), l.revealed(), l.mark());
+    }
+
+    private static ConfrontLineView confrontLine(ConfrontLine l) {
+        return new ConfrontLineView(l.npcId(), l.text(), l.mark());
     }
 
     private static LogView log(LogEntry e) {

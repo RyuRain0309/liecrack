@@ -269,6 +269,37 @@ class CaseValidatorTest {
                 .containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_CLUE, IssueCode.CASE_REBUTTAL_UNREACHABLE);
     }
 
+    // --- 범인이 아닌 용의자를 지목했을 때의 반론 ---
+
+    @Test
+    void 범인이_아닌_용의자에게_지목당했을_때의_반론이_없으면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        ((ObjectNode) tree.get("truth")).putArray("defenses");
+        List<ValidationIssue> issues = validate(tree);
+        assertThat(codes(issues)).containsExactly(IssueCode.CASE_DEFENSE_MISMATCH);
+        assertThat(issues.getFirst().message()).contains("n_other");
+    }
+
+    @Test
+    void 범인의_반론을_defenses에_쓰거나_한_사람에게_둘을_쓰면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        ArrayNode defenses = (ArrayNode) tree.get("truth").get("defenses");
+        defenses.addObject().put("npcId", "n_culprit").put("claim", "범인의 한마디");
+        defenses.addObject().put("npcId", "n_other").put("claim", "또 한마디");
+        assertThat(validate(tree)).extracting(ValidationIssue::path)
+                .containsExactly("truth.defenses[1].npcId", "truth.defenses[2].npcId");
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_DEFENSE_MISMATCH);
+    }
+
+    @Test
+    void 용의자가_아닌_사람의_반론이면_오류() {
+        ObjectNode tree = tinyCaseTree();
+        ((ObjectNode) tree.get("truth").get("defenses").get(0)).put("npcId", "i_doc");
+        // 수사관은 지목할 수 없고, 다른 사람의 반론은 빠진 셈이다
+        assertThat(codes(validate(tree)))
+                .containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_NPC, IssueCode.CASE_DEFENSE_MISMATCH);
+    }
+
     @Test
     void 범인에게_깰_모순이_없으면_경고() {
         ObjectNode tree = tinyCaseTree();

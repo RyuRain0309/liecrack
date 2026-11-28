@@ -98,13 +98,13 @@ public class GameController {
         return games.act(id, g -> g.cancelAccusation());
     }
 
-    /** 범인 지목. 맞으면 최후의 반론 대결이 시작되고, 틀리면 실패로 끝난다. */
+    /** 범인 지목. 누구를 지목해도 최후의 반론 대결이 시작된다(범인이 아니면 어떤 증거로도 깨지지 않는다). */
     @PostMapping("/{id}/accuse")
     public GameView accuse(@PathVariable String id, @RequestBody AccuseRequest req) {
         return games.act(id, g -> g.accuse(req.culpritNpcId()));
     }
 
-    /** 최후의 반론에서 물러나 다시 조사한다(신뢰도 -1). 다시 지목하러 가면 같은 범인의 남은 반론부터. */
+    /** 최후의 반론에서 물러나 다시 조사한다(신뢰도 -1). 다시 지목하러 가면 누구를 지목할지 처음부터 고른다. */
     @PostMapping("/{id}/accusation/retreat")
     public GameView retreat(@PathVariable String id) {
         return games.act(id, g -> g.retreat());

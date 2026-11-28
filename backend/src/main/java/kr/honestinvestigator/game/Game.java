@@ -23,6 +23,7 @@ import kr.honestinvestigator.scenario.model.CaseIndex;
 import kr.honestinvestigator.scenario.model.Clue;
 import kr.honestinvestigator.scenario.model.ClueSource;
 import kr.honestinvestigator.scenario.model.Contradiction;
+import kr.honestinvestigator.scenario.model.Defense;
 import kr.honestinvestigator.scenario.model.GameMap;
 import kr.honestinvestigator.scenario.model.InvestigationPoint;
 import kr.honestinvestigator.scenario.model.Investigator;
@@ -81,10 +82,14 @@ public final class Game {
     private final Map<String, Set<String>> missed = new HashMap<>();
     private final Map<String, List<Line>> conversations = new LinkedHashMap<>();
     private final List<LogEntry> log = new ArrayList<>();
-    /** 최후의 반론: 지금 반론 번호(대결 전 -1), 대결 중 주고받은 말, 반론마다 헛짚은 증거 */
+    /**
+     * 최후의 반론: 마지막으로 지목한 용의자(지목 전 null), 범인의 지금 반론 번호(범인을 지목한 적이 없으면 -1),
+     * 대결에서 오간 말(다른 사람을 다시 지목해도 이어 붙는다), 반론마다 헛짚은 증거(키: {@link #stageKey()})
+     */
+    private String accusedNpcId;
     private int rebuttalIndex = -1;
-    private final List<Line> confrontLines = new ArrayList<>();
-    private final Map<Integer, Set<String>> rebuttalMissed = new HashMap<>();
+    private final List<ConfrontLine> confrontLines = new ArrayList<>();
+    private final Map<String, Set<String>> rebuttalMissed = new HashMap<>();
     private int presentations;
     private int chatCalls;
     private Verdict verdict;
@@ -120,18 +125,9 @@ public final class Game {
         record("조사를 시작한다. %s에 있다.".formatted(rooms.get(roomId).name()), List.of());
     }
 
-    /**
-     * 범인 지목 화면으로 간다. 대결에서 물러난 적이 있으면 범인을 다시 고르지 않고 대결로 바로 돌아가고,
-     * 범인이 지금 반론을 다시 늘어놓는다.
-     */
+    /** 범인 지목 화면으로 간다. 대결에서 물러난 적이 있어도 누구를 지목할지 처음부터 다시 고른다. */
     public synchronized void beginAccusation() {
         requirePhase(GamePhase.INVESTIGATE);
-        if (rebuttalIndex >= 0) {
-            transition(GamePhase.CONFRONT);
-            confrontLines.add(Line.npc(currentRebuttal().claim()));
-            record("최후의 반론으로 돌아갔다.", List.of());
-            return;
-        }
         transition(GamePhase.ACCUSE);
     }
 
@@ -639,85 +635,104 @@ public final class Game {
     // ------------------------------------------------------------------ 최종 추궁(최후의 반론)
 
     /**
-     * 범인을 지목한다. 엉뚱한 사람이면 그대로 실패로 끝난다.
-     * 맞으면 대결(CONFRONT)로 넘어가 범인이 첫 반론을 한다.
-     *
-     * @return 게임이 끝났으면 결과
+     * 용의자를 범인으로 지목한다. 누구를 지목해도 대결(CONFRONT)이 시작되고 그 사람이 반론한다.
+     * 범인이 아니면 그 반론은 어떤 증거로도 깨지지 않는다. 지목이 맞았는지는 반론을 깨거나 게임이 끝나야 알 수 있다.
+     * 물러났다가 범인을 다시 지목하면 깬 반론 다음부터 이어 간다.
      */
-    public synchronized Optional<Verdict> accuse(String culpritNpcId) {
+    public synchronized void accuse(String npcId) {
         requirePhase(GamePhase.ACCUSE);
-        Person accused = people.get(culpritNpcId);
+        Person accused = people.get(npcId);
         if (accused == null || !accused.suspect()) {
-            throw new GameRuleException(RuleViolation.NOT_A_SUSPECT, "용의자가 아님: " + culpritNpcId);
+            throw new GameRuleException(RuleViolation.NOT_A_SUSPECT, "용의자가 아님: " + npcId);
         }
         record("%s 범인으로 지목했다.".formatted(Josa.eulReul(accused.name())), List.of());
-        if (!culpritNpcId.equals(caseFile.truth().culpritNpcId())) {
-            return Optional.of(end(Verdict.Ending.WRONG_CULPRIT, culpritNpcId));
-        }
         transition(GamePhase.CONFRONT);
-        rebuttalIndex = 0;
-        confrontLines.add(Line.npc(currentRebuttal().claim()));
-        return Optional.empty();
+        accusedNpcId = npcId;
+        if (accusedIsCulprit() && rebuttalIndex < 0) {
+            rebuttalIndex = 0;
+        }
+        confrontLines.add(ConfrontLine.by(npcId, currentClaim()));
     }
 
     /**
-     * 지금 반론에 증거를 내민다. 맞으면 다음 반론(마지막이면 자백·해결), 틀리면 신뢰도 -1.
+     * 지금 반론에 증거를 내민다. 범인의 반론을 깨면 다음 반론(마지막이면 자백·해결), 아니면 신뢰도 -1.
+     * 범인이 아닌 사람에게는 어떤 증거도 맞지 않고, 범인에게 틀린 증거를 낸 것과 똑같이 보인다.
      *
      * @return 게임이 끝났으면 결과
      */
     public synchronized Optional<Verdict> rebut(String evidenceId) {
         requirePhase(GamePhase.CONFRONT);
         Clue evidence = inNotebook(evidenceId);
-        Rebuttal r = currentRebuttal();
-        if (rebuttalMissed.getOrDefault(rebuttalIndex, Set.of()).contains(evidenceId)) {
+        Set<String> tried = rebuttalMissed.computeIfAbsent(stageKey(), k -> new HashSet<>());
+        if (tried.contains(evidenceId)) {
             throw new GameRuleException(RuleViolation.ALREADY_TRIED, "이미 내밀었다가 헛짚은 증거다: " + evidence.title());
         }
         presentations++;
-        Person culprit = people.get(caseFile.truth().culpritNpcId());
-        confrontLines.add(Line.detective("이걸 보십시오. (%s)".formatted(evidence.title())));
-        if (r.evidence().contains(evidenceId)) {
-            confrontLines.add(Line.npc(r.reply(), List.of(), Line.Mark.BROKEN));
-            record("%s의 반론(%s)을 깼다.".formatted(culprit.name(), r.label()), List.of());
+        Person accused = people.get(accusedNpcId);
+        confrontLines.add(ConfrontLine.byDetective("이걸 보십시오. (%s)".formatted(evidence.title())));
+        if (accusedIsCulprit() && currentRebuttal().evidence().contains(evidenceId)) {
+            Rebuttal r = currentRebuttal();
+            confrontLines.add(ConfrontLine.by(accusedNpcId, r.reply(), Line.Mark.BROKEN));
+            record("%s의 반론(%s)을 깼다.".formatted(accused.name(), r.label()), List.of());
             rebuttalIndex++;
             if (rebuttalIndex >= caseFile.truth().rebuttals().size()) {
-                confrontLines.add(Line.npc(caseFile.truth().confession()));
-                record("%s의 범행을 입증했다.".formatted(culprit.name()), List.of());
-                return Optional.of(end(Verdict.Ending.SOLVED, culprit.npcId()));
+                confrontLines.add(ConfrontLine.by(accusedNpcId, caseFile.truth().confession()));
+                record("%s의 범행을 입증했다.".formatted(accused.name()), List.of());
+                return Optional.of(end(Verdict.Ending.SOLVED, accusedNpcId));
             }
-            confrontLines.add(Line.npc(currentRebuttal().claim()));
+            confrontLines.add(ConfrontLine.by(accusedNpcId, currentRebuttal().claim()));
             return Optional.empty();
         }
-        rebuttalMissed.computeIfAbsent(rebuttalIndex, k -> new HashSet<>()).add(evidenceId);
+        tried.add(evidenceId);
         credibility--;
-        confrontLines.add(Line.npc(culprit.retort(), List.of(), Line.Mark.MISS));
+        confrontLines.add(ConfrontLine.by(accusedNpcId, accused.retort(), Line.Mark.MISS));
         record("헛짚었다. 신뢰도 %d/%d".formatted(credibility, MAX_CREDIBILITY), List.of());
         if (credibility <= 0) {
-            return Optional.of(end(Verdict.Ending.CREDIBILITY_LOST, culprit.npcId()));
+            return Optional.of(endConfrontation());
         }
         return Optional.empty();
     }
 
     /**
      * 대결에서 물러나 다시 조사한다. 신뢰도 1을 잃고, 깬 반론과 헛짚은 증거는 그대로 남는다.
-     * 다시 지목하러 가면 같은 범인의 지금 반론부터 이어 간다({@link #beginAccusation()}).
-     * 내밀 증거가 없어 대결이 막혔을 때 빠져나가는 길이다. 마지막 신뢰도였으면 수사에서 빠진다.
+     * 다시 지목하러 가면 누구를 지목할지 다시 고른다({@link #beginAccusation()}). 범인을 다시 지목하면 깬 반론 다음부터.
+     * 내밀 증거가 없거나 지목이 틀린 것 같을 때 빠져나가는 길이다. 마지막 신뢰도였으면 수사에서 빠진다.
      *
      * @return 게임이 끝났으면 결과
      */
     public synchronized Optional<Verdict> retreat() {
         requirePhase(GamePhase.CONFRONT);
         credibility--;
-        confrontLines.add(Line.detective("…조금 더 알아보고 오겠습니다."));
+        confrontLines.add(ConfrontLine.byDetective("…조금 더 알아보고 오겠습니다."));
         record("최후의 반론에서 물러났다. 신뢰도 %d/%d".formatted(credibility, MAX_CREDIBILITY), List.of());
         if (credibility <= 0) {
-            return Optional.of(end(Verdict.Ending.CREDIBILITY_LOST, caseFile.truth().culpritNpcId()));
+            return Optional.of(endConfrontation());
         }
         transition(GamePhase.INVESTIGATE);
         return Optional.empty();
     }
 
+    /** 대결 중 신뢰도를 다 잃었다. 범인이 아닌 사람과 맞서던 중이면 엉뚱한 사람을 지목한 것으로 끝난다. */
+    private Verdict endConfrontation() {
+        return end(accusedIsCulprit() ? Verdict.Ending.CREDIBILITY_LOST : Verdict.Ending.WRONG_CULPRIT, accusedNpcId);
+    }
+
+    private boolean accusedIsCulprit() {
+        return caseFile.truth().culpritNpcId().equals(accusedNpcId);
+    }
+
     private Rebuttal currentRebuttal() {
         return caseFile.truth().rebuttals().get(rebuttalIndex);
+    }
+
+    private Defense defenseOf(String npcId) {
+        return caseFile.truth().defenses().stream().filter(d -> d.npcId().equals(npcId)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("지목당했을 때의 반론이 없음: " + npcId));
+    }
+
+    /** 헛짚은 증거를 모으는 칸: 지목한 사람과 그 사람의 지금 반론 */
+    private String stageKey() {
+        return accusedNpcId + "#" + stageIndex();
     }
 
     private Verdict end(Verdict.Ending ending, String accusedNpcId) {
@@ -807,24 +822,46 @@ public final class Game {
         return Set.copyOf(missed.getOrDefault(statementId, Set.of()));
     }
 
-    /** 대결 중 지금 반론 번호(0부터). 대결 전이면 -1, 다 깼으면 반론 수. */
+    /** 범인의 지금 반론 번호(0부터). 범인을 지목한 적이 없으면 -1, 다 깼으면 반론 수. */
     public synchronized int rebuttalIndex() {
         return rebuttalIndex;
     }
 
-    /** 대결에서 물러나 조사 중인지(다시 지목하러 가면 대결로 바로 돌아간다). */
-    public synchronized boolean confrontPaused() {
-        return phase == GamePhase.INVESTIGATE && rebuttalIndex >= 0;
+    /** 마지막으로 지목한 용의자(지목한 적이 없으면 null). */
+    public synchronized String accusedNpcId() {
+        return accusedNpcId;
     }
 
-    /** 대결 중 주고받은 말(복사본). */
-    public synchronized List<Line> confrontLines() {
+    /**
+     * 대결의 지금 반론 자리(0부터). 범인이 아닌 사람은 늘 0이라 범인의 첫 반론과 같은 번호·이름표로 보인다.
+     * 범인의 반론을 다 깨고 끝났으면 마지막 반론에 머문다.
+     */
+    public synchronized int stageIndex() {
+        if (!accusedIsCulprit()) {
+            return 0;
+        }
+        return Math.min(rebuttalIndex, caseFile.truth().rebuttals().size() - 1);
+    }
+
+    /** 지목당한 사람의 지금 반론 대사. */
+    public synchronized String currentClaim() {
+        return accusedIsCulprit() ? caseFile.truth().rebuttals().get(stageIndex()).claim()
+                : defenseOf(accusedNpcId).claim();
+    }
+
+    /** 대결에서 물러난 뒤 아직 다시 지목하지 않았는지(조사 중이거나 다시 고르는 중). */
+    public synchronized boolean confrontPaused() {
+        return (phase == GamePhase.INVESTIGATE || phase == GamePhase.ACCUSE) && accusedNpcId != null;
+    }
+
+    /** 대결에서 오간 말(복사본). 지목한 사람이 바뀌어도 한 줄로 이어진다. */
+    public synchronized List<ConfrontLine> confrontLines() {
         return List.copyOf(confrontLines);
     }
 
     /** 지금 반론에 내밀었다가 헛짚은 증거 id. */
     public synchronized Set<String> missedRebuttalEvidence() {
-        return Set.copyOf(rebuttalMissed.getOrDefault(rebuttalIndex, Set.of()));
+        return Set.copyOf(rebuttalMissed.getOrDefault(stageKey(), Set.of()));
     }
 
     public synchronized Verdict verdict() {

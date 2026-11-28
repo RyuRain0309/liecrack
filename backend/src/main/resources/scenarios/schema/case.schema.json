@@ -205,6 +205,19 @@
             }
           }
         },
+        "defenses": {
+          "type": "array",
+          "description": "범인이 아닌 용의자를 지목하면 그 사람이 하는 반론(사람마다 하나). 어떤 증거로도 깨지지 않는다. 지목이 맞았는지 티가 나지 않게 범인의 첫 반론과 같은 갈래로 쓴다",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["npcId", "claim"],
+            "properties": {
+              "npcId": { "$ref": "#/$defs/id" },
+              "claim": { "$ref": "#/$defs/text", "description": "지목당했을 때의 반론 대사" }
+            }
+          }
+        },
         "confession": { "$ref": "#/$defs/text", "description": "마지막 반론까지 깨졌을 때의 자백" },
         "explanation": { "$ref": "#/$defs/text", "description": "결과 화면에 보여 줄 진상 설명" }
       }

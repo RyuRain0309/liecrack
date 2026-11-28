@@ -170,17 +170,48 @@ class GameViewMapperTest {
         g.accuse("n_culprit");
         v = mapper.toView(g, false);
         GameView.ConfrontView c = v.accusation().confront();
+        assertThat(c.accusedId()).isEqualTo("n_culprit");
         assertThat(c.accusedName()).isEqualTo("범인");
         assertThat(c.label()).isEqualTo("기회");
         assertThat(c.number()).isEqualTo(1);
         assertThat(c.total()).isEqualTo(3);
-        assertThat(c.lines()).extracting(GameView.LineView::text).containsExactly("범인의 기회 반론");
+        assertThat(c.claim()).isEqualTo("범인의 기회 반론");
+        assertThat(v.accusation().lines()).containsExactly(
+                new GameView.ConfrontLineView("n_culprit", "범인의 기회 반론", Line.Mark.NONE));
         assertThat(v.confrontPaused()).isFalse();
         LeakCheck.assertNoLeak(g, v);
     }
 
     @Test
-    void 대결에서_물러나면_조사_화면에_돌아갈_대결이_있다고_알린다() {
+    void 범인이_아닌_사람과_맞설_때도_대결_화면은_범인과_맞설_때와_모양이_같다() {
+        Game right = started();
+        Game wrong = started();
+        for (Game g : List.of(right, wrong)) {
+            g.investigate("p_end");
+            g.beginAccusation();
+        }
+        right.accuse("n_culprit");
+        wrong.accuse("n_other");
+        // 범인에게는 틀린 증거, 범인이 아닌 사람에게는 무엇이든 헛짚는다
+        right.rebut("k_motive");
+        wrong.rebut("k_motive");
+
+        GameView.ConfrontView r = mapper.toView(right, false).accusation().confront();
+        GameView.ConfrontView w = mapper.toView(wrong, false).accusation().confront();
+        assertThat(w.label()).isEqualTo(r.label());
+        assertThat(w.number()).isEqualTo(r.number());
+        assertThat(w.total()).isEqualTo(r.total());
+        assertThat(w.missed()).isEqualTo(r.missed());
+        assertThat(w.claim()).isEqualTo("다른 사람의 반론");
+        assertThat(mapper.toView(wrong, false).accusation().lines()).extracting(GameView.ConfrontLineView::mark)
+                .containsExactly(Line.Mark.NONE, Line.Mark.NONE, Line.Mark.MISS);
+        assertThat(wrong.credibility()).isEqualTo(right.credibility());
+        LeakCheck.assertNoLeak(right);
+        LeakCheck.assertNoLeak(wrong);
+    }
+
+    @Test
+    void 대결에서_물러나면_조사_화면에_물러났다고_알리고_다시_오면_앞선_대결의_말을_보낸다() {
         Game g = started();
         g.beginAccusation();
         g.accuse("n_culprit");
@@ -192,17 +223,37 @@ class GameViewMapperTest {
         assertThat(v.confrontPaused()).isTrue();
         assertThat(v.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
         LeakCheck.assertNoLeak(g, v);
+
+        // 다시 고르는 중: 맞서는 대결은 없고, 앞서 오간 말(반론과 물러난 말)은 남는다
+        g.beginAccusation();
+        v = mapper.toView(g, false);
+        assertThat(v.accusation().confront()).isNull();
+        assertThat(v.accusation().lines()).extracting(GameView.ConfrontLineView::npcId)
+                .containsExactly("n_culprit", null);
+        assertThat(v.confrontPaused()).isTrue();
+        LeakCheck.assertNoLeak(g, v);
     }
 
     @Test
-    void 엉뚱한_사람을_지목해_끝나면_대결_기록_없이_지목만_남는다() {
+    void 범인이_아닌_사람과_맞서다_끝나면_마무리에_대결_기록과_지목한_사람이_남는다() {
         Game g = started();
+        g.investigate("p_start");
+        g.analyze("i_doc", "k_body");
+        g.investigate("p_mid");
+        g.investigate("p_end");
+        g.ask("n_culprit", Topic.ALIBI);
         g.beginAccusation();
         g.accuse("n_other");
+        for (String evidence : List.of("k_body", "k_cause", "k_trace", "k_motive", "k_alibi")) {
+            g.rebut(evidence);
+        }
         GameView v = mapper.toView(g, false);
         assertThat(v.phase()).isEqualTo(GamePhase.REVEAL);
         assertThat(v.plan()).isNull();
-        assertThat(v.accusation().confront()).isNull();
+        assertThat(v.accusation().confront().accusedId()).isEqualTo("n_other");
+        assertThat(v.accusation().lines()).last()
+                .isEqualTo(new GameView.ConfrontLineView("n_other", "다른 사람의 반박 대사", Line.Mark.MISS));
+        assertThat(v.reveal().ending()).isEqualTo(Verdict.Ending.WRONG_CULPRIT);
         assertThat(v.reveal().accusedId()).isEqualTo("n_other");
     }
 
@@ -240,7 +291,7 @@ class GameViewMapperTest {
         GameView v = mapper.toView(g, false);
         GameView.RevealView r = v.reveal();
         // 마무리 장면: 마지막 반론을 깬 대답과 자백까지 대결 기록이 남는다
-        assertThat(v.accusation().confront().lines()).extracting(GameView.LineView::text)
+        assertThat(v.accusation().lines()).extracting(GameView.ConfrontLineView::text)
                 .endsWith("범인의 최종 자백");
         assertThat(v.accusation().confront().number()).isEqualTo(3);
         assertThat(r.ending()).isEqualTo(Verdict.Ending.SOLVED);

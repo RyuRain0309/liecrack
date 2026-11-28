@@ -327,13 +327,13 @@ class GameTest {
     void 범인을_지목하면_반론이_차례로_나오고_다_깨면_해결() {
         Game g = collected();
         g.beginAccusation();
-        assertThat(g.accuse("n_culprit")).isEmpty();
+        g.accuse("n_culprit");
         assertThat(g.phase()).isEqualTo(GamePhase.CONFRONT);
-        assertThat(g.confrontLines().getLast().text()).isEqualTo("범인의 기회 반론");
+        assertThat(g.confrontLines().getLast()).isEqualTo(new ConfrontLine("n_culprit", "범인의 기회 반론", Line.Mark.NONE));
 
         assertThat(g.rebut("k_trace")).isEmpty();
         assertThat(g.rebuttalIndex()).isEqualTo(1);
-        List<Line> lines = g.confrontLines();
+        List<ConfrontLine> lines = g.confrontLines();
         assertThat(lines.get(lines.size() - 2).mark()).isEqualTo(Line.Mark.BROKEN);
         assertThat(lines.getLast().text()).isEqualTo("범인의 수단 반론");
 
@@ -346,12 +346,76 @@ class GameTest {
     }
 
     @Test
-    void 범인을_잘못_지목하면_실패로_끝난다() {
+    void 범인이_아닌_사람을_지목해도_대결이_시작되고_어떤_증거로도_깨지지_않는다() {
         Game g = collected();
         g.beginAccusation();
-        Verdict v = g.accuse("n_other").orElseThrow();
+        g.accuse("n_other");
+        assertThat(g.phase()).isEqualTo(GamePhase.CONFRONT);
+        assertThat(g.currentClaim()).isEqualTo("다른 사람의 반론");
+        assertThat(g.confrontLines().getLast()).isEqualTo(new ConfrontLine("n_other", "다른 사람의 반론", Line.Mark.NONE));
+
+        // 범인의 첫 반론을 깨는 증거도 소용없다. 범인에게 틀린 증거를 낸 것과 똑같이 신뢰도가 깎인다
+        assertThat(g.rebut("k_trace")).isEmpty();
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
+        assertThat(g.confrontLines().getLast())
+                .isEqualTo(new ConfrontLine("n_other", "다른 사람의 반박 대사", Line.Mark.MISS));
+        assertThat(g.stageIndex()).isZero();
+        assertThat(g.rebuttalIndex()).isEqualTo(-1);
+        assertThat(g.missedRebuttalEvidence()).containsExactly("k_trace");
+        assertRule(() -> g.rebut("k_trace"), RuleViolation.ALREADY_TRIED);
+    }
+
+    @Test
+    void 범인이_아닌_사람과_맞서다_신뢰도를_모두_잃으면_엉뚱한_사람을_지목한_것으로_끝난다() {
+        Game g = collected();
+        g.beginAccusation();
+        g.accuse("n_other");
+        for (String evidence : List.of("k_trace", "k_cause", "k_motive", "k_body")) {
+            assertThat(g.rebut(evidence)).isEmpty();
+        }
+        Verdict v = g.rebut("k_alibi").orElseThrow();
         assertThat(v.ending()).isEqualTo(Verdict.Ending.WRONG_CULPRIT);
         assertThat(v.accusedNpcId()).isEqualTo("n_other");
+        assertThat(g.phase()).isEqualTo(GamePhase.REVEAL);
+    }
+
+    @Test
+    void 범인이_아닌_사람에게서_마지막_신뢰도로_물러나도_엉뚱한_사람을_지목한_것으로_끝난다() {
+        Game g = collected();
+        g.beginAccusation();
+        g.accuse("n_other");
+        for (String evidence : List.of("k_trace", "k_cause", "k_motive", "k_body")) {
+            g.rebut(evidence);
+        }
+        assertThat(g.credibility()).isEqualTo(1);
+        assertThat(g.retreat().orElseThrow().ending()).isEqualTo(Verdict.Ending.WRONG_CULPRIT);
+    }
+
+    @Test
+    void 범인이_아닌_사람에게서_물러나면_다시_골라_범인을_지목할_수_있다() {
+        Game g = collected();
+        g.beginAccusation();
+        g.accuse("n_other");
+        g.rebut("k_trace");
+        assertThat(g.retreat()).isEmpty();
+        assertThat(g.phase()).isEqualTo(GamePhase.INVESTIGATE);
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 2);
+        assertThat(g.confrontPaused()).isTrue();
+
+        g.beginAccusation();
+        assertThat(g.phase()).isEqualTo(GamePhase.ACCUSE);
+        assertThat(g.confrontPaused()).isTrue();
+        g.accuse("n_culprit");
+        assertThat(g.confrontPaused()).isFalse();
+        assertThat(g.currentClaim()).isEqualTo("범인의 기회 반론");
+        // 앞선 대결의 말도 이어 남는다
+        assertThat(g.confrontLines()).extracting(ConfrontLine::npcId).contains("n_other", "n_culprit");
+        // 다른 사람에게 헛짚은 증거라도 범인의 반론에는 낼 수 있다
+        assertThat(g.missedRebuttalEvidence()).isEmpty();
+        g.rebut("k_trace");
+        g.rebut("k_cause");
+        assertThat(g.rebut("k_motive").orElseThrow().solved()).isTrue();
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 2);
     }
 
     @Test
@@ -362,7 +426,8 @@ class GameTest {
         assertThat(g.rebut("k_motive")).isEmpty();
         assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
         assertThat(g.rebuttalIndex()).isZero();
-        assertThat(g.confrontLines().getLast().mark()).isEqualTo(Line.Mark.MISS);
+        assertThat(g.confrontLines().getLast())
+                .isEqualTo(new ConfrontLine("n_culprit", "범인의 반박 대사", Line.Mark.MISS));
         assertThat(g.missedRebuttalEvidence()).containsExactly("k_motive");
         assertRule(() -> g.rebut("k_motive"), RuleViolation.ALREADY_TRIED);
         assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 1);
@@ -380,7 +445,7 @@ class GameTest {
     }
 
     @Test
-    void 대결에서_물러나면_신뢰도를_내고_조사로_돌아가며_다시_지목하면_남은_반론부터() {
+    void 대결에서_물러나면_신뢰도를_내고_조사로_돌아가며_범인을_다시_지목하면_남은_반론부터() {
         Game g = collected();
         g.beginAccusation();
         g.accuse("n_culprit");
@@ -391,9 +456,10 @@ class GameTest {
         assertThat(g.confrontPaused()).isTrue();
         g.investigate("p_start");
 
-        // 범인을 다시 고르지 않고 대결로 바로 돌아가, 깨지 않은 반론부터 다시 듣는다
+        // 누구를 지목할지 처음부터 다시 고른다. 범인을 다시 지목하면 깨지 않은 반론부터 다시 듣는다
         g.beginAccusation();
-        assertThat(g.phase()).isEqualTo(GamePhase.CONFRONT);
+        assertThat(g.phase()).isEqualTo(GamePhase.ACCUSE);
+        g.accuse("n_culprit");
         assertThat(g.confrontPaused()).isFalse();
         assertThat(g.rebuttalIndex()).isEqualTo(1);
         assertThat(g.confrontLines().getLast().text()).isEqualTo("범인의 수단 반론");
@@ -411,6 +477,7 @@ class GameTest {
         g.rebut("k_motive");
         g.retreat();
         g.beginAccusation();
+        g.accuse("n_culprit");
         assertThat(g.missedRebuttalEvidence()).containsExactly("k_motive");
         assertRule(() -> g.rebut("k_motive"), RuleViolation.ALREADY_TRIED);
         assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 2);

@@ -123,15 +123,24 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.accusation.confront.total").value(4));
         act(id, "rebut", "{\"evidenceId\":\"c1_body\"}")
                 .andExpect(jsonPath("$.code").value("CLUE_NOT_IN_NOTEBOOK"));
-        // 수첩이 비어 대결이 막혀도 신뢰도 1을 내고 물러날 수 있고, 다시 지목하면 같은 대결로 돌아간다
+        // 수첩이 비어 대결이 막혀도 신뢰도 1을 내고 물러날 수 있고, 다시 지목하러 가면 누구를 지목할지 다시 고른다
         mvc.perform(post("/api/games/" + id + "/accusation/retreat"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phase").value("INVESTIGATE"))
                 .andExpect(jsonPath("$.credibility").value(4))
                 .andExpect(jsonPath("$.confrontPaused").value(true));
         mvc.perform(post("/api/games/" + id + "/accusation/begin"))
+                .andExpect(jsonPath("$.phase").value("ACCUSE"))
+                .andExpect(jsonPath("$.accusation.confront").doesNotExist())
+                .andExpect(jsonPath("$.accusation.lines.length()").value(2))
+                .andExpect(jsonPath("$.confrontPaused").value(true));
+        // 범인이 아닌 사람을 지목해도 같은 모양의 대결이 시작된다
+        act(id, "accuse", "{\"culpritNpcId\":\"han_jaemin\"}")
                 .andExpect(jsonPath("$.phase").value("CONFRONT"))
+                .andExpect(jsonPath("$.accusation.confront.accusedId").value("han_jaemin"))
                 .andExpect(jsonPath("$.accusation.confront.number").value(1))
+                .andExpect(jsonPath("$.accusation.confront.total").value(4))
+                .andExpect(jsonPath("$.accusation.lines[2].npcId").value("han_jaemin"))
                 .andExpect(jsonPath("$.confrontPaused").value(false));
     }
 

@@ -11,6 +11,7 @@ import kr.honestinvestigator.scenario.model.Contradiction;
 import kr.honestinvestigator.scenario.model.InvestigationPoint;
 import kr.honestinvestigator.scenario.model.Rebuttal;
 import kr.honestinvestigator.scenario.model.Room;
+import kr.honestinvestigator.scenario.model.Suspect;
 import kr.honestinvestigator.scenario.model.Topic;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -26,6 +27,36 @@ public class SamplePlaythroughTest {
 
     /** 각 행동 뒤에 호출된다(화면 데이터 유출 검사 등을 끼워 넣는 자리). */
     public static Game solve(String caseId, Consumer<Game> afterEachAction) {
+        Game g = investigated(caseId, afterEachAction);
+        prove(g, afterEachAction);
+        return g;
+    }
+
+    /**
+     * 모두 조사한 뒤 범인이 아닌 용의자를 먼저 지목해, 범인의 첫 반론을 깨는 증거를 내밀었다가 헛짚고 물러난다.
+     * 그다음 범인을 다시 지목해 푼다(신뢰도 2를 잃는다).
+     */
+    public static Game solveAfterWrongAccusation(String caseId, Consumer<Game> afterEachAction) {
+        Game g = investigated(caseId, afterEachAction);
+        CaseFile c = g.caseFile();
+        String innocent = c.suspects().stream().map(Suspect::npcId)
+                .filter(id -> !id.equals(c.truth().culpritNpcId())).findFirst().orElseThrow();
+        g.beginAccusation();
+        afterEachAction.accept(g);
+        g.accuse(innocent);
+        afterEachAction.accept(g);
+        String strongest = c.truth().rebuttals().getFirst().evidence().stream().filter(g::knows).findFirst()
+                .orElseThrow();
+        assertThat(g.rebut(strongest)).isEmpty();
+        afterEachAction.accept(g);
+        assertThat(g.retreat()).isEmpty();
+        afterEachAction.accept(g);
+        prove(g, afterEachAction);
+        return g;
+    }
+
+    /** 모든 곳을 조사하고 모두에게 묻고 감정을 맡기고, 깰 수 있는 모순을 다 깬다. */
+    private static Game investigated(String caseId, Consumer<Game> afterEachAction) {
         CaseFile c = CATALOG.cases().get(caseId);
         Game g = new Game("play-" + caseId, c, CATALOG.maps().get(c.mapId()));
         g.start();
@@ -64,7 +95,12 @@ public class SamplePlaythroughTest {
                 afterEachAction.accept(g);
             }
         }
+        return g;
+    }
 
+    /** 범인을 지목하고 반론마다 맞는 증거를 내민다. */
+    private static void prove(Game g, Consumer<Game> afterEachAction) {
+        CaseFile c = g.caseFile();
         g.beginAccusation();
         afterEachAction.accept(g);
         g.accuse(c.truth().culpritNpcId());
@@ -73,7 +109,6 @@ public class SamplePlaythroughTest {
             g.rebut(r.evidence().stream().filter(g::knows).findFirst().orElseThrow());
             afterEachAction.accept(g);
         }
-        return g;
     }
 
     private static Contradiction breakable(Game g, CaseFile c) {
@@ -99,5 +134,13 @@ public class SamplePlaythroughTest {
         // 함정 용의자는 혐의가 풀리고, 범인은 끝까지 풀리지 않는다
         assertThat(g.isCleared(c.truth().culpritNpcId())).isFalse();
         assertThat(c.contradictions().stream().filter(x -> x.clears()).count()).isGreaterThanOrEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"case_001", "case_002"})
+    void 엉뚱한_사람을_먼저_지목해도_물러났다가_범인을_다시_지목해_해결한다(String caseId) {
+        Game g = solveAfterWrongAccusation(caseId, game -> { });
+        assertThat(g.verdict().solved()).isTrue();
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 2);
     }
 }

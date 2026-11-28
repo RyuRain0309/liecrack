@@ -13,7 +13,7 @@ import kr.honestinvestigator.scenario.model.SourceType;
  *
  * @param plan           조사 중일 때만
  * @param accusation     최종 추궁 중일 때만
- * @param confrontPaused 최후의 반론에서 물러나 조사 중(다시 지목하러 가면 대결로 바로 돌아간다)
+ * @param confrontPaused 최후의 반론에서 물러난 뒤 아직 다시 지목하지 않았다(다시 지목하면 누구를 지목할지 처음부터 고른다)
  * @param reveal         결과 화면에서만
  */
 public record GameView(
@@ -134,9 +134,16 @@ public record GameView(
     }
 
     /**
-     * 범인 지목 화면. 범인을 고르기 전에는 {@code confront}가 null.
+     * 범인 지목 장면.
+     *
+     * @param lines   지금까지 대결에서 오간 말(물러났다가 다시 왔으면 앞선 대결의 말도)
+     * @param confront 지금 맞서는 대결. 지목하기 전에는 null
      */
-    public record AccusationView(List<Option> suspects, ConfrontView confront) {
+    public record AccusationView(List<Option> suspects, List<ConfrontLineView> lines, ConfrontView confront) {
+    }
+
+    /** @param npcId 말한 인물(탐정이면 null) */
+    public record ConfrontLineView(String npcId, String text, Line.Mark mark) {
     }
 
     /** @param cleared 혐의가 풀린 용의자 */
@@ -145,13 +152,14 @@ public record GameView(
 
     /**
      * 최후의 반론 대결. 지금 반론까지만 담는다(다음 반론과 정답 증거는 보내지 않는다).
+     * 범인이 아닌 사람과 맞설 때도 범인의 첫 반론과 같은 번호·이름표·반론 수로 보내, 지목이 맞았는지 드러내지 않는다.
      *
      * @param number 지금 반론 번호(1부터)
-     * @param lines  대결에서 주고받은 말
+     * @param claim  지목당한 사람의 지금 반론
      * @param missed 지금 반론에 내밀었다가 헛짚은 증거 id
      */
-    public record ConfrontView(String accusedName, String label, int number, int total, List<LineView> lines,
-                               List<String> missed) {
+    public record ConfrontView(String accusedId, String accusedName, String label, int number, int total,
+                               String claim, List<String> missed) {
     }
 
     /**

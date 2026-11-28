@@ -12,6 +12,7 @@ import kr.honestinvestigator.scenario.model.CaseIndex;
 import kr.honestinvestigator.scenario.model.Clue;
 import kr.honestinvestigator.scenario.model.ClueSource;
 import kr.honestinvestigator.scenario.model.Contradiction;
+import kr.honestinvestigator.scenario.model.Defense;
 import kr.honestinvestigator.scenario.model.GameMap;
 import kr.honestinvestigator.scenario.model.InvestigationPoint;
 import kr.honestinvestigator.scenario.model.Rebuttal;
@@ -95,6 +96,7 @@ public final class CaseValidator {
                 out.add(IssueCode.CASE_UNKNOWN_NPC, "truth.culpritNpcId",
                         "범인 '%s'가 용의자 목록에 없음".formatted(c.truth().culpritNpcId()));
             }
+            checkDefenses();
             List<TimelineEvent> timeline = c.truth().timeline();
             for (int i = 0; i < timeline.size(); i++) {
                 TimelineEvent e = timeline.get(i);
@@ -242,6 +244,34 @@ public final class CaseValidator {
                     out.add(IssueCode.CASE_CONTRADICTION_UNREACHABLE,
                             "contradictions[%s]".formatted(x.contradictionId()),
                             "증언이나 증거를 얻을 수 없어 이 모순은 깰 수 없음");
+                }
+            }
+        }
+
+        /**
+         * 누구를 지목해도 대결이 시작되므로, 범인이 아닌 용의자는 지목당했을 때 할 반론이 하나씩 있어야 한다.
+         * 범인은 rebuttals로 반론한다.
+         */
+        void checkDefenses() {
+            String culprit = c.truth().culpritNpcId();
+            List<Defense> defenses = c.truth().defenses();
+            Set<String> defended = new HashSet<>();
+            for (int i = 0; i < defenses.size(); i++) {
+                String path = "truth.defenses[%d].npcId".formatted(i);
+                String npcId = defenses.get(i).npcId();
+                if (!suspectIds.contains(npcId)) {
+                    out.add(IssueCode.CASE_UNKNOWN_NPC, path, "용의자 목록에 없는 '%s'".formatted(npcId));
+                } else if (npcId.equals(culprit)) {
+                    out.add(IssueCode.CASE_DEFENSE_MISMATCH, path,
+                            "범인 '%s'의 반론은 defenses가 아니라 rebuttals에 씀".formatted(npcId));
+                } else if (!defended.add(npcId)) {
+                    out.add(IssueCode.CASE_DEFENSE_MISMATCH, path, "'%s'의 반론이 둘 이상".formatted(npcId));
+                }
+            }
+            for (Suspect s : c.suspects()) {
+                if (!s.npcId().equals(culprit) && !defended.contains(s.npcId())) {
+                    out.add(IssueCode.CASE_DEFENSE_MISMATCH, "truth.defenses",
+                            "'%s'를 지목했을 때 할 반론이 없음".formatted(s.npcId()));
                 }
             }
         }

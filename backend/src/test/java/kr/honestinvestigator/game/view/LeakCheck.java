@@ -9,6 +9,7 @@ import kr.honestinvestigator.game.Person;
 import kr.honestinvestigator.scenario.model.CaseFile;
 import kr.honestinvestigator.scenario.model.Clue;
 import kr.honestinvestigator.scenario.model.Contradiction;
+import kr.honestinvestigator.scenario.model.Defense;
 import kr.honestinvestigator.scenario.model.TimelineEvent;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -19,6 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>수첩에 없는 단서의 id와 본문</li>
  *   <li>깨지 않은 모순의 반응 대사</li>
  *   <li>인물의 말투 설정(AI용), 아직 하지 않은 반박 대사</li>
+ *   <li>최후의 반론: 아직 듣지 않은 범인의 반론·대답·자백, 지목하지 않은 사람의 반론</li>
  * </ul>
  */
 public final class LeakCheck {
@@ -58,20 +60,29 @@ public final class LeakCheck {
                 assertThat(json).doesNotContain(x.contradictionId());
             }
         }
-        // 최후의 반론: 아직 나오지 않은 반론과 자백, 정답 증거 목록은 나가지 않는다
-        assertThat(json).doesNotContain("\"rebuttals\"", c.truth().confession());
+        // 최후의 반론: 아직 나오지 않은 반론과 자백, 정답 증거 목록은 나가지 않는다.
+        // 대결에서 오간 말은 지목 장면(ACCUSE·CONFRONT)에서만 보내고, 범인의 반론은 범인을 지목해 들은 데까지만 있다
+        assertThat(json).doesNotContain("\"rebuttals\"", "\"defenses\"", c.truth().confession());
+        boolean scene = g.phase() == GamePhase.ACCUSE || g.phase() == GamePhase.CONFRONT;
         var rebuttals = c.truth().rebuttals();
-        int shown = g.phase() == GamePhase.CONFRONT ? g.rebuttalIndex() : -1;
+        int shown = scene ? g.rebuttalIndex() : -1;
         for (int i = shown + 1; i < rebuttals.size(); i++) {
             assertThat(json).as("아직 안 나온 반론").doesNotContain(rebuttals.get(i).claim());
         }
         for (int i = Math.max(shown, 0); i < rebuttals.size(); i++) {
             assertThat(json).as("아직 안 깬 반론의 대답").doesNotContain(rebuttals.get(i).reply());
         }
+        for (Defense d : c.truth().defenses()) {
+            boolean heard = scene && g.confrontLines().stream().anyMatch(l -> d.npcId().equals(l.npcId()));
+            if (!heard) {
+                assertThat(json).as("지목하지 않은 사람의 반론").doesNotContain(d.claim());
+            }
+        }
         for (Person p : g.people().values()) {
             assertThat(json).doesNotContain(p.persona());
-            boolean missed = g.conversation(p.npcId()).stream()
-                    .anyMatch(l -> l.mark() == Line.Mark.MISS);
+            boolean missed = g.conversation(p.npcId()).stream().anyMatch(l -> l.mark() == Line.Mark.MISS)
+                    || scene && g.confrontLines().stream()
+                            .anyMatch(l -> p.npcId().equals(l.npcId()) && l.mark() == Line.Mark.MISS);
             if (p.retort() != null && !missed) {
                 assertThat(json).as("하지 않은 반박 대사").doesNotContain(p.retort());
             }

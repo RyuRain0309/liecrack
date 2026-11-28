@@ -163,11 +163,11 @@ cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
 | POST | `/api/games/{id}/investigate` | `{pointId}` |
 | POST | `/api/games/{id}/talk` | `{npcId, message?, suggestion?, clueId?}` — 대화(채팅). `suggestion`은 추천 질문 id(용의자 `ALIBI`/`VICTIM`/`NIGHT`, 승무원 `DUTY`/`PASSENGERS`/`ADVICE`, 맞지 않으면 `WRONG_TOPIC`), `clueId`는 수첩 단서 첨부(용의자: 보여 주며 묻기, 승무원: 감정 의뢰 + 그 단서에 대한 증언). 이 둘은 사건 데이터로 답이 정해지고 AI는 말투만 입힌다(실패·키 없음·횟수 소진이면 대본 대사). 문장만 보내면 AI 자유 질문(키가 없으면 `AI_UNAVAILABLE`, AI 오류는 `AI_ERROR`). 말투 입히기도 AI 횟수(게임당 200)에 들어간다 |
 | POST | `/api/games/{id}/contradict` | `{statementId, evidenceId}` — 틀리면 신뢰도 -1 |
-| POST | `/api/games/{id}/accusation/begin` | 범인 지목 화면으로(모두를 모은 로비를 그리도록 지목·대결 중에도 `plan`을 보낸다) |
+| POST | `/api/games/{id}/accusation/begin` | 범인 지목 화면으로(모두를 모은 로비를 그리도록 지목·대결 중에도 `plan`을 보낸다). 물러났다 다시 와도 누구를 지목할지 처음부터 고른다(`accusation.lines`에 앞선 대결의 말) |
 | POST | `/api/games/{id}/accusation/cancel` | 조사로 돌아가기 |
-| POST | `/api/games/{id}/accuse` | `{culpritNpcId}` — 맞으면 최후의 반론(CONFRONT), 틀리면 실패 |
-| POST | `/api/games/{id}/rebut` | `{evidenceId}` — 지금 반론에 증거 내밀기. 틀리면 신뢰도 -1 |
-| POST | `/api/games/{id}/accusation/retreat` | 최후의 반론에서 물러나 조사로(신뢰도 -1, 0이면 실패). 화면 데이터의 `confrontPaused`가 참이 되고, `accusation/begin`은 대결로 바로 돌아간다 |
+| POST | `/api/games/{id}/accuse` | `{culpritNpcId}` — 누구를 지목해도 최후의 반론(CONFRONT). 범인이 아니면 그 반론은 어떤 증거로도 깨지지 않고, 화면 데이터는 범인과 맞설 때와 같은 모양이다 |
+| POST | `/api/games/{id}/rebut` | `{evidenceId}` — 지금 반론에 증거 내밀기. 틀리면 신뢰도 -1(범인이 아닌 사람과 맞서다 0이 되면 `WRONG_CULPRIT`) |
+| POST | `/api/games/{id}/accusation/retreat` | 최후의 반론에서 물러나 조사로(신뢰도 -1, 0이면 실패). 다시 지목할 때까지 화면 데이터의 `confrontPaused`가 참 |
 
 ## 테스트
 
@@ -178,13 +178,13 @@ cd backend && ./gradlew test
 | 테스트 | 내용 |
 |---|---|
 | `SamplePlaythroughTest` | 샘플 두 사건을 엔진의 공개 행동만으로 끝까지 푼다(모든 곳 조사, 모두에게 모든 질문, 모든 감정, 정답 모순만 지적, 최후의 반론까지). 신뢰도를 잃지 않고 해결, 모든 단서·모순에 닿음 |
-| `PlaythroughLeakTest` | 위 풀이 중 **매 행동 뒤** 화면 데이터 유출 검사(`LeakCheck`: 진상·입증 정답, 얻지 않은 단서의 id·본문, 깨지 않은 모순의 반응, 인물 말투 설정, 하지 않은 반박 대사) |
-| `GameTest` | 이동 경로, 조사·연계 단서, 주제/단서 질문(용의자·승무원 주제 구분), 조언(단계별 힌트, 정답 미노출), 감정(분야 밖 거절), 모순 정답/헛짚음/중복 거절, 신뢰도 0 실패, 최후의 반론(오지목 실패, 틀린 증거 -1·중복 거절, 끝까지 깨면 해결, 취소 불가, 물러나기 -1·남은 반론부터 이어 가기·마지막 칸이면 실패) |
+| `PlaythroughLeakTest` | 위 풀이 중 **매 행동 뒤** 화면 데이터 유출 검사(`LeakCheck`: 진상·입증 정답, 얻지 않은 단서의 id·본문, 깨지 않은 모순의 반응, 인물 말투 설정, 하지 않은 반박 대사, 아직 안 들은 반론, 지목하지 않은 사람의 반론). 범인이 아닌 사람을 먼저 지목했다 물러나는 풀이도 |
+| `GameTest` | 이동 경로, 조사·연계 단서, 주제/단서 질문(용의자·승무원 주제 구분), 조언(단계별 힌트, 정답 미노출), 감정(분야 밖 거절), 모순 정답/헛짚음/중복 거절, 신뢰도 0 실패, 최후의 반론(누구를 지목해도 대결, 범인이 아니면 어떤 증거로도 안 깨짐·신뢰도를 다 잃으면 오지목 실패, 틀린 증거 -1·중복 거절, 끝까지 깨면 해결, 취소 불가, 물러나기 -1·다시 고르기·범인은 남은 반론부터·마지막 칸이면 실패) |
 | `GameChatTest`, `GameServiceChatTest` | 자유 질문: 후보 밖 id 무시, 길이·횟수 제한, AI 실패 시 횟수 차감 없음, 키 없을 때 거절. 채팅: 대본으로 단서를 먼저 정하고 AI는 말투만(AI가 다른 id를 말해도 무시), 실패·키 없음·횟수 소진이면 대본 대사(가짜 AI 사용) |
 | `GameTalkTest` | 채팅의 대본 차례: 추천 질문 = 주제 질문, 조언, 없는 질문 거절, 단서 첨부(승무원 감정·증언·분야 밖 거절, 용의자 보여 주기), 말투 재료(이번에 할 말·이미 한 말만), 말투 바꾸기, 그사이 대화가 바뀌면 그대로, 횟수 소진 |
 | `PromptBuilderTest` | **프롬프트 유출 검사**: 범인의 프롬프트에 진상·타임라인·잠긴 자백·다른 인물 단서가 없음, 털어놓을 후보 = 버튼 질문으로 얻을 수 있는 것, 메시지 교대 규칙 |
 | `ClaudeVoiceTest`, `AiConfigTest` | 응답 형식(말할 항목 → 대사 → 실제로 말한 항목 순서), 두 목록을 합친 기록, 응답 해석(코드 펜스·앞뒤 글 허용), 키에 따른 연결처 선택(BAZE 우선). 실제 API는 부르지 않음 |
-| `GameViewMapperTest` | 평면도(맵 생성 재료, 지목·대결 중에도), 수첩(출처·증언 여부·깨짐·헛짚은 증거), 인물, 추궁·결과 화면(대결 도중 끝나면 마지막 말과 자백까지 대결 기록) |
+| `GameViewMapperTest` | 평면도(맵 생성 재료, 지목·대결 중에도), 수첩(출처·증언 여부·깨짐·헛짚은 증거), 인물, 추궁·결과 화면(대결 도중 끝나면 마지막 말과 자백까지 대결 기록, 다시 고를 때 앞선 대결의 말), **범인이 아닌 사람과 맞설 때도 대결 화면 모양이 같음** |
 | `GameControllerTest` | REST API, 오류 코드, 사건 목록에 비공개 정보가 없는지 |
 | `SampleScenariosTest` | 샘플 맵/사건이 오류·경고 없이 통과, 모든 단서와 모순에 닿을 수 있음, **결정적 증거가 늦게 열림**(기회·동기 반론 증거 3단계 이상) |
 | `CaseSolverTest` | 풀이 가능성 계산(감정으로만 열리는 단서, 모순을 깨야 나오는 자백, 증거는 하나만 있어도 됨, 순환) |
@@ -233,7 +233,7 @@ id는 모두 영문 소문자 snake_case (`^[a-z][a-z0-9_]*$`), 텍스트는 한
 | `suspects[]` | `{npcId, name, description, roomId, persona, deflect, retort}`. `persona`에 범인 여부나 숨기는 사실을 쓰지 않는다. `retort`는 엉뚱한 증거로 몰아붙였을 때 받아치는 대사 |
 | `clues[]` | 아래 참고 |
 | `contradictions[]` | `{contradictionId, statementId, evidence[], reaction, clears?}`: 용의자 증언과 그것을 깨는 증거(하나라도 내밀면 깨짐), 깨졌을 때 반응 대사. `clears: true`면 깨는 순간 그 용의자의 혐의가 풀린다(함정 용의자용) |
-| `truth` | `culpritNpcId`, `timeline[]`(`time` HH:MM, `npcId`/`roomId` 선택, `event`), `rebuttals[]`(최후의 반론: `label`, `claim`, `evidence[]`, `reply`), `confession`(마지막 자백), `explanation` |
+| `truth` | `culpritNpcId`, `timeline[]`(`time` HH:MM, `npcId`/`roomId` 선택, `event`), `rebuttals[]`(최후의 반론: `label`, `claim`, `evidence[]`, `reply`), `defenses[]`(범인이 아닌 용의자가 지목당했을 때의 반론 `{npcId, claim}`, 사람마다 하나, 깨지지 않는다), `confession`(마지막 자백), `explanation` |
 
 **단서 (`clues[]`)**
 
@@ -293,7 +293,7 @@ ERROR가 있으면 기동 실패, WARNING은 로그만 남긴다. 코드는 `Iss
 | `MAP_ADJACENT_ROOMS_APART` | WARNING | 인접한 방인데 평면도에서 변이 맞닿지 않음 |
 | `CASE_UNKNOWN_MAP` | ERROR | 없는 맵 참조 |
 | `CASE_DUPLICATE_ID` | ERROR | clue/npc/contradiction id 중복, 용의자 id가 승무원 id와 겹침 |
-| `CASE_UNKNOWN_POINT` / `_NPC` / `_ROOM` / `_CLUE` / `_CONTRADICTION` | ERROR | 없는 지점/인물/방/단서/모순 참조(범인은 용의자여야 함) |
+| `CASE_UNKNOWN_POINT` / `_NPC` / `_ROOM` / `_CLUE` / `_CONTRADICTION` | ERROR | 없는 지점/인물/방/단서/모순 참조(범인과 `defenses`의 인물은 용의자여야 함) |
 | `CASE_ANALYST_NOT_INVESTIGATOR` | ERROR | 감정 담당이 승무원이 아님 |
 | `CASE_TOPIC_NOT_FOR_NPC` | ERROR | 그 인물에게 물을 수 없는 주제(용의자에게 `DUTY`, 승무원에게 `ALIBI` 등) |
 | `CASE_BREAK_CLUE_REQUIRES` | ERROR | BREAK 단서에 `requires`가 있음 |
@@ -301,6 +301,7 @@ ERROR가 있으면 기동 실패, WARNING은 로그만 남긴다. 코드는 `Iss
 | `CASE_CONTRADICTION_SELF_EVIDENCE` | ERROR | 모순의 증거에 대상 증언 자신이 있음 |
 | `CASE_CONTRADICTION_DUPLICATE_TARGET` | ERROR | 같은 증언에 모순이 둘 이상 |
 | `CASE_CULPRIT_CLEARED` | ERROR | 범인의 모순에 `clears`가 붙어 있음 |
+| `CASE_DEFENSE_MISMATCH` | ERROR | 범인이 아닌 용의자마다 `truth.defenses`가 하나씩 있지 않음(빠짐, 중복, 범인의 것) |
 | `CASE_UNLOCK_CYCLE` | ERROR | requires/about/input/증언 의존이 순환 |
 | `CASE_CLUE_UNREACHABLE` | ERROR | 어떤 순서로도 얻을 수 없는 단서 |
 | `CASE_CONTRADICTION_UNREACHABLE` | ERROR | 증언이나 증거를 얻을 수 없어 깰 수 없는 모순 |

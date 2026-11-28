@@ -12,4 +12,10 @@ class PlaythroughLeakTest {
     void 매_행동_뒤_화면에_유출이_없다(String caseId) {
         SamplePlaythroughTest.solve(caseId, LeakCheck::assertNoLeak);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"case_001", "case_002"})
+    void 엉뚱한_사람을_지목했다가_물러나도_화면에_유출이_없다(String caseId) {
+        SamplePlaythroughTest.solveAfterWrongAccusation(caseId, LeakCheck::assertNoLeak);
+    }
 }

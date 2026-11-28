@@ -26,7 +26,7 @@ public enum IssueCode {
     CASE_UNKNOWN_MAP(ERROR, "mapId가 없는 맵을 가리킴"),
     CASE_DUPLICATE_ID(ERROR, "clueId/npcId/contradictionId 중복, 또는 용의자 id가 맵의 수사관 id와 겹침"),
     CASE_UNKNOWN_POINT(ERROR, "맵에 없는 조사 지점 참조"),
-    CASE_UNKNOWN_NPC(ERROR, "용의자/수사관 목록에 없는 인물 참조(범인은 용의자여야 함)"),
+    CASE_UNKNOWN_NPC(ERROR, "용의자/수사관 목록에 없는 인물 참조(범인과 defenses의 인물은 용의자여야 함)"),
     CASE_UNKNOWN_ROOM(ERROR, "맵에 없는 방 참조"),
     CASE_UNKNOWN_CLUE(ERROR, "없는 단서 참조(requires/about/input/모순/반론)"),
     CASE_UNKNOWN_CONTRADICTION(ERROR, "BREAK 출처가 없는 모순을 가리킴"),
@@ -37,6 +37,7 @@ public enum IssueCode {
     CASE_CONTRADICTION_SELF_EVIDENCE(ERROR, "모순의 증거에 대상 증언 자신이 들어 있음"),
     CASE_CONTRADICTION_DUPLICATE_TARGET(ERROR, "같은 증언을 대상으로 하는 모순이 둘 이상"),
     CASE_CULPRIT_CLEARED(ERROR, "범인의 모순에 clears(혐의 풀림)가 붙어 있음"),
+    CASE_DEFENSE_MISMATCH(ERROR, "범인이 아닌 용의자마다 지목당했을 때의 반론(defenses)이 하나씩 있지 않음(빠짐, 중복, 범인의 것)"),
 
     // --- 사건: 풀이 가능성 ---
     CASE_UNLOCK_CYCLE(ERROR, "requires/about/input/증언 의존이 순환함"),
