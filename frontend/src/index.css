@@ -922,11 +922,12 @@ canvas.world:focus-visible {
 }
 
 /* 추천 질문은 탐정이 할 말이라 탐정 말풍선처럼 오른쪽에 붙인다 */
+/* 추천 질문: 창 폭과 상관없이 한 줄에 하나씩, 오른쪽 정렬 */
 .chat-hints {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px 10px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
   margin-bottom: 10px;
 }
 
