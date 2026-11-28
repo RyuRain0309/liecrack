@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CONFIRM_KEYS, ignoreKey } from '../keys'
-import { HOWTO_SCENES, type HowtoScene as Scene } from '../world/look'
+import { HOWTO_SCENES, type HowtoScene as Scene, PIXEL_FONT } from '../world/look'
 import { HowtoScene } from './HowtoScene'
 
 interface Step {
@@ -22,12 +22,11 @@ function steps(aiEnabled: boolean): Step[] {
     {
       title: '조사',
       scene: HOWTO_SCENES.investigate,
-      label: '탐정이 머리 위에 ?가 뜬 괘종시계 앞에서 Space를 누르는 그림',
+      label: '탐정이 ?가 뜬 괘종시계 앞에서 Space를 누르는 그림',
       overlay: <kbd className="scene-key">Space</kbd>,
       text: (
         <>
-          머리 위에 <MapMark />가 뜬 곳 앞에 서서 <kbd>Space</kbd>를 누르면 살펴볼 수 있어요. 먼저 시신부터 확인해
-          보세요.
+          <MapMark />가 뜬 곳 앞에 서서 <kbd>Space</kbd>를 누르면 살펴볼 수 있어요. 먼저 시신부터 확인해 보세요.
         </>
       ),
     },
@@ -84,13 +83,34 @@ function steps(aiEnabled: boolean): Step[] {
   ]
 }
 
-/** 맵에서 조사할 곳 머리 위에 뜨는 ? 상자와 같은 모양 */
+/**
+ * 맵에서 조사할 곳 위에 뜨는 ? 표시 그대로: 맵과 같은 코드로 10×11 픽셀을 그려 2배로 보인다(도트가 흐려지지 않게).
+ */
 function MapMark() {
-  return (
-    <span className="map-mark" role="img" aria-label="물음표 표시">
-      ?
-    </span>
-  )
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    let alive = true
+    const draw = () => {
+      const ctx = ref.current?.getContext('2d')
+      if (!alive || !ctx) return
+      ctx.clearRect(0, 0, 10, 11)
+      ctx.fillStyle = '#1d150f'
+      ctx.fillRect(0, 0, 10, 11)
+      ctx.fillStyle = '#f1e9dc'
+      ctx.fillRect(1, 1, 8, 9)
+      ctx.fillStyle = '#1d150f'
+      ctx.font = PIXEL_FONT
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'alphabetic'
+      ctx.fillText('?', 3, 9)
+    }
+    draw()
+    document.fonts.load(PIXEL_FONT).then(draw, draw)
+    return () => {
+      alive = false
+    }
+  }, [])
+  return <canvas ref={ref} className="map-mark" width={10} height={11} role="img" aria-label="? 표시" />
 }
 
 interface Props {
