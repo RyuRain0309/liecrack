@@ -212,6 +212,7 @@ export function PersonDialog(props: Props) {
             id={`say-${person.npcId}`}
             ref={inputRef}
             type="text"
+            autoComplete="off"
             maxLength={MAX_MESSAGE}
             value={text}
             disabled={disabled || (!aiEnabled && !attach)}

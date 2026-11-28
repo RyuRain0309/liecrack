@@ -372,6 +372,7 @@ export function Gathering(props: Props) {
               id="confront-say"
               ref={inputRef}
               type="text"
+              autoComplete="off"
               maxLength={MAX_MESSAGE}
               value={text}
               disabled={busy || (!view.aiEnabled && !attach)}
