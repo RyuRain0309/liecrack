@@ -17,7 +17,6 @@ interface Props {
   onMove: (roomId: string) => void
   onInvestigate: (pointId: string) => void
   onTalk: (req: TalkRequest) => Promise<boolean>
-  onContradict: (statementId: string, evidenceId: string) => void
   onAccuse: () => void
 }
 
@@ -170,13 +169,13 @@ export function Investigate(props: Props) {
             <PersonDialog
               key={person.npcId}
               person={person}
+              people={view.people}
               sprite={personSprite(person.npcId)}
               notes={view.notebook}
               victimPointId={caseInfo.victimPointId}
               aiEnabled={view.aiEnabled}
               busy={busy}
               onTalk={(req) => props.onTalk({ npcId: person.npcId, ...req })}
-              onContradict={props.onContradict}
               onClose={() => setDialog(null)}
             />
           </div>

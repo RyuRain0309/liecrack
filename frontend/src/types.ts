@@ -118,6 +118,8 @@ export interface Person {
   /** 채팅 입력창 위의 추천 질문. 처음 보는 사람이면 맨 앞에 INTRO, 용의자: ALIBI/VICTIM/NIGHT, 승무원: DUTY/PASSENGERS/ADVICE */
   suggestions: Suggestion[]
   lines: Line[]
+  /** [모순 지적]으로 이 사람에게 내밀었다가 헛짚은 증거(다시 내밀 수 없다) */
+  missed: string[]
 }
 
 export interface Suggestion {

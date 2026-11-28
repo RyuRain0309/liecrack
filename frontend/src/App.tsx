@@ -204,7 +204,6 @@ function App() {
           onMove={(roomId) => run(() => api.move(id, roomId))}
           onInvestigate={(pointId) => run(() => api.investigate(id, pointId))}
           onTalk={(req) => run(() => api.talk(id, req))}
-          onContradict={(statementId, evidenceId) => run(() => api.contradict(id, statementId, evidenceId))}
           onAccuse={() => run(() => api.beginAccusation(id))}
         />
       )

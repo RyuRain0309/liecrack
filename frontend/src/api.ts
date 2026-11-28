@@ -32,6 +32,8 @@ export interface TalkRequest {
   message?: string
   suggestion?: string
   clueId?: string
+  /** 첨부한 단서를 [모순 지적]으로 내민다(용의자에게만. 틀리면 신뢰도 -1) */
+  pointOut?: boolean
 }
 
 const game = (id: string, action: string, body?: unknown) =>
@@ -44,9 +46,14 @@ export const api = {
   start: (id: string) => game(id, 'start'),
   move: (id: string, roomId: string) => game(id, 'move', { roomId }),
   investigate: (id: string, pointId: string) => game(id, 'investigate', { pointId }),
-  talk: (id: string, req: TalkRequest) => game(id, 'talk', req),
-  contradict: (id: string, statementId: string, evidenceId: string) =>
-    game(id, 'contradict', { statementId, evidenceId }),
+  /** 채팅 한 마디. 첨부한 단서를 [모순 지적]으로 내밀면 point-out으로 보낸다 */
+  talk: (id: string, { pointOut, ...req }: TalkRequest) =>
+    pointOut && req.clueId
+      ? game(id, 'point-out', { npcId: req.npcId, evidenceId: req.clueId, message: req.message })
+      : game(id, 'talk', req),
+  /** 채팅의 [모순 지적]: 증거를 첨부해 그 사람에게 내민다. 어느 증언과 어긋나는지는 서버가 찾는다 */
+  pointOut: (id: string, npcId: string, evidenceId: string, message?: string) =>
+    game(id, 'point-out', { npcId, evidenceId, message }),
   beginAccusation: (id: string) => game(id, 'accusation/begin'),
   cancelAccusation: (id: string) => game(id, 'accusation/cancel'),
   retreat: (id: string) => game(id, 'accusation/retreat'),

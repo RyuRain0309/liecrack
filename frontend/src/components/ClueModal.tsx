@@ -1,17 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CONFIRM_KEYS, ignoreKey } from '../keys'
-import type { ClueKind, Note } from '../types'
+import type { Note, Person } from '../types'
+import { personSprite } from '../world/look'
 import { ClueImage } from './ClueImage'
+import { Face } from './Face'
 
-type Filter = 'ALL' | ClueKind
+/** 칸: 물증, 용의자가 한 말, 협조자(승무원)가 한 말. Q·E로 오간다 */
+type Filter = 'EVIDENCE' | 'SUSPECT' | 'HELPER'
 
-/** Q·E로 오가는 순서 */
 const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'ALL', label: '전체' },
   { value: 'EVIDENCE', label: '물증' },
-  { value: 'TESTIMONY', label: '증언' },
+  { value: 'SUSPECT', label: '용의자 증언' },
+  { value: 'HELPER', label: '협조자 증언' },
 ]
+
+/** 증언을 한 사람 */
+const speakerOf = (n: Note) => n.speakerNpcId ?? n.npcId ?? ''
+
+/** 단서가 들어갈 칸: 물증, 아니면 말한 사람이 용의자인지로 */
+function filterOf(n: Note, people: Person[]): Filter {
+  if (n.kind === 'EVIDENCE') return 'EVIDENCE'
+  return people.find((p) => p.npcId === speakerOf(n))?.suspect ? 'SUSPECT' : 'HELPER'
+}
 
 interface Props {
   /** 창 제목: 첨부할 단서 고르기, 맞지 않는 증거 고르기, 반론을 깨는 증거 고르기 */
@@ -21,6 +32,8 @@ interface Props {
   /** 지금 맞서는 말(모순을 지적할 증언, 깨야 할 반론). 창 위에 띄워 두고 견주며 고른다 */
   against?: { label: string; title?: string; text: string }
   notes: Note[]
+  /** 증언을 말한 사람별로 묶을 때 쓰는 인물 목록(이름, 얼굴, 용의자인지) */
+  people: Person[]
   /** 고를 수 없는 단서(지적하는 증언 자신, 이미 헛짚은 증거)는 보이지 않는다 */
   exclude?: string[]
   /** 처음 고른 단서(이미 첨부한 단서). 없으면 첫 단서 */
@@ -37,7 +50,8 @@ interface Props {
 
 /**
  * 단서 고르기 창: 채팅이나 최후의 반론 위에 따로 뜬다. 왼쪽은 수첩 단서의 그림 칸, 오른쪽은 고른 단서의 큰 그림과 본문.
- * 방향키로 고르고 Space·Enter(또는 버튼, 그림 칸 두 번 클릭)로 할 일을 한다. Q·E는 물증·증언 거르기, Esc는 닫기.
+ * 칸은 물증 · 용의자 증언 · 협조자 증언이고, 증언은 말한 사람마다 얼굴과 이름을 단 줄로 묶는다.
+ * 방향키로 고르고 Space·Enter(또는 버튼, 그림 칸 두 번 클릭)로 할 일을 한다. Q·E는 칸 옮기기, Esc는 닫기.
  * 창이 열린 동안 쓰는 키는 창이 먼저 받아 뒤(채팅 닫기, 수첩 칸 이동)로 넘기지 않는다.
  */
 export function ClueModal({
@@ -45,6 +59,7 @@ export function ClueModal({
   note,
   against,
   notes,
+  people,
   exclude = [],
   initial,
   victimPointId,
@@ -55,8 +70,23 @@ export function ClueModal({
   onClose,
 }: Props) {
   const usable = notes.filter((n) => !exclude.includes(n.clueId))
-  const [filter, setFilter] = useState<Filter>('ALL')
-  const shown = filter === 'ALL' ? usable : usable.filter((n) => n.kind === filter)
+  const first = usable.find((n) => n.clueId === initial)
+  const [filter, setFilter] = useState<Filter>(() => (first ? filterOf(first, people) : 'EVIDENCE'))
+  const inFilter = usable.filter((n) => filterOf(n, people) === filter)
+  // 증언 칸은 말한 사람별로 묶는다(인물 목록 순서). 방향키는 이 순서대로 옮긴다
+  const order = new Map(people.map((p, i) => [p.npcId, i]))
+  const groups: { who: string; list: Note[] }[] = []
+  if (filter === 'EVIDENCE') groups.push({ who: '', list: inFilter })
+  else {
+    for (const n of inFilter) {
+      const who = speakerOf(n)
+      const g = groups.find((x) => x.who === who)
+      if (g) g.list.push(n)
+      else groups.push({ who, list: [n] })
+    }
+    groups.sort((a, b) => (order.get(a.who) ?? 999) - (order.get(b.who) ?? 999))
+  }
+  const shown = groups.flatMap((g) => g.list)
   const [selected, setSelected] = useState(initial ?? '')
   const current = shown.find((n) => n.clueId === selected) ?? shown[0]
   const windowRef = useRef<HTMLDivElement>(null)
@@ -110,7 +140,35 @@ export function ClueModal({
     return () => window.removeEventListener('keydown', onKey, true)
   }, [shown, current, busy, onPick, onClose])
 
-  const count = (f: Filter) => (f === 'ALL' ? usable.length : usable.filter((n) => n.kind === f).length)
+  const nameOf = (who: string) => people.find((p) => p.npcId === who)?.name ?? '그 밖의 증언'
+  const roleOf = (who: string) => {
+    const p = people.find((x) => x.npcId === who)
+    return p ? (p.suspect ? '용의자' : p.title) : ''
+  }
+  const count = (f: Filter) => usable.filter((n) => filterOf(n, people) === f).length
+  const tile = (n: Note) => {
+    const on = n.clueId === current?.clueId
+    return (
+      <button
+        key={n.clueId}
+        role="radio"
+        aria-checked={on}
+        tabIndex={on ? 0 : -1}
+        className="clue-tile"
+        onClick={() => setSelected(n.clueId)}
+        onDoubleClick={() => !busy && onPick(n.clueId)}
+      >
+        <ClueImage note={n} victimPointId={victimPointId} />
+        <span className="clue-tile-title">{tileTitle(n)}</span>
+      </button>
+    )
+  }
+  /** 사람별 묶음 안에서는 제목 앞의 "이름: "을 뗀다 */
+  const tileTitle = (n: Note) => {
+    if (filter === 'EVIDENCE') return n.title
+    const name = people.find((p) => p.npcId === speakerOf(n))?.name
+    return name && n.title.startsWith(`${name}: `) ? n.title.slice(name.length + 2) : n.title
+  }
 
   return createPortal(
     <div className="clue-modal">
@@ -133,7 +191,7 @@ export function ClueModal({
           </div>
         )}
 
-        <div className="tabs" role="tablist" aria-label="단서 거르기(Q·E로 이동)">
+        <div className="tabs" role="tablist" aria-label="단서 칸(Q·E로 이동)">
           <kbd aria-hidden="true">Q</kbd>
           {FILTERS.map((f) => (
             <button
@@ -151,23 +209,21 @@ export function ClueModal({
 
         <div className="clue-modal-body">
           <div className="clue-grid" ref={gridRef} role="radiogroup" aria-label="단서">
-            {shown.map((n) => {
-              const on = n.clueId === current?.clueId
-              return (
-                <button
-                  key={n.clueId}
-                  role="radio"
-                  aria-checked={on}
-                  tabIndex={on ? 0 : -1}
-                  className="clue-tile"
-                  onClick={() => setSelected(n.clueId)}
-                  onDoubleClick={() => !busy && onPick(n.clueId)}
-                >
-                  <ClueImage note={n} victimPointId={victimPointId} />
-                  <span className="clue-tile-title">{n.title}</span>
-                </button>
-              )
-            })}
+            {groups.map((g) =>
+              filter === 'EVIDENCE' ? (
+                g.list.map(tile)
+              ) : (
+                <div key={g.who || 'etc'} className="clue-group" role="group" aria-label={nameOf(g.who)}>
+                  <p className="clue-group-head">
+                    {g.who && <Face sprite={personSprite(g.who)} size="tiny" />}
+                    <span className="speaker-name">{nameOf(g.who)}</span>
+                    <span className="muted small">{roleOf(g.who)}</span>
+                    <span className="speaker-count">{g.list.length}</span>
+                  </p>
+                  <div className="clue-group-tiles">{g.list.map(tile)}</div>
+                </div>
+              ),
+            )}
             {shown.length === 0 && (
               <p className="muted small">{usable.length === 0 ? '수첩에 고를 단서가 없다.' : '이 칸에 고를 단서가 없다.'}</p>
             )}

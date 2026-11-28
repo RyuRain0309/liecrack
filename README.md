@@ -172,7 +172,8 @@ cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
 | POST | `/api/games/{id}/move` | `{roomId}` |
 | POST | `/api/games/{id}/investigate` | `{pointId}` |
 | POST | `/api/games/{id}/talk` | `{npcId, message?, suggestion?, clueId?}` — 대화(채팅). `suggestion`은 추천 질문 id(용의자 `ALIBI`/`VICTIM`/`NIGHT`, 승무원 `DUTY`/`PASSENGERS`/`ADVICE`, 맞지 않으면 `WRONG_TOPIC`), `clueId`는 수첩 단서 첨부(용의자: 보여 주며 묻기, 승무원: 감정 의뢰 + 그 단서에 대한 증언). 이 둘은 사건 데이터로 답이 정해지고 AI는 말투만 입힌다(실패·키 없음·횟수 소진이면 대본 대사). 문장만 보내면 AI 자유 질문(키가 없으면 `AI_UNAVAILABLE`, AI 오류는 `AI_ERROR`). 말투 입히기도 AI 횟수(게임당 200)에 들어간다 |
-| POST | `/api/games/{id}/contradict` | `{statementId, evidenceId}` — 틀리면 신뢰도 -1 |
+| POST | `/api/games/{id}/point-out` | `{npcId, evidenceId, message?}` — 채팅의 [모순 지적]. 그 용의자의 깨지지 않은 증언 중 이 증거로 깨지는 것을 서버가 찾는다. 없으면 신뢰도 -1(같은 사람에게 같은 증거 다시 못 냄), 받아치는 말은 AI가 증거를 짚어 말투를 입힌다 |
+| POST | `/api/games/{id}/contradict` | `{statementId, evidenceId}` — 증언을 골라 지적(풀이기·테스트용). 틀리면 신뢰도 -1 |
 | POST | `/api/games/{id}/accusation/begin` | 범인 지목 화면으로(모두를 모은 로비를 그리도록 지목·대결 중에도 `plan`을 보낸다). 물러났다 다시 와도 누구를 지목할지 처음부터 고른다(`accusation.lines`에 앞선 대결의 말) |
 | POST | `/api/games/{id}/accusation/cancel` | 조사로 돌아가기 |
 | POST | `/api/games/{id}/accuse` | `{culpritNpcId}` — 누구를 지목해도 최후의 반론(CONFRONT). 범인이 아니면 그 반론은 어떤 증거로도 깨지지 않고, 화면 데이터는 범인과 맞설 때와 같은 모양이다 |

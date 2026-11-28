@@ -1560,6 +1560,30 @@ section > .btn.primary,
   padding: 4px;
 }
 
+/* 증언 칸: 말한 사람마다 머리 줄(얼굴 · 이름 · 역할 · 수) 아래에 그 사람의 증언 그림 칸 */
+.clue-group {
+  grid-column: 1 / -1;
+}
+
+.clue-group + .clue-group {
+  margin-top: 6px;
+}
+
+.clue-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.clue-group-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+}
+
 .clue-tile {
   display: flex;
   flex-direction: column;
@@ -2132,4 +2156,14 @@ input[type='text']:disabled {
 
 .sound-row .btn {
   justify-content: center;
+}
+
+/* 채팅의 [모순 지적]: 물어보기 옆. 틀리면 신뢰도가 깎이는 단추라 경고색 테두리로 구분한다 */
+.btn.point-out {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn.point-out:hover:not(:disabled) {
+  background: var(--raised-hover);
 }

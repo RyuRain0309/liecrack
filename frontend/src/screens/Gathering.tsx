@@ -511,6 +511,7 @@ export function Gathering(props: Props) {
           title="반론을 깨는 증거 고르기"
           against={{ label: `${c.accusedName}의 반론 ${c.number}/${c.total} · ${c.label}`, text: c.claim }}
           notes={view.notebook}
+          people={view.people}
           exclude={c.missed}
           victimPointId={view.caseInfo.victimPointId}
           initial={attach || undefined}
