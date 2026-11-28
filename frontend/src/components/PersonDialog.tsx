@@ -37,6 +37,8 @@ export function PersonDialog(props: Props) {
   const [text, setText] = useState('')
   const [attach, setAttach] = useState('')
   const [waiting, setWaiting] = useState(false)
+  /** 대답이 오기 전에 먼저 보여 주는 내 말 */
+  const [pending, setPending] = useState<string | null>(null)
   const [picking, setPicking] = useState<Picking | null>(null)
   const logRef = useRef<HTMLOListElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -73,10 +75,22 @@ export function PersonDialog(props: Props) {
   }
 
   async function say(req: Say): Promise<boolean> {
+    setPending(saidText(req))
     setWaiting(true)
     const ok = await props.onTalk(req)
     setWaiting(false)
+    setPending(null)
     return ok
+  }
+
+  /** 보낸 말: 서버가 대화에 남기는 탐정의 말과 같게(추천 질문은 그 문장, 단서를 붙이면 끝에 단서 제목) */
+  function saidText(req: Say): string {
+    if (req.suggestion) return person.suggestions.find((s) => s.id === req.suggestion)?.question ?? ''
+    if (req.clueId) {
+      const ask = req.message?.trim() || (person.suspect ? '이것에 대해 아시는 게 있습니까?' : '이것 좀 봐 주시겠습니까?')
+      return `${ask} (${titleOf(req.clueId)})`
+    }
+    return req.message?.trim() ?? ''
   }
 
   async function submit(e: FormEvent) {
@@ -152,6 +166,11 @@ export function PersonDialog(props: Props) {
               ))}
           </li>
         ))}
+        {waiting && pending && (
+          <li className="bubble me">
+            <p className="log-text">{pending}</p>
+          </li>
+        )}
         {waiting && <li className="bubble typing">{who}의 대답을 기다린다…</li>}
       </ol>
 

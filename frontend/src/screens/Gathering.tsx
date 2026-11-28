@@ -35,8 +35,6 @@ interface Beat {
   mark?: Mark
   /** 이 장이 뜰 때 모인 사람들의 반응 */
   react?: '!' | '?'
-  /** 탐정이 손가락으로 가리키는 장(넘기면 손을 내린다) */
-  point?: boolean
   /** 이 장을 넘기면 결과 화면 */
   last?: boolean
 }
@@ -72,8 +70,15 @@ export function Gathering(props: Props) {
   /** 대결 입력줄: 할 말, 첨부한 단서, 보내는 중 */
   const [text, setText] = useState('')
   const [attach, setAttach] = useState('')
-  /** 보내는 중: 증거를 내밀었는지(들여다본다), 말만 했는지(대답을 기다린다) */
-  const [sending, setSending] = useState<'evidence' | 'talk' | null>(null)
+  /** 보내는 중: 보낸 말(대답이 오기 전에 먼저 보인다)과 증거를 내밀었는지(들여다본다), 말만 했는지(대답을 기다린다) */
+  const [sending, setSending] = useState<{ said: string; evidence: boolean } | null>(null)
+  /** 기다리는 동안 먼저 보여 준 내 말: 대결 말이 오면 그 줄은 다시 넘기지 않고 바로 대답으로 */
+  const shownSaid = useRef<string | null>(null)
+  const unseen = (fresh: ConfrontLine[]) => {
+    const said = shownSaid.current
+    shownSaid.current = null
+    return said !== null && fresh[0]?.npcId === null && fresh[0].text === said ? fresh.slice(1) : fresh
+  }
   const inputRef = useRef<HTMLInputElement>(null)
   /** 단서를 첨부하고 나면 할 말을 바로 쓰거나 Enter로 보낼 수 있게 입력칸으로 */
   const focusInput = useRef(false)
@@ -83,7 +88,8 @@ export function Gathering(props: Props) {
     inputRef.current?.focus()
   }, [attach])
   const [overlay, setOverlay] = useState<'notebook' | null>(null)
-  const [pointAt, setPointAt] = useState<number | null>(null)
+  /** 지목한 순간: 탐정은 그 자리에서 지목한 사람을 바라보고 머리 위 !, 화면이 짧게 흔들린다 */
+  const [accuseAt, setAccuseAt] = useState<number | null>(null)
   // 범인을 고르러 들어올 때마다(물러났다 다시 와도) 전환 화면부터. 대결 도중에 다시 열었으면 바로 장면
   const [card, setCard] = useState<'show' | 'leaving' | null>(() => (view.phase === 'ACCUSE' ? 'show' : null))
   const [cardDue, setCardDue] = useState(false)
@@ -117,8 +123,9 @@ export function Gathering(props: Props) {
   const lines = a.lines
   useEffect(() => {
     if (lines.length <= seen.current) return
-    const fresh = lines.slice(seen.current)
+    const fresh = unseen(lines.slice(seen.current))
     seen.current = lines.length
+    if (fresh.length === 0) return
     // 마지막이 새 반론이면 대사창의 "지금 반론"으로 보이므로 넘겨 보는 말에서 뺀다
     const tail = fresh[fresh.length - 1]
     const said = tail.claim ? fresh.slice(0, -1) : fresh
@@ -132,7 +139,7 @@ export function Gathering(props: Props) {
     if (!finale) return
     const r = finale.reveal
     const all = finale.accusation?.lines ?? []
-    const fresh = all.slice(seen.current)
+    const fresh = unseen(all.slice(seen.current))
     seen.current = all.length
     const end: Beat = r?.solved
       ? { who: null, text: `${r.culpritName}의 범행을 입증했다.`, react: '!', last: true }
@@ -173,7 +180,6 @@ export function Gathering(props: Props) {
       onFinaleDone()
       return
     }
-    if (current.point) setPointAt(null)
     setBeats((b) => b.slice(1))
   }
 
@@ -182,11 +188,11 @@ export function Gathering(props: Props) {
     const id = confirm
     setConfirm(null)
     setAccusing(id)
-    setPointAt(performance.now())
-    setBeats((b) => [...b, { who: ME, text: '범인은 바로 당신입니다.', point: true, react: '!' }])
+    setAccuseAt(performance.now())
+    setBeats((b) => [...b, { who: ME, text: '범인은 바로 당신입니다.', react: '!' }])
     if (!(await onAccuse(id))) {
       setAccusing(null)
-      setPointAt(null)
+      setAccuseAt(null)
       setBeats([])
     }
   }
@@ -198,9 +204,13 @@ export function Gathering(props: Props) {
     e.preventDefault()
     if (!canSend) return
     const message = text.trim()
-    setSending(attach ? 'evidence' : 'talk')
+    const title = view.notebook.find((n) => n.clueId === attach)?.title
+    const said = attach ? `${message || '이걸 보십시오.'} (${title ?? ''})` : message
+    shownSaid.current = said
+    setSending({ said, evidence: attach !== '' })
     const ok = attach ? await onRebut(attach, message || undefined) : await onTalk(message)
     setSending(null)
+    if (!ok) shownSaid.current = null
     if (ok) {
       setText('')
       setAttach('')
@@ -264,7 +274,7 @@ export function Gathering(props: Props) {
     spotlight: c ? accusedId : null,
     // 반응은 그 말이 떠 있는 동안만(맵이 처음 뜬 시각부터 잠깐)
     reaction: current?.react ? { mark: current.react, key: current } : null,
-    pointAt,
+    accuseAt,
   }
   const paused =
     card !== null || !!current || !!confirm || !!accusing || !!c || !!finale || picking || overlay !== null
@@ -320,9 +330,14 @@ export function Gathering(props: Props) {
       </Speech>
     )
   } else if (c && sending) {
+    // 보낸 말을 먼저 보여 주고, 그 아래에 기다리는 말
     box = (
-      <Speech sprite={personSprite(c.accusedId)} narration>
-        {sending === 'evidence' ? `${iGa(c.accusedName)} 증거를 들여다본다…` : `${c.accusedName}의 대답을 기다린다…`}
+      <Speech
+        sprite={DETECTIVE_SPRITE}
+        name="나"
+        wait={sending.evidence ? `${iGa(c.accusedName)} 증거를 들여다본다…` : `${c.accusedName}의 대답을 기다린다…`}
+      >
+        {sending.said}
       </Speech>
     )
   } else if (c && !finale) {
@@ -495,12 +510,14 @@ function Speech(props: {
   narration?: boolean
   /** 단추 줄 왼쪽의 경고 */
   note?: string
+  /** 단추 줄 왼쪽의 흐린 말(대답을 기다리는 중) */
+  wait?: string
   /** 말 아래 입력줄(대결: 첨부한 단서, 단서 첨부·할 말·보내기) */
   input?: ReactNode
   actions?: ReactNode
   children: ReactNode
 }) {
-  const { sprite, name, meta, mark, warn, narration, note, input, actions, children } = props
+  const { sprite, name, meta, mark, warn, narration, note, wait, input, actions, children } = props
   return (
     <section className="dialog speech bottom" aria-live="polite">
       {sprite && <Face sprite={sprite} size="xl" />}
@@ -518,8 +535,9 @@ function Speech(props: {
         {input ? (
           <div className="speech-input">{input}</div>
         ) : (
-          (note || actions) && (
+          (note || wait || actions) && (
             <div className="speech-foot">
+              {wait && <p className="speech-note muted small">{wait}</p>}
               {note && <p className="speech-note warning small">{note}</p>}
               {actions && <div className="speech-actions">{actions}</div>}
             </div>

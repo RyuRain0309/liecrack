@@ -19,7 +19,7 @@ import {
   type World,
   walkable,
 } from '../world/build'
-import { DETECTIVE_POINT, DETECTIVE_SPRITE, FLOOR_SHEET, PIXEL_FONT } from '../world/look'
+import { DETECTIVE_SPRITE, FLOOR_SHEET, PIXEL_FONT } from '../world/look'
 
 export type Dir = 'down' | 'up' | 'left' | 'right'
 /** ? 처음 보는 곳·안 만난 사람, · 이미 조사한 곳. 다시 볼 곳은 알려 주지 않는다(플레이어가 추리한다). */
@@ -46,8 +46,8 @@ export interface Stage {
   spotlight: string | null
   /** 모인 사람들 머리 위 반응. key(대사 한 장)가 바뀔 때마다 새로 띄운다 */
   reaction: { mark: '!' | '?'; key: object } | null
-  /** 탐정이 lookAt을 손가락으로 가리키기 시작한 시각(performance.now) */
-  pointAt: number | null
+  /** 지목한 순간(performance.now): 탐정은 그 자리에서 lookAt을 바라보고, 머리 위 !와 화면이 짧게 흔들린다 */
+  accuseAt: number | null
 }
 
 interface Props {
@@ -79,6 +79,9 @@ const REACH = [
 const FACE_TO_FACE = 5
 /** 모인 사람들 머리 위 반응(!, ?)을 띄워 두는 시간(ms) */
 const REACT_MS = 1400
+/** 지목한 순간 화면을 흔드는 시간(ms). 움직임 줄이기 설정이면 흔들지 않는다 */
+const SHAKE_MS = 360
+const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 /** 짙은 벽의 밝은 테두리 색 */
 const BORDER_LINE = '#e6dccb'
 /** 걷는 속도(픽셀/초). 한 타일은 16픽셀 */
@@ -452,6 +455,16 @@ export function WorldCanvas(props: Props) {
       const worldH = world.rows * TILE
       camX = worldW <= viewW ? (worldW - viewW) / 2 : Math.min(Math.max(px - viewW / 2, 0), worldW - viewW)
       camY = worldH <= viewH ? (worldH - viewH) / 2 : Math.min(Math.max(py - 12 - viewH / 2, 0), worldH - viewH)
+      // 지목한 순간: 화면을 짧게 흔든다(점점 잦아든다)
+      const accuseAt = propsRef.current.stage?.accuseAt
+      if (accuseAt != null && !REDUCED_MOTION) {
+        const age = now - accuseAt
+        if (age >= 0 && age < SHAKE_MS) {
+          const k = 1 - age / SHAKE_MS
+          camX += Math.round(Math.sin(age / 16) * 3 * k)
+          camY += Math.round(Math.cos(age / 22) * 2 * k)
+        }
+      }
       ctx.setTransform(scale, 0, 0, scale, -Math.round(camX * scale), -Math.round(camY * scale))
 
       const x0 = Math.max(0, Math.floor(camX / TILE))
@@ -571,6 +584,10 @@ export function WorldCanvas(props: Props) {
           if (t.kind === 'person' && t.id !== focus) drawReaction(t, st.reaction.mark, now - reactAt)
         }
       }
+      // 지목한 순간 탐정 머리 위에도 !(그림의 머리는 발끝에서 26픽셀 위)
+      if (st?.accuseAt != null && now - st.accuseAt < REACT_MS) {
+        drawMark(Math.round(px), Math.round(py) - 26, '!', now - st.accuseAt)
+      }
 
       // 머리 위 표시와 이름(가장 위에)
       if (mouse) {
@@ -657,16 +674,6 @@ export function WorldCanvas(props: Props) {
       // 발끝(py)이 그림 아래쪽에서 4픽셀 위에 오도록
       const x = Math.round(px - 8)
       const y = Math.round(py + 4 - 32)
-      // 범인 지목: 지목한 사람 쪽을 손가락으로 가리킨다(바로 위·아래에 있으면 오른쪽). 한 번 넘기고 마지막 장에 멈춘다
-      const st = propsRef.current.stage
-      const target = st?.lookAt ? byId.get(st.lookAt) : undefined
-      const point = st?.pointAt != null && target && !me.moving ? image(DETECTIVE_POINT[target.fx * TILE + 8 < px - 2 ? 'left' : 'right']) : null
-      if (point && st?.pointAt != null) {
-        const frames = Math.max(1, Math.floor(point.width / 16))
-        const frame = Math.min(frames - 1, Math.floor((now - st.pointAt) / 80))
-        ctx.drawImage(point, frame * 16, 0, 16, 32, x, y, 16, 32)
-        return
-      }
       const anim = me.moving ? 'walk' : 'idle'
       const img = image(`${DETECTIVE_SPRITE}/${anim}_${me.dir}`)
       const frame = me.moving ? Math.floor(me.walkTime / (running ? 110 / RUN : 110)) % 4 : Math.floor(now / 260) % 4
@@ -747,11 +754,15 @@ export function WorldCanvas(props: Props) {
       ctx.restore()
     }
 
-    /** 모인 사람 머리 위 반응: ?·! 표시와 같은 상자가 아래에서 톡 튀어 오른다 */
+    /** 모인 사람 머리 위 반응 */
     function drawReaction(t: Thing, mark: '!' | '?', age: number) {
-      const cx = Math.round((t.x + t.w / 2) * TILE)
+      drawMark(Math.round((t.x + t.w / 2) * TILE), t.y * TILE + (t.inset ?? 0), mark, age)
+    }
+
+    /** 머리 위 반응 상자: ?·! 표시와 같은 상자가 아래에서 톡 튀어 오른다. head는 그림의 머리 윗끝 */
+    function drawMark(cx: number, head: number, mark: '!' | '?', age: number) {
       const rise = Math.min(1, age / 150)
-      const top = Math.round(t.y * TILE + (t.inset ?? 0) - 8 - 3 * rise)
+      const top = Math.round(head - 8 - 3 * rise)
       ctx.fillStyle = '#1d150f'
       ctx.fillRect(cx - 5, top - 1, 10, 11)
       ctx.fillStyle = '#f1e9dc'

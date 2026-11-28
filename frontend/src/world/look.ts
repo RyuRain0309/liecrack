@@ -381,8 +381,6 @@ export function pointLook(pointId: string, victimPointId?: string): { room: Room
 }
 
 export const DETECTIVE_SPRITE = cast('Roaring_Twenties', 'detective')
-/** 범인을 지목할 때 손가락으로 가리키는 동작(12장을 한 번 넘기고 마지막 장에 멈춘다) */
-export const DETECTIVE_POINT = { left: `${DETECTIVE_SPRITE}/point_left`, right: `${DETECTIVE_SPRITE}/point_right` }
 export const DEFAULT_PERSON_SPRITE = cast('Cruise_Ship', 'first_officer')
 
 /** 인물의 걷기 스프라이트(배정이 없으면 기본 승무원) */
