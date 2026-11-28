@@ -94,6 +94,9 @@ public final class Game {
     private int presentations;
     private int chatCalls;
     private Verdict verdict;
+    /** 실패한 뒤 조사로 돌아가 다시 한 횟수, 실패한 판의 진상을 봤는지(보면 다시 할 수 없다) */
+    private int retries;
+    private boolean gaveUp;
 
     public Game(String gameId, CaseFile caseFile, GameMap map) {
         this.gameId = gameId;
@@ -826,6 +829,49 @@ public final class Game {
         transition(GamePhase.REVEAL);
         verdict = new Verdict(ending, accusedNpcId, presentations);
         return verdict;
+    }
+
+    // ------------------------------------------------------------------ 실패한 뒤
+
+    /**
+     * 실패한 판을 조사로 돌아가 다시 한다. 모은 단서, 깬 모순, 나눈 대화는 그대로 두고 신뢰도를 다시 채운다.
+     * 최후의 반론은 처음부터 다시 한다(깬 반론도 다시 깨야 한다). 진상을 본 판이나 해결한 판은 다시 할 수 없다.
+     */
+    public synchronized void retry() {
+        requireFailed();
+        retries++;
+        credibility = MAX_CREDIBILITY;
+        verdict = null;
+        accusedNpcId = null;
+        accusedFrom = 0;
+        rebuttalIndex = -1;
+        confrontLines.clear();
+        rebuttalMissed.clear();
+        presentations = 0;
+        transition(GamePhase.INVESTIGATE);
+    }
+
+    /** 실패한 판의 진상을 본다. 그 뒤로는 다시 할 수 없다. */
+    public synchronized void giveUp() {
+        requireFailed();
+        gaveUp = true;
+    }
+
+    private void requireFailed() {
+        requirePhase(GamePhase.REVEAL);
+        if (verdict.solved() || gaveUp) {
+            throw new GameRuleException(RuleViolation.WRONG_PHASE, "해결했거나 진상을 본 판은 다시 할 수 없다");
+        }
+    }
+
+    /** 실패로 끝났고 아직 진상을 보지 않았는지(재도전할 수 있다). */
+    public synchronized boolean failed() {
+        return phase == GamePhase.REVEAL && !verdict.solved() && !gaveUp;
+    }
+
+    /** 실패한 뒤 다시 한 횟수. */
+    public synchronized int retries() {
+        return retries;
     }
 
     // ------------------------------------------------------------------ 조회

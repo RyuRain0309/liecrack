@@ -15,7 +15,8 @@ import kr.honestinvestigator.scenario.model.SourceType;
  * @param finding        가장 최근에 조사 지점을 살핀 결과(조사 결과 창, 조사한 적이 없으면 null)
  * @param accusation     최종 추궁 중일 때만
  * @param confrontPaused 최후의 반론에서 물러난 뒤 아직 다시 지목하지 않았다(다시 지목하면 누구를 지목할지 처음부터 고른다)
- * @param reveal         결과 화면에서만
+ * @param failed         실패로 끝났고 아직 진상을 보지 않았다(실패 화면: 재도전·진상 보기). 이때는 reveal을 보내지 않는다
+ * @param reveal         결과 화면에서만(해결했거나 실패한 뒤 진상 보기를 골랐을 때)
  */
 public record GameView(
         String gameId,
@@ -30,6 +31,7 @@ public record GameView(
         FindingView finding,
         AccusationView accusation,
         boolean confrontPaused,
+        boolean failed,
         RevealView reveal) {
 
     public record CaseInfo(
@@ -174,13 +176,15 @@ public record GameView(
     }
 
     /**
-     * @param culpritId  범인 npcId(결과 화면에서 얼굴을 찾는 데 쓴다)
+     * @param retries    실패한 뒤 조사로 돌아가 다시 한 횟수
+ * @param culpritId  범인 npcId(결과 화면에서 얼굴을 찾는 데 쓴다)
      * @param accusedId  지목한 사람 npcId(지목하지 못하고 끝났으면 null)
      * @param missedLies 깨지 못한 거짓 증언과 그것을 깰 수 있었던 증거
      */
     public record RevealView(
             Verdict.Ending ending,
             boolean solved,
+            int retries,
             String culpritId,
             String culpritName,
             String accusedId,

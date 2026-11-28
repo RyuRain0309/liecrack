@@ -555,6 +555,75 @@ class GameTest {
     }
 
     @Test
+    void 실패하면_조사로_돌아가_다시_할_수_있다_단서는_그대로_신뢰도는_다시_채운다() {
+        Game g = collected();
+        g.beginAccusation();
+        g.accuse("n_culprit");
+        g.rebut("k_trace");
+        for (String wrong : List.of("k_motive", "k_body", "k_alibi", "k_other", "k_doc_note")) {
+            g.rebut(wrong);
+        }
+        assertThat(g.failed()).isTrue();
+        List<String> notebook = g.notebook();
+
+        g.retry();
+        assertThat(g.phase()).isEqualTo(GamePhase.INVESTIGATE);
+        assertThat(g.failed()).isFalse();
+        assertThat(g.verdict()).isNull();
+        assertThat(g.retries()).isEqualTo(1);
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY);
+        assertThat(g.notebook()).isEqualTo(notebook);
+        // 최후의 반론은 처음부터: 깬 반론도, 헛짚은 증거도, 오간 말도 없다
+        assertThat(g.rebuttalIndex()).isEqualTo(-1);
+        assertThat(g.confrontLines()).isEmpty();
+        assertThat(g.confrontPaused()).isFalse();
+        g.beginAccusation();
+        g.accuse("n_culprit");
+        assertThat(g.currentClaim()).isEqualTo("범인의 기회 반론");
+        assertThat(g.missedRebuttalEvidence()).isEmpty();
+        g.rebut("k_trace");
+        g.rebut("k_cause");
+        assertThat(g.rebut("k_motive").orElseThrow().solved()).isTrue();
+        // 해결한 판은 다시 할 수 없다
+        assertRule(g::retry, RuleViolation.WRONG_PHASE);
+        assertRule(g::giveUp, RuleViolation.WRONG_PHASE);
+    }
+
+    @Test
+    void 조사_중에_신뢰도를_잃어도_다시_할_수_있고_진상을_보면_끝이다() {
+        Game g = collected();
+        for (String wrong : List.of("k_body", "k_cause", "k_motive", "k_alibi", "k_trace")) {
+            g.contradict("k_other", wrong);
+        }
+        assertThat(g.failed()).isTrue();
+        g.retry();
+        assertThat(g.phase()).isEqualTo(GamePhase.INVESTIGATE);
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY);
+        // 헛짚은 모순 증거는 그대로 남아 다시 받지 않는다
+        assertRule(() -> g.contradict("k_other", "k_body"), RuleViolation.ALREADY_TRIED);
+
+        // 다시 하는 판도 규칙은 같다
+        assertThat(g.contradict("k_other", "k_doc_note")).isFalse();
+        assertThat(g.contradict("k_alibi", "k_body")).isFalse();
+        assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY - 2);
+        assertRule(g::retry, RuleViolation.WRONG_PHASE);
+        assertRule(g::giveUp, RuleViolation.WRONG_PHASE);
+    }
+
+    @Test
+    void 진상을_보면_다시_할_수_없다() {
+        Game g = collected();
+        for (String wrong : List.of("k_body", "k_cause", "k_motive", "k_alibi", "k_trace")) {
+            g.contradict("k_other", wrong);
+        }
+        g.giveUp();
+        assertThat(g.failed()).isFalse();
+        assertThat(g.phase()).isEqualTo(GamePhase.REVEAL);
+        assertRule(g::retry, RuleViolation.WRONG_PHASE);
+        assertRule(g::giveUp, RuleViolation.WRONG_PHASE);
+    }
+
+    @Test
     void 물러나기는_대결_중에만_된다() {
         Game g = collected();
         assertRule(g::retreat, RuleViolation.WRONG_PHASE);

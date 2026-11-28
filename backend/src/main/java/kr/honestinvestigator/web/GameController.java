@@ -114,6 +114,18 @@ public class GameController {
         return games.act(id, g -> g.retreat());
     }
 
+    /** 실패한 판을 조사로 돌아가 다시 한다(단서는 그대로, 신뢰도는 다시 채우고 최후의 반론은 처음부터). */
+    @PostMapping("/{id}/retry")
+    public GameView retry(@PathVariable String id) {
+        return games.act(id, g -> g.retry());
+    }
+
+    /** 실패한 판의 진상을 본다(그 뒤로는 다시 할 수 없다). */
+    @PostMapping("/{id}/give-up")
+    public GameView giveUp(@PathVariable String id) {
+        return games.act(id, g -> g.giveUp());
+    }
+
     /** 최후의 반론에 증거 내밀기(탐정이 쓴 말을 함께. AI가 있으면 지목당한 사람이 그 말에 맞춰 받아친다). */
     @PostMapping("/{id}/rebut")
     public GameView rebut(@PathVariable String id, @RequestBody RebutRequest req) {

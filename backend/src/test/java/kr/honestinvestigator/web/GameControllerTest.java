@@ -178,6 +178,9 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.accusation.lines[1].text").value("이걸 보시오 (회장의 시신)"))
                 .andExpect(jsonPath("$.accusation.lines[0].claim").value(true))
                 .andExpect(jsonPath("$.accusation.lines[2].mark").value("MISS"));
+        // 끝나지 않은 판은 재도전·진상 보기를 할 수 없다
+        mvc.perform(post("/api/games/" + id + "/retry")).andExpect(jsonPath("$.code").value("WRONG_PHASE"));
+        mvc.perform(post("/api/games/" + id + "/give-up")).andExpect(jsonPath("$.code").value("WRONG_PHASE"));
         mvc.perform(get("/api/games/nope")).andExpect(status().isNotFound());
         mvc.perform(post("/api/games").contentType(MediaType.APPLICATION_JSON).content("{\"caseId\":\"nope\"}"))
                 .andExpect(status().isNotFound());

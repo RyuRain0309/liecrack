@@ -253,6 +253,15 @@ class GameViewMapperTest {
         assertThat(v.accusation().confront().accusedId()).isEqualTo("n_other");
         assertThat(v.accusation().lines()).last()
                 .isEqualTo(new GameView.ConfrontLineView("n_other", "다른 사람의 반박 대사", Line.Mark.MISS, false));
+        // 실패 화면: 재도전할 수 있으므로 진상도, 지목이 틀렸는지도 보내지 않는다
+        assertThat(v.failed()).isTrue();
+        assertThat(v.reveal()).isNull();
+        LeakCheck.assertNoLeak(g, v);
+
+        // 진상 보기를 고르면 결과 화면을 보낸다
+        g.giveUp();
+        v = mapper.toView(g, false);
+        assertThat(v.failed()).isFalse();
         assertThat(v.reveal().ending()).isEqualTo(Verdict.Ending.WRONG_CULPRIT);
         assertThat(v.reveal().accusedId()).isEqualTo("n_other");
     }
@@ -271,8 +280,43 @@ class GameViewMapperTest {
             g.contradict("k_other", wrong);
         }
         GameView v = mapper.toView(g, false);
-        assertThat(v.reveal().ending()).isEqualTo(Verdict.Ending.CREDIBILITY_LOST);
+        assertThat(v.failed()).isTrue();
+        assertThat(v.reveal()).isNull();
         assertThat(v.accusation()).isNull();
+        LeakCheck.assertNoLeak(g, v);
+        g.giveUp();
+        assertThat(mapper.toView(g, false).reveal().ending()).isEqualTo(Verdict.Ending.CREDIBILITY_LOST);
+    }
+
+    @Test
+    void 재도전해서_해결하면_결과_화면에_재도전_횟수가_남는다() {
+        Game g = started();
+        g.investigate("p_start");
+        g.analyze("i_doc", "k_body");
+        g.investigate("p_mid");
+        g.investigate("p_end");
+        g.beginAccusation();
+        g.accuse("n_other");
+        for (String evidence : List.of("k_body", "k_cause", "k_trace", "k_motive")) {
+            g.rebut(evidence);
+        }
+        g.retreat();
+        assertThat(mapper.toView(g, false).failed()).isTrue();
+
+        g.retry();
+        GameView v = mapper.toView(g, false);
+        assertThat(v.phase()).isEqualTo(GamePhase.INVESTIGATE);
+        assertThat(v.failed()).isFalse();
+        assertThat(v.credibility()).isEqualTo(Game.MAX_CREDIBILITY);
+        assertThat(v.confrontPaused()).isFalse();
+        LeakCheck.assertNoLeak(g, v);
+
+        g.beginAccusation();
+        g.accuse("n_culprit");
+        g.rebut("k_trace");
+        g.rebut("k_cause");
+        g.rebut("k_motive");
+        assertThat(mapper.toView(g, false).reveal().retries()).isEqualTo(1);
     }
 
     @Test

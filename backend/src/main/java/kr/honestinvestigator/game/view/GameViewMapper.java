@@ -58,7 +58,9 @@ public final class GameViewMapper {
                 finding(g.finding()),
                 phase == GamePhase.ACCUSE || phase == GamePhase.CONFRONT || endedInAccusation(g) ? accusation(g) : null,
                 g.confrontPaused(),
-                phase == GamePhase.REVEAL ? reveal(g) : null);
+                g.failed(),
+                // 실패한 판은 재도전할 수 있으므로 진상을 보기로 고르기 전에는 보내지 않는다
+                phase == GamePhase.REVEAL && !g.failed() ? reveal(g) : null);
     }
 
     private CaseInfo caseInfo(Game g) {
@@ -188,7 +190,7 @@ public final class GameViewMapper {
         }
         Map<String, Person> people = g.people();
         String accused = v.accusedNpcId() == null ? null : people.get(v.accusedNpcId()).name();
-        return new RevealView(v.ending(), v.solved(), c.truth().culpritNpcId(), people.get(c.truth().culpritNpcId()).name(),
+        return new RevealView(v.ending(), v.solved(), g.retries(), c.truth().culpritNpcId(), people.get(c.truth().culpritNpcId()).name(),
                 v.accusedNpcId(), accused,
                 v.solved() ? c.truth().confession() : null, c.truth().explanation(), timeline, rebuttals, g.brokenContradictions().size(),
                 c.contradictions().size(), missed);

@@ -14,7 +14,8 @@ import kr.honestinvestigator.scenario.model.TimelineEvent;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 화면 데이터가 플레이어가 알면 안 되는 것을 담고 있지 않은지 검사한다(결과 화면 전까지).
+ * 화면 데이터가 플레이어가 알면 안 되는 것을 담고 있지 않은지 검사한다(진상을 보여 주기 전까지: 해결하거나
+ * 실패한 뒤 진상 보기를 고르면 검사하지 않는다. 실패해서 재도전할 수 있는 동안은 검사한다).
  * <ul>
  *   <li>진상: 범인 표시, 설명, 타임라인, 입증 정답</li>
  *   <li>수첩에 없는 단서의 id와 본문</li>
@@ -36,7 +37,7 @@ public final class LeakCheck {
     }
 
     public static void assertNoLeak(Game g, GameView view) {
-        if (g.phase() == GamePhase.REVEAL) {
+        if (g.phase() == GamePhase.REVEAL && !g.failed()) {
             return;
         }
         String json = JSON.writeValueAsString(view);
@@ -63,7 +64,9 @@ public final class LeakCheck {
         // 최후의 반론: 아직 나오지 않은 반론과 자백, 정답 증거 목록은 나가지 않는다.
         // 대결에서 오간 말은 지목 장면(ACCUSE·CONFRONT)에서만 보내고, 범인의 반론은 범인을 지목해 들은 데까지만 있다
         assertThat(json).doesNotContain("\"rebuttals\"", "\"defenses\"", c.truth().confession());
-        boolean scene = g.phase() == GamePhase.ACCUSE || g.phase() == GamePhase.CONFRONT;
+        // 실패로 끝난 판도 마무리 장면을 위해 대결의 말을 보낸다
+        boolean scene = g.phase() == GamePhase.ACCUSE || g.phase() == GamePhase.CONFRONT
+                || (g.phase() == GamePhase.REVEAL && view.accusation() != null);
         var rebuttals = c.truth().rebuttals();
         int shown = scene ? g.rebuttalIndex() : -1;
         for (int i = shown + 1; i < rebuttals.size(); i++) {
