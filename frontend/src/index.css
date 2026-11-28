@@ -1419,6 +1419,7 @@ section > .btn.primary,
 /* 모순을 짚어 고쳐진 증언: 원래 말에 줄을 긋고, 털어놓은 말은 그 아래 "ㄴ" 답글로 */
 .clue-card.struck .clue-title,
 .clue-card.struck .clue-text {
+  /* deslop-ignore-next-line 09 -- 고쳐진 증언 표시(사용자 요청) */
   text-decoration: line-through;
   text-decoration-color: var(--muted);
   color: var(--muted);
