@@ -1943,3 +1943,50 @@ input[type='text']:disabled {
     flex-wrap: wrap;
   }
 }
+
+/* --- 소리 설정: 위쪽 줄 단추 아래에 뜨는 작은 창(크기 막대, 끄기) --- */
+.sound-settings {
+  position: relative;
+}
+
+.sound-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 240px;
+  padding: 14px 16px;
+  background: var(--surface);
+  box-shadow:
+    0 -2px 0 var(--frame),
+    0 2px 0 var(--frame),
+    -2px 0 0 var(--frame),
+    2px 0 0 var(--frame),
+    0 6px 0 var(--outline);
+}
+
+.sound-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+}
+
+.sound-row input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.sound-value {
+  width: 24px;
+  text-align: right;
+  color: var(--muted);
+}
+
+.sound-panel .btn {
+  align-self: flex-end;
+}

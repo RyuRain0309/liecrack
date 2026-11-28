@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from './api'
 import { Credibility } from './components/Credibility'
-import { isMuted, play, preloadSounds, setMuted } from './sound'
+import { play, preloadSounds } from './sound'
+import { SoundSettings } from './components/SoundSettings'
 import { CaseSelect } from './screens/CaseSelect'
 import { Failure } from './screens/Failure'
 import { Gathering } from './screens/Gathering'
@@ -246,7 +247,7 @@ function App() {
       <div className={view.phase === 'REVEAL' ? 'topbar report-width' : 'topbar'}>
         <span className="topbar-title">{view.caseInfo.title}</span>
         {view.phase !== 'REVEAL' && <Credibility value={(finale ?? view).credibility} max={view.maxCredibility} />}
-        <SoundToggle />
+        <SoundSettings />
         <button className="link" disabled={busy} onClick={toMainMenu}>
           메인 화면
         </button>
@@ -258,21 +259,3 @@ function App() {
 }
 
 export default App
-
-/** 위쪽 줄의 소리 끄기·켜기(브라우저에 기억한다) */
-function SoundToggle() {
-  const [muted, setMutedState] = useState(isMuted)
-  return (
-    <button
-      className="link"
-      data-sfx
-      aria-pressed={muted}
-      onClick={() => {
-        setMuted(!muted)
-        setMutedState(!muted)
-      }}
-    >
-      {muted ? '소리 켜기' : '소리 끄기'}
-    </button>
-  )
-}

@@ -51,9 +51,12 @@ export function Investigate(props: Props) {
   const panel = dialog?.kind === 'notebook' || dialog?.kind === 'help' ? dialog.kind : null
   const lastPanel = useRef(panel)
   useEffect(() => {
-    if (panel === lastPanel.current) return
-    play(panel ? 'open' : 'close')
+    const was = lastPanel.current
+    if (panel === was) return
     lastPanel.current = panel
+    if (panel === 'notebook') play('notebookOpen')
+    else if (was === 'notebook') play('notebookClose')
+    else play(panel ? 'open' : 'close')
   }, [panel])
   const viewRef = useRef(view)
   useEffect(() => {
@@ -133,7 +136,7 @@ export function Investigate(props: Props) {
           <strong>{here.name}</strong>
         </p>
         <div className="turnbar-actions">
-          <button className="btn" onClick={() => setDialog(dialog?.kind === 'notebook' ? null : { kind: 'notebook' })}>
+          <button className="btn" data-sfx onClick={() => setDialog(dialog?.kind === 'notebook' ? null : { kind: 'notebook' })}>
             수첩 {view.notebook.length} <kbd>Tab</kbd>
           </button>
           <button className="btn" onClick={() => setDialog(dialog?.kind === 'help' ? null : { kind: 'help' })}>
@@ -200,7 +203,7 @@ export function Investigate(props: Props) {
           <section className="overlay" aria-label="수첩">
             <div className="overlay-head">
               <h2>수첩</h2>
-              <button className="btn" onClick={() => setDialog(null)}>
+              <button className="btn" data-sfx onClick={() => setDialog(null)}>
                 닫기 <kbd>Esc</kbd>
               </button>
             </div>

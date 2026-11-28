@@ -243,9 +243,17 @@ export function Gathering(props: Props) {
 
   const toggleNotebook = () => {
     if (card) return
-    play(overlay === 'notebook' ? 'close' : 'open')
     setOverlay((o) => (o === 'notebook' ? null : 'notebook'))
   }
+
+  // 수첩을 펴고 덮을 때 종이 소리(단추·Tab·Esc 어느 쪽으로 열고 닫든)
+  const notebookShown = useRef(overlay === 'notebook')
+  useEffect(() => {
+    const shown = overlay === 'notebook'
+    if (shown === notebookShown.current) return
+    notebookShown.current = shown
+    play(shown ? 'notebookOpen' : 'notebookClose')
+  }, [overlay])
 
   // 대사창 키: Space·Enter는 다음·지목하기·단서 첨부(늘 오른쪽 아래 단추), Esc는 창 닫기·그만두기. 맵이 먼저 받은 키(걷기·Tab)는 건너뛴다
   useEffect(() => {
@@ -429,7 +437,7 @@ export function Gathering(props: Props) {
           <strong>{roomName}</strong>
         </p>
         <div className="turnbar-actions">
-          <button className="btn" onClick={toggleNotebook}>
+          <button className="btn" data-sfx onClick={toggleNotebook}>
             수첩 {view.notebook.length} <kbd>Tab</kbd>
           </button>
           {c ? (
@@ -467,7 +475,7 @@ export function Gathering(props: Props) {
           <section className="overlay" aria-label="수첩">
             <div className="overlay-head">
               <h2>수첩</h2>
-              <button className="btn" onClick={() => setOverlay(null)}>
+              <button className="btn" data-sfx onClick={() => setOverlay(null)}>
                 닫기 <kbd>Esc</kbd>
               </button>
             </div>

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { ignoreKey } from '../keys'
+import { play } from '../sound'
 import type { CaseInfo, Note, Person } from '../types'
 import { personSprite } from '../world/look'
 import { ClueList } from './ClueCard'
@@ -36,6 +37,7 @@ export function Notebook({ caseInfo: c, people, notes }: Props) {
       const step = e.code === 'KeyQ' ? -1 : e.code === 'KeyE' ? 1 : 0
       if (!step) return
       e.preventDefault()
+      play('page')
       setTab((t) => TABS[(TABS.indexOf(t) + step + TABS.length) % TABS.length])
     }
     window.addEventListener('keydown', onKey)
@@ -77,7 +79,16 @@ function Tab({
   children: ReactNode
 }) {
   return (
-    <button role="tab" aria-selected={current === id} className="tab" onClick={() => onSelect(id)}>
+    <button
+      role="tab"
+      aria-selected={current === id}
+      className="tab"
+      data-sfx
+      onClick={() => {
+        if (current !== id) play('page')
+        onSelect(id)
+      }}
+    >
       {children}
     </button>
   )
