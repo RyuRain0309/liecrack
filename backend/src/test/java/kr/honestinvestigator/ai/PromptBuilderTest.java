@@ -168,6 +168,17 @@ class PromptBuilderTest {
     }
 
     @Test
+    void 자기소개_말투_입히기는_겉모습을_빼라고_하고_상대를_형사로_부르지_않게_한다() {
+        Game g = case001();
+        Game.TalkTurn turn = g.scriptedTalk("jeong_taeo", Game.INTRO, null, null);
+        String prompt = PromptBuilder.system(g.prepareVoice(turn, LIMITS));
+        assertThat(prompt).contains("옷차림이나 겉모습 묘사는 뺀다", "형사·경찰로 부르지 않는다", "따지는 말은 덧붙이지 않는다");
+        // 다른 대본 대사에는 자기소개 설명이 붙지 않는다
+        Game.TalkTurn alibi = g.scriptedTalk("jeong_taeo", "ALIBI", null, null);
+        assertThat(PromptBuilder.system(g.prepareVoice(alibi, LIMITS))).doesNotContain("자기소개다");
+    }
+
+    @Test
     void 메시지는_탐정부터_번갈아_나오고_같은_쪽_말은_합친다() {
         VoiceRequest r = new VoiceRequest("A", "용의자", "-", "-", true, "-", "탐정", List.of(), List.of(),
                 List.of(new Turn(false, "앞선 인물 말"), new Turn(true, "질문1"), new Turn(false, "대답1"),

@@ -464,8 +464,11 @@ public final class Game {
         Person who = person(turn.npcId());
         Set<String> now = new HashSet<>();
         replies.forEach(l -> now.addAll(l.revealed()));
+        // 자기소개 대본은 인물 소개 글(3인칭, 옷차림 묘사 포함)이라 본인 말로 옮길 때 고를 것을 알려 준다
+        String note = INTRO_QUESTION.equals(turn.lines().getFirst().text())
+                ? "자기소개다. 이름·나이·하는 일을 1인칭으로 말하고, 옷차림이나 겉모습 묘사는 뺀다" : null;
         List<VoiceRequest.Fact> deliver = replies.stream()
-                .map(l -> new VoiceRequest.Fact(l.revealed().isEmpty() ? "" : l.revealed().getFirst(), "", l.text(), null))
+                .map(l -> new VoiceRequest.Fact(l.revealed().isEmpty() ? "" : l.revealed().getFirst(), "", l.text(), note))
                 .toList();
         List<VoiceRequest.Fact> said = saidFacts(turn.npcId()).stream().filter(f -> !now.contains(f.id())).toList();
         List<Line> lines = talk(turn.npcId());

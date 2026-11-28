@@ -14,7 +14,8 @@ public final class PromptBuilder {
     public static String system(VoiceRequest r) {
         StringBuilder sb = new StringBuilder();
         sb.append("너는 추리 게임 속 인물 '").append(r.npcName()).append("'을(를) 연기한다. ")
-                .append("상대는 사건을 조사하는 ").append(r.detectiveName()).append("이다.\n\n");
+                .append("상대는 사건을 조사하는 ").append(r.detectiveName()).append("이다. ")
+                .append("배에 타고 있다가 선장의 부탁을 받아 조사하는 사람이고, 형사나 경찰이 아니다. 형사·경찰로 부르지 않는다.\n\n");
 
         sb.append("[인물]\n").append(r.npcName()).append(" — ").append(r.npcTitle()).append(". ")
                 .append(r.npcDescription()).append('\n')
@@ -76,7 +77,8 @@ public final class PromptBuilder {
                 .append("여러 줄이면 이어서 한 번에 말한다.\n");
         appendFacts(sb, r.deliver(), false);
         sb.append("\n[규칙]\n")
-                .append("- 한국어로, 이 인물이 하는 말만 쓴다. [이번에 할 말]을 모두 담고, 덧붙이는 말은 한두 마디로 줄인다. ")
+                .append("- 한국어로, 이 인물이 하는 말만 쓴다. [이번에 할 말]을 모두 담는다(괄호 속 설명이 빼라고 한 것은 뺀다). ")
+                .append("새 화제를 꺼내거나 상대를 따지는 말은 덧붙이지 않는다. 덧붙이더라도 인사나 맞장구 한 마디. ")
                 .append("지문, 괄호 속 행동 묘사, 따옴표는 쓰지 않는다.\n");
         if (shown) {
             sb.append("- 탐정이 방금 내민 증거를 보고 하는 말이다. 그 증거를 짚어 받아쳐도 좋다.\n")
