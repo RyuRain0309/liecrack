@@ -639,6 +639,11 @@ canvas.world:focus-visible {
   margin-top: 12px;
 }
 
+/* 대결 입력줄: 첨부한 단서 위에, 단서 첨부 · 할 말 · 보내기 한 줄 */
+.speech-input {
+  margin-top: 12px;
+}
+
 .speech-note {
   text-align: right;
 }

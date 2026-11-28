@@ -146,6 +146,8 @@ export interface ConfrontLine {
   npcId: string | null
   text: string
   mark: Mark
+  /** 지목당한 사람이 내세운 반론(지금 반론이면 대사창의 반론 칸에 따로 보인다) */
+  claim: boolean
 }
 
 /** 범인이 아닌 사람과 맞설 때도 범인의 첫 반론과 같은 번호·이름표·반론 수로 온다(맞혔는지 드러내지 않는다) */

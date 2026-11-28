@@ -51,5 +51,8 @@ export const api = {
   cancelAccusation: (id: string) => game(id, 'accusation/cancel'),
   retreat: (id: string) => game(id, 'accusation/retreat'),
   accuse: (id: string, culpritNpcId: string) => game(id, 'accuse', { culpritNpcId }),
-  rebut: (id: string, evidenceId: string) => game(id, 'rebut', { evidenceId }),
+  /** 지금 반론에 증거 내밀기. 판정은 증거로만 하고 message(탐정이 쓴 말)는 대사로 남는다 */
+  rebut: (id: string, evidenceId: string, message?: string) => game(id, 'rebut', { evidenceId, message }),
+  /** 대결 중 증거 없이 말하기: AI가 지목당한 사람을 연기해 받아친다(판정 없음) */
+  confrontTalk: (id: string, message: string) => game(id, 'accusation/talk', { message }),
 }

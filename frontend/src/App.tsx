@@ -202,7 +202,8 @@ function App() {
           finale={finale}
           busy={busy}
           onAccuse={(culprit) => runScene(() => api.accuse(id, culprit))}
-          onRebut={(evidenceId) => runScene(() => api.rebut(id, evidenceId))}
+          onRebut={(evidenceId, message) => runScene(() => api.rebut(id, evidenceId, message))}
+          onTalk={(message) => runScene(() => api.confrontTalk(id, message))}
           onRetreat={() => runScene(() => api.retreat(id))}
           onCancel={() => run(() => api.cancelAccusation(id))}
           onFinaleDone={() => {
