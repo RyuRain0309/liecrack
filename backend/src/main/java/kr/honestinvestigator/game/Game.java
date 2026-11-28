@@ -1026,6 +1026,19 @@ public final class Game {
         return more ? Progress.NEW_LEAD : Progress.DONE;
     }
 
+    /**
+     * 그 주제로 더 물을 것이 없는지. 그 주제로 얻는 증언을 모두 얻었으면(추천 질문으로든 직접 물어서든) 다 쓴 주제다.
+     * 그 주제로 얻을 증언이 없는 주제(물으면 말을 돌린다)는 한 번 물으면 다 쓴 주제다. 추천 질문에서 이런 주제는 뺀다.
+     */
+    public synchronized boolean topicSpent(String npcId, Topic topic) {
+        List<String> clues = index.clues().values().stream()
+                .filter(c -> c.source().type() == SourceType.TALK && npcId.equals(c.source().npcId())
+                        && c.source().topic() == topic)
+                .map(Clue::clueId)
+                .toList();
+        return clues.isEmpty() ? asked.getOrDefault(npcId, Set.of()).contains(topic) : notebook.containsAll(clues);
+    }
+
     public synchronized Progress topicProgress(String npcId, Topic topic) {
         if (!asked.getOrDefault(npcId, Set.of()).contains(topic)) {
             return Progress.NOT_YET;

@@ -126,14 +126,15 @@ public final class GameViewMapper {
             boolean met = g.met(p.npcId());
             List<SuggestionView> suggestions = new ArrayList<>();
             if (!met) {
-                suggestions.add(new SuggestionView(Game.INTRO, Game.INTRO_QUESTION, false));
+                suggestions.add(new SuggestionView(Game.INTRO, Game.INTRO_QUESTION));
             }
             for (Topic t : Topic.forPerson(p.suspect())) {
-                suggestions.add(new SuggestionView(t.name(), t.question(),
-                        g.topicProgress(p.npcId(), t) != Game.Progress.NOT_YET));
+                if (!g.topicSpent(p.npcId(), t)) {
+                    suggestions.add(new SuggestionView(t.name(), t.question()));
+                }
             }
             if (!p.suspect()) {
-                suggestions.add(new SuggestionView(Game.ADVICE, Game.ADVICE_QUESTION, false));
+                suggestions.add(new SuggestionView(Game.ADVICE, Game.ADVICE_QUESTION));
             }
             List<LineView> lines = g.conversation(p.npcId()).stream().map(GameViewMapper::line).toList();
             out.add(new PersonView(p.npcId(), p.name(), p.title(), p.description(), p.roomId(),

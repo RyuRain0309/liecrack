@@ -111,6 +111,20 @@ class GameViewMapperTest {
     }
 
     @Test
+    void 직접_물어서_답을_얻었거나_얻을_것_없이_물어본_주제는_추천_질문에서_빠진다() {
+        Game g = started();
+        // 직접 물어서(자유 질문) 알리바이 증언을 얻었다: 알리바이 추천 질문은 빠진다
+        g.prepareChat("n_other", "그때 어디 계셨소?", new kr.honestinvestigator.game.ChatLimits(200, 300, 12));
+        g.applyChat("n_other", "그때 어디 계셨소?", new kr.honestinvestigator.ai.VoiceReply("저는 끝 방에 있었어요.", List.of("k_other")));
+        assertThat(person(mapper.toView(g, false), "n_other").suggestions()).extracting(GameView.SuggestionView::id)
+                .containsExactly("VICTIM", "NIGHT");
+        // 얻을 증언이 없는 주제는 한 번 물으면 빠진다
+        g.ask("n_other", Topic.VICTIM);
+        assertThat(person(mapper.toView(g, false), "n_other").suggestions()).extracting(GameView.SuggestionView::id)
+                .containsExactly("NIGHT");
+    }
+
+    @Test
     void 인물은_대화_기록과_주제_진척을_보여_준다() {
         Game g = started();
         g.ask("n_culprit", Topic.ALIBI);
@@ -120,8 +134,9 @@ class GameViewMapperTest {
         assertThat(culprit.roomName()).isEqualTo("중간");
         assertThat(culprit.lines()).hasSize(2);
         assertThat(culprit.lines().get(1).revealed()).containsExactly("k_alibi");
-        assertThat(culprit.suggestions()).extracting(GameView.SuggestionView::asked).containsExactly(true, false, false);
-        assertThat(culprit.suggestions().getFirst().question()).isEqualTo(Topic.ALIBI.question());
+        // 답을 얻은 주제(알리바이)는 추천 질문에서 빠진다
+        assertThat(culprit.suggestions()).extracting(GameView.SuggestionView::id).containsExactly("VICTIM", "NIGHT");
+        assertThat(culprit.suggestions().getFirst().question()).isEqualTo(Topic.VICTIM.question());
 
         PersonView doc = person(mapper.toView(g, false), "i_doc");
         assertThat(doc.title()).isEqualTo("선의");
@@ -129,8 +144,6 @@ class GameViewMapperTest {
         assertThat(doc.suggestions()).extracting(GameView.SuggestionView::id)
                 .containsExactly("INTRO", "DUTY", "PASSENGERS", "ADVICE");
         assertThat(doc.suggestions().getLast().question()).isEqualTo(Game.ADVICE_QUESTION);
-        assertThat(culprit.suggestions()).extracting(GameView.SuggestionView::id)
-                .containsExactly("ALIBI", "VICTIM", "NIGHT");
         assertThat(doc.specialty()).isEqualTo("시신 감정");
     }
 

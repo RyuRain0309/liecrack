@@ -122,12 +122,12 @@ public record GameView(
 
     /**
      * 추천 질문 하나. 누르면 대화(talk)의 suggestion으로 id를 보낸다.
+     * 이미 그 답을 얻은 주제(직접 물어서 얻었어도)와 얻을 것 없이 한 번 물어본 주제는 보내지 않는다.
      *
-     * @param id       주제 이름(ALIBI 등) 또는 ADVICE(조언 구하기)
+     * @param id       주제 이름(ALIBI 등), INTRO(자기소개) 또는 ADVICE(조언 구하기)
      * @param question 탐정이 하는 말(칩에 그대로 보인다)
-     * @param asked    한 번이라도 물었는지. 새로 물을 것이 생겼는지는 보내지 않는다(PlanPoint와 같은 이유)
      */
-    public record SuggestionView(String id, String question, boolean asked) {
+    public record SuggestionView(String id, String question) {
     }
 
     public record LineView(boolean detective, String text, List<String> revealed, Line.Mark mark) {

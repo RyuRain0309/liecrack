@@ -118,10 +118,8 @@ export interface Person {
 
 export interface Suggestion {
   id: string
-  /** 탐정이 하는 말(칩에 그대로 보인다) */
+  /** 탐정이 하는 말(칩에 그대로 보인다). 이미 답을 얻은 주제는 서버가 빼고 보낸다 */
   question: string
-  /** 한 번이라도 물었는지(화면에 따로 표시하지 않는다) */
-  asked: boolean
 }
 
 export interface Line {

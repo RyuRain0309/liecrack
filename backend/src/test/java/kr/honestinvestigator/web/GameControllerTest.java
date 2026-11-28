@@ -79,7 +79,8 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.plan.currentRoomId").value("deck"))
                 .andExpect(jsonPath("$.notebook[2].clueId").value("c1_jeong_alibi"))
                 .andExpect(jsonPath("$.notebook[2].statement").value(true))
-                .andExpect(jsonPath("$.people[?(@.npcId=='jeong_taeo')].suggestions[0].id").value("ALIBI"));
+                // 답을 얻은 주제는 추천 질문에서 빠진다
+                .andExpect(jsonPath("$.people[?(@.npcId=='jeong_taeo')].suggestions[0].id").value("VICTIM"));
     }
 
     @Test
