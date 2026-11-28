@@ -58,6 +58,12 @@ export function Reveal({ view, onNewGame }: Props) {
               {view.credibility}/{view.maxCredibility}
             </dd>
           </div>
+          {r.retries > 0 && (
+            <div>
+              <dt>재도전</dt>
+              <dd>{r.retries}번</dd>
+            </div>
+          )}
         </dl>
         <button className="btn primary" onClick={onNewGame}>
           새 사건

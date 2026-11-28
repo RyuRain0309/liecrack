@@ -100,7 +100,7 @@ function progress(g: GameView): string {
     case 'CONFRONT':
       return '최후의 반론'
     case 'REVEAL':
-      return g.reveal ? HEADLINE[g.reveal.ending] : '사건 종료'
+      return g.reveal ? HEADLINE[g.reveal.ending] : g.failed ? '신뢰를 잃었다' : '사건 종료'
   }
 }
 
@@ -109,7 +109,8 @@ function progress(g: GameView): string {
  * 끝난 사건이면 결과를 다시 볼 수 있게만 두고, 주 버튼은 사건 파일에 넘긴다.
  */
 function SavedGame({ game: g, busy, onContinue }: { game: GameView; busy: boolean; onContinue: () => void }) {
-  const ended = g.phase === 'REVEAL'
+  // 실패한 판은 재도전할 수 있으니 이어하기(실패 화면으로)
+  const ended = g.phase === 'REVEAL' && !g.failed
   return (
     <section className="window case-files saved-game" aria-labelledby="saved-game-title">
       <h2 id="saved-game-title" className="window-label">

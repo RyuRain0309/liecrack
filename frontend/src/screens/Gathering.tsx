@@ -1,10 +1,9 @@
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { ClueImage } from '../components/ClueImage'
 import { ClueModal } from '../components/ClueModal'
 import { Face } from '../components/Face'
 import { Notebook } from '../components/Notebook'
 import { type Marker, type Stage, type Target, WorldCanvas } from '../components/WorldCanvas'
-import { eulReul, eunNeun, iGa } from '../josa'
+import { eulReul, iGa } from '../josa'
 import { CONFIRM_KEYS, ignoreKey } from '../keys'
 import type { ConfrontLine, GameView, Mark } from '../types'
 import { ASSET_URL, preload } from '../world/assets'
@@ -73,7 +72,8 @@ export function Gathering(props: Props) {
   /** 대결 입력줄: 할 말, 첨부한 단서, 보내는 중 */
   const [text, setText] = useState('')
   const [attach, setAttach] = useState('')
-  const [sending, setSending] = useState(false)
+  /** 보내는 중: 증거를 내밀었는지(들여다본다), 말만 했는지(대답을 기다린다) */
+  const [sending, setSending] = useState<'evidence' | 'talk' | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   /** 단서를 첨부하고 나면 할 말을 바로 쓰거나 Enter로 보낼 수 있게 입력칸으로 */
   const focusInput = useRef(false)
@@ -126,21 +126,18 @@ export function Gathering(props: Props) {
     setAccusing(null)
   }, [lines])
 
-  // 끝났으면 마지막 말(마지막 반론을 깬 대답과 자백, 헛짚은 반박)과 맺음 말을 띄운다
+  // 끝났으면 마지막 말(마지막 반론을 깬 대답과 자백, 헛짚은 반박)과 맺음 말을 띄운다.
+  // 실패했으면 신뢰를 잃었다는 것만 말한다(지목이 틀렸는지는 말하지 않는다. 재도전할 수 있다)
   useEffect(() => {
-    const r = finale?.reveal
-    if (!finale || !r) return
+    if (!finale) return
+    const r = finale.reveal
     const all = finale.accusation?.lines ?? []
     const fresh = all.slice(seen.current)
     seen.current = all.length
-    const lost: Beat = { who: null, text: '신뢰를 모두 잃었다. 수사에서 빠진다.' }
-    const end: Beat[] =
-      r.ending === 'SOLVED'
-        ? [{ who: null, text: `${r.culpritName}의 범행을 입증했다.`, react: '!', last: true }]
-        : r.ending === 'WRONG_CULPRIT'
-          ? [lost, { who: null, text: `${eunNeun(r.accusedName ?? '지목한 사람')} 범인이 아니었다.`, react: '?', last: true }]
-          : [{ ...lost, last: true }]
-    setBeats((b) => [...b, ...fresh.map(beatOf), ...end])
+    const end: Beat = r?.solved
+      ? { who: null, text: `${r.culpritName}의 범행을 입증했다.`, react: '!', last: true }
+      : { who: null, text: '신뢰를 모두 잃었다. 수사에서 빠진다.', last: true }
+    setBeats((b) => [...b, ...fresh.map(beatOf), end])
     setAccusing(null)
   }, [finale])
 
@@ -201,9 +198,9 @@ export function Gathering(props: Props) {
     e.preventDefault()
     if (!canSend) return
     const message = text.trim()
-    setSending(true)
+    setSending(attach ? 'evidence' : 'talk')
     const ok = attach ? await onRebut(attach, message || undefined) : await onTalk(message)
-    setSending(false)
+    setSending(null)
     if (ok) {
       setText('')
       setAttach('')
@@ -283,7 +280,7 @@ export function Gathering(props: Props) {
         narration={speaker === null}
         actions={
           <button className="btn primary" onClick={advance}>
-            {current.last ? '결과 보기' : '다음'} <kbd>Space</kbd>
+            {current.last && finale?.reveal?.solved ? '결과 보기' : '다음'} <kbd>Space</kbd>
           </button>
         }
       >
@@ -323,8 +320,8 @@ export function Gathering(props: Props) {
     )
   } else if (c && sending) {
     box = (
-      <Speech sprite={personSprite(c.accusedId)} name={c.accusedName}>
-        {iGa(c.accusedName)} 받아칠 말을 고르는 중…
+      <Speech sprite={personSprite(c.accusedId)} narration>
+        {sending === 'evidence' ? `${iGa(c.accusedName)} 증거를 들여다본다…` : `${c.accusedName}의 대답을 기다린다…`}
       </Speech>
     )
   } else if (c && !finale) {
@@ -334,65 +331,59 @@ export function Gathering(props: Props) {
         sprite={personSprite(c.accusedId)}
         name={c.accusedName}
         meta={`반론 ${c.number}/${c.total} · ${c.label}`}
-        note={
+        warn={
           usable === 0
-            ? '낼 증거가 남지 않았다. 물러나서 더 조사하자.'
+            ? '낼 단서가 남지 않았다. 물러나서 더 조사하자.'
             : view.credibility <= 1
-              ? '마지막 신뢰도다. 물러나면 수사에서 빠진다.'
+              ? '마지막 신뢰도다. 헛짚거나 물러나면 수사에서 빠진다.'
               : undefined
         }
         input={
-          <>
-            {attached && (
-              <div className="attachment">
-                <ClueImage note={attached} victimPointId={view.caseInfo.victimPointId} />
-                <span>
-                  <span className="note-meta">첨부한 단서</span>
-                  <span className="clue-title">{attached.title}</span>
-                </span>
-                <button className="link" disabled={busy} onClick={() => setAttach('')} aria-label="첨부 빼기">
+          <form className="chat-input" onSubmit={send}>
+            {attached ? (
+              // 붙인 단서: 버튼 자리에 제목 칩(누르면 다른 단서로 바꾼다)
+              <span className="attach-chip">
+                <button
+                  type="button"
+                  className="link clue-title"
+                  title="다른 단서로 바꾸기"
+                  disabled={busy}
+                  onClick={() => setPicking(true)}
+                >
+                  {attached.title}
+                </button>
+                <button type="button" className="link" disabled={busy} onClick={() => setAttach('')} aria-label="첨부 빼기">
                   빼기
                 </button>
-              </div>
-            )}
-            <form className="chat-input" onSubmit={send}>
-              <button
-                type="button"
-                className="btn"
-                disabled={busy || usable === 0}
-                onClick={() => setPicking(true)}
-              >
+              </span>
+            ) : (
+              <button type="button" className="btn" disabled={busy || usable === 0} onClick={() => setPicking(true)}>
                 단서 첨부 <kbd>Space</kbd>
               </button>
-              <label className="sr-only" htmlFor="confront-say">
-                {c.accusedName}에게 할 말
-              </label>
-              <input
-                id="confront-say"
-                ref={inputRef}
-                type="text"
-                maxLength={MAX_MESSAGE}
-                value={text}
-                disabled={busy || (!view.aiEnabled && !attach)}
-                placeholder={
-                  attach
-                    ? '단서와 함께 할 말(비워도 된다)'
-                    : view.aiEnabled
-                      ? '직접 말하기. 반론은 단서를 첨부해야 깬다'
-                      : 'AI가 연결되지 않아 단서 없이 말할 수는 없다'
-                }
-                onChange={(e) => setText(e.target.value)}
-              />
-              <button className="btn primary" type="submit" disabled={!canSend}>
-                보내기
-              </button>
-            </form>
-          </>
-        }
-        actions={
-          <button className="btn" disabled={busy} onClick={onRetreat}>
-            물러나기 · 신뢰도 -1
-          </button>
+            )}
+            <label className="sr-only" htmlFor="confront-say">
+              {c.accusedName}에게 할 말
+            </label>
+            <input
+              id="confront-say"
+              ref={inputRef}
+              type="text"
+              maxLength={MAX_MESSAGE}
+              value={text}
+              disabled={busy || (!view.aiEnabled && !attach)}
+              placeholder={
+                attach
+                  ? '단서와 함께 할 말(비워도 된다)'
+                  : view.aiEnabled
+                    ? '직접 말하기. 반론은 단서를 첨부해야 깬다'
+                    : 'AI가 연결되지 않아 단서 없이 말할 수는 없다'
+              }
+              onChange={(e) => setText(e.target.value)}
+            />
+            <button className="btn primary" type="submit" disabled={!canSend}>
+              보내기
+            </button>
+          </form>
         }
       >
         {c.claim}
@@ -411,7 +402,12 @@ export function Gathering(props: Props) {
           <button className="btn" onClick={toggleNotebook}>
             수첩 {view.notebook.length} <kbd>Tab</kbd>
           </button>
-          {!c && (
+          {c ? (
+            // 대결 중 물러나기는 위쪽 줄에(아래 대사창은 크기를 그대로 둔다)
+            <button className="btn" disabled={busy || !!finale || !!current || !!sending} onClick={onRetreat}>
+              물러나기 · 신뢰도 -1
+            </button>
+          ) : (
             <button className="btn" disabled={busy || !!accusing || !!finale} onClick={onCancel}>
               조사로 돌아가기
             </button>
@@ -501,30 +497,41 @@ function Speech(props: {
   name?: string | null
   meta?: string
   mark?: Mark
+  /** 이름 줄 오른쪽의 경고(마지막 신뢰도 등) */
+  warn?: string
   narration?: boolean
+  /** 단추 줄 왼쪽의 경고 */
   note?: string
   /** 말 아래 입력줄(대결: 첨부한 단서, 단서 첨부·할 말·보내기) */
   input?: ReactNode
   actions?: ReactNode
   children: ReactNode
 }) {
-  const { sprite, name, meta, mark, narration, note, input, actions, children } = props
+  const { sprite, name, meta, mark, warn, narration, note, input, actions, children } = props
   return (
-    <section className="dialog speech" aria-live="polite">
+    <section className="dialog speech bottom" aria-live="polite">
       {sprite && <Face sprite={sprite} size="xl" />}
       <div className="speech-body">
-        {(name || meta || mark === 'BROKEN' || mark === 'MISS') && (
+        {(name || meta || warn || mark === 'BROKEN' || mark === 'MISS') && (
           <p className="speech-head">
             {name && <span className="speech-name">{name}</span>}
             {meta && <span className="muted small">{meta}</span>}
             {mark === 'BROKEN' && <span className="mark-broken">반론을 깼다</span>}
             {mark === 'MISS' && <span className="mark-miss">헛짚었다 · 신뢰도 -1</span>}
+            {warn && <span className="speech-warn warning small">{warn}</span>}
           </p>
         )}
         <p className={narration ? 'speech-text narration' : 'speech-text'}>{children}</p>
-        {input && <div className="speech-input">{input}</div>}
-        {actions && <div className="speech-actions">{actions}</div>}
-        {note && <p className="speech-note warning small">{note}</p>}
+        {input ? (
+          <div className="speech-input">{input}</div>
+        ) : (
+          (note || actions) && (
+            <div className="speech-foot">
+              {note && <p className="speech-note warning small">{note}</p>}
+              {actions && <div className="speech-actions">{actions}</div>}
+            </div>
+          )
+        )}
       </div>
     </section>
   )

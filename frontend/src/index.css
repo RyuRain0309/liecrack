@@ -48,6 +48,8 @@
 
   /* 상단 줄 높이: 조사 화면은 이것을 뺀 나머지 높이를 맵이 채운다 */
   --topbar-h: 42px;
+  /* 아래 창(조사 결과, 로비 대사창) 높이: 하나로 고정 */
+  --bottom-h: 240px;
 
   --sans: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   --pixel: 'Galmuri11', var(--sans);
@@ -589,20 +591,26 @@ canvas.world:focus-visible {
 }
 
 /*
- * --- 범인 지목: 모두 모인 로비 장면의 대사창. 화면 아래에 한 마디씩, 왼쪽 얼굴(지문은 얼굴 없이 흐린 글자).
- * 장면의 중심이라 조사 화면의 창보다 크게: 얼굴 96px(6배), 대사 20px ---
+ * --- 아래 창(조사 결과, 로비 대사창): 크기를 하나로 고정해 장마다 커졌다 작아지지 않게 한다.
+ * 넘기는 단추(다음·닫기·결과 보기·보내기)는 늘 오른쪽 아래 같은 자리. 글이 넘치면 글 칸만 스크롤 ---
  */
 
+.dialog-wrap > .dialog.bottom {
+  height: var(--bottom-h);
+  padding: 20px 24px;
+}
+
+/* 로비 대사창: 왼쪽 얼굴 96px(6배), 오른쪽 이름 줄 · 대사(20px) · 단추 줄(또는 대결 입력줄). 지문은 얼굴·이름 없이 흐린 글자 */
 .dialog.speech {
   display: flex;
   align-items: flex-start;
   gap: 24px;
-  min-height: 176px;
-  padding: 20px 24px;
+  overflow: hidden;
 }
 
 .speech-body {
   flex: 1;
+  align-self: stretch;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -624,18 +632,103 @@ canvas.world:focus-visible {
   font-synthesis: none;
 }
 
+.speech-warn {
+  margin-left: auto;
+}
+
 .speech-text {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   margin: 0;
   font-size: 20px;
-  line-height: 1.7;
+  line-height: 1.6;
   white-space: pre-wrap;
 }
 
+.speech-text.narration {
+  color: var(--muted);
+}
+
+/* 단추 줄: 왼쪽 경고, 오른쪽 단추 */
+.speech-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.speech-foot .speech-note {
+  flex: 1;
+  margin: 0;
+}
+
+.speech-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-left: auto;
+}
+
+/* 대결 입력줄: 단서 첨부(붙이면 제목 칩) · 할 말 · 보내기 한 줄 */
+.speech-input {
+  margin-top: 12px;
+}
+
+.attach-chip {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 10px;
+  max-width: 45%;
+  padding: 0 12px;
+  background: var(--sunken);
+  box-shadow:
+    0 -2px 0 var(--line),
+    0 2px 0 var(--line),
+    -2px 0 0 var(--line),
+    2px 0 0 var(--line);
+}
+
+.attach-chip .clue-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 조사 결과 창: 위 제목·닫기, 가운데 결과(넘치면 스크롤), 아래 장 수·다음 */
+.dialog.point {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog.point .dialog-head {
+  margin-bottom: 8px;
+}
+
+.point-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.dialog.point .dialog-next {
+  margin-top: 12px;
+}
+
 @media (max-width: 560px) {
+  :root {
+    --bottom-h: 200px;
+  }
+
+  .dialog-wrap > .dialog.bottom {
+    padding: 14px 18px;
+  }
+
   .dialog.speech {
     gap: 16px;
-    min-height: 128px;
-    padding: 14px 18px;
   }
 
   .dialog.speech .face.xl {
@@ -647,107 +740,6 @@ canvas.world:focus-visible {
 
   .speech-text {
     font-size: 17px;
-  }
-}
-
-.speech-text.narration {
-  color: var(--muted);
-}
-
-.speech-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 12px;
-}
-
-/* 대결 입력줄: 첨부한 단서 위에, 단서 첨부 · 할 말 · 보내기 한 줄 */
-.speech-input {
-  margin-top: 12px;
-}
-
-.speech-note {
-  text-align: right;
-}
-
-/*
- * 범인 지목 전환 화면: 로비 장면 앞에 2초쯤 화면 전체를 짙게 덮는다. 사건 이름, 큰 제목, 용의자 얼굴 줄(로비에 선 차례)이
- * 차례로 나타나고, 끝나면 바탕째 흐려지며 로비가 드러난다. 클릭이나 Space·Enter·Esc로 넘긴다.
- */
-.title-card {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: var(--sunken);
-  cursor: pointer;
-  transition: opacity 300ms ease;
-}
-
-.title-card.leaving {
-  opacity: 0;
-}
-
-.title-card-case {
-  margin: 0;
-  font-family: var(--pixel);
-  font-size: 24px;
-  line-height: 32px;
-  color: var(--muted);
-}
-
-.title-card h1 {
-  margin: 8px 0 48px;
-  font-size: 48px;
-  line-height: 64px;
-}
-
-.title-card-faces {
-  display: flex;
-  gap: 32px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.title-card .reveal {
-  animation: card-reveal 240ms ease both;
-}
-
-@keyframes card-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .title-card,
-  .title-card .reveal {
-    animation: none;
-    transition: none;
-  }
-}
-
-@media (max-width: 560px) {
-  .title-card h1 {
-    font-size: 36px;
-    line-height: 48px;
-  }
-
-  .title-card-faces {
-    gap: 16px;
-  }
-
-  .title-card-faces .face.xl {
-    width: 64px;
-    height: 64px;
-    background-size: 256px 128px;
-    background-position: 0 -40px;
   }
 }
 
@@ -1557,6 +1549,41 @@ input[type='text']:disabled {
   margin: 16px auto 0;
   padding: 0 16px;
   color: var(--danger);
+}
+
+/* --- 실패 엔딩: 진상 대신 "신뢰를 잃었다". 가운데에 탐정, 사건 이름, 제목, 재도전 · 진상 보기 --- */
+
+.page.failure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100dvh - var(--topbar-h));
+  text-align: center;
+}
+
+.failure-case {
+  margin: 24px 0 8px;
+  font-family: var(--pixel);
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--muted);
+}
+
+.page.failure h1 {
+  margin: 0 0 8px;
+  font-size: 48px;
+  line-height: 64px;
+}
+
+.page.failure .lead {
+  margin: 0 0 32px;
+}
+
+.failure-actions {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 /* --- 결과: 판정 한 줄 + 세 칸 보고서(진상 / 최후의 반론 / 실제로 일어난 일). PC에서는 한 화면 --- */

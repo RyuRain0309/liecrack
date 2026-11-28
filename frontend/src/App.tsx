@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from './api'
 import { Credibility } from './components/Credibility'
 import { CaseSelect } from './screens/CaseSelect'
+import { Failure } from './screens/Failure'
 import { Gathering } from './screens/Gathering'
 import { Intro } from './screens/Intro'
 import { Investigate } from './screens/Investigate'
@@ -214,7 +215,16 @@ function App() {
       )
       break
     case 'REVEAL':
-      screen = <Reveal view={view} onNewGame={newGame} />
+      screen = view.failed ? (
+        <Failure
+          view={view}
+          busy={busy}
+          onRetry={() => run(() => api.retry(id))}
+          onGiveUp={() => run(() => api.giveUp(id))}
+        />
+      ) : (
+        <Reveal view={view} onNewGame={newGame} />
+      )
       break
   }
 

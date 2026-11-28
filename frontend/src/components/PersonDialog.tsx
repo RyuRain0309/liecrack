@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import type { TalkRequest } from '../api'
-import { gwaWa, iGa } from '../josa'
+import { gwaWa } from '../josa'
 import type { Note, Person } from '../types'
 import { ClueImage } from './ClueImage'
 import { ClueModal } from './ClueModal'
@@ -152,7 +152,7 @@ export function PersonDialog(props: Props) {
               ))}
           </li>
         ))}
-        {waiting && <li className="bubble typing">{iGa(who)} 대답을 고르는 중…</li>}
+        {waiting && <li className="bubble typing">{who}의 대답을 기다린다…</li>}
       </ol>
 
       <div className="chat-bottom">

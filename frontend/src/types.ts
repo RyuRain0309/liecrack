@@ -31,6 +31,8 @@ export interface GameView {
   accusation: AccusationView | null
   /** 최후의 반론에서 물러난 뒤 아직 다시 지목하지 않았다(다시 지목하면 누구를 지목할지 처음부터 고른다) */
   confrontPaused: boolean
+  /** 실패로 끝났고 아직 진상을 보지 않았다(실패 화면: 재도전·진상 보기). 이때는 reveal이 없다 */
+  failed: boolean
   reveal: RevealView | null
 }
 
@@ -173,6 +175,8 @@ export interface ConfrontView {
 export interface RevealView {
   ending: Ending
   solved: boolean
+  /** 실패한 뒤 조사로 돌아가 다시 한 횟수 */
+  retries: number
   culpritId: string
   culpritName: string
   /** 지목한 사람(지목하지 못하고 끝났으면 null) */

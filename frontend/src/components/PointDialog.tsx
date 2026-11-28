@@ -80,27 +80,29 @@ export function PointDialog({ point, name, result, notes, victimPointId, busy, o
   }, [busy, last, at, onClose])
 
   return (
-    <section className="dialog" aria-label={name}>
+    <section className="dialog point bottom" aria-label={name}>
       <div className="dialog-head">
         <h2>{name}</h2>
         <button className="btn dialog-close" onClick={onClose}>
           닫기 <kbd>Esc</kbd>
         </button>
       </div>
-      {!current ? (
-        <p className="dialog-text muted">{busy ? '살펴보는 중…' : point.description}</p>
-      ) : (
-        <>
-          {current.text && <p className="dialog-text log-text">{current.text}</p>}
-          {current.note && (
-            <div className="found-clue">
-              <p className="found-label">새 단서 · 수첩에 기록했다</p>
-              <ClueCard note={current.note} victimPointId={victimPointId} full />
-            </div>
-          )}
-          {current.after && <p className="dialog-text log-text">{current.after}</p>}
-        </>
-      )}
+      <div className="point-body">
+        {!current ? (
+          <p className="dialog-text muted">{busy ? '살펴보는 중…' : point.description}</p>
+        ) : (
+          <>
+            {current.text && <p className="dialog-text log-text">{current.text}</p>}
+            {current.note && (
+              <div className="found-clue">
+                <p className="found-label">새 단서 · 수첩에 기록했다</p>
+                <ClueCard note={current.note} victimPointId={victimPointId} full />
+              </div>
+            )}
+            {current.after && <p className="dialog-text log-text">{current.after}</p>}
+          </>
+        )}
+      </div>
       {!busy && (
         <div className="dialog-next">
           {pages.length > 1 && (
@@ -108,7 +110,7 @@ export function PointDialog({ point, name, result, notes, victimPointId, busy, o
               {at + 1} / {pages.length}
             </span>
           )}
-          <button className="btn" onClick={() => (last ? onClose() : setPage(at + 1))}>
+          <button className="btn primary" onClick={() => (last ? onClose() : setPage(at + 1))}>
             {last ? '닫기' : '다음'} <kbd>Space</kbd>
           </button>
         </div>
