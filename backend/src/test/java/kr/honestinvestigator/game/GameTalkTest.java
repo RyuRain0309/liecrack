@@ -81,7 +81,6 @@ class GameTalkTest {
         Game.TalkTurn analysis = g.scriptedTalk("i_doc", null, "k_body", null);
         assertThat(analysis.lines().getFirst().text()).isEqualTo("이것 좀 봐 주시겠습니까? (시신)");
         assertThat(g.notebook()).contains("k_cause");
-        assertThat(g.log().getLast().text()).contains("감정 결과");
 
         g.investigate("p_mid");
         g.scriptedTalk("i_doc", null, "k_trace", "이 흔적은 뭘까요?");

@@ -12,6 +12,7 @@ import kr.honestinvestigator.scenario.model.SourceType;
  * 진상, 모순 정답, 인물의 말투 설정, 아직 얻지 못한 단서는 결과 화면(REVEAL) 전까지 들어가지 않는다.
  *
  * @param plan           조사 중일 때만
+ * @param finding        가장 최근에 조사 지점을 살핀 결과(조사 결과 창, 조사한 적이 없으면 null)
  * @param accusation     최종 추궁 중일 때만
  * @param confrontPaused 최후의 반론에서 물러난 뒤 아직 다시 지목하지 않았다(다시 지목하면 누구를 지목할지 처음부터 고른다)
  * @param reveal         결과 화면에서만
@@ -26,7 +27,7 @@ public record GameView(
         PlanView plan,
         List<NoteView> notebook,
         List<PersonView> people,
-        List<LogView> log,
+        FindingView finding,
         AccusationView accusation,
         boolean confrontPaused,
         RevealView reveal) {
@@ -130,7 +131,14 @@ public record GameView(
     public record LineView(boolean detective, String text, List<String> revealed, Line.Mark mark) {
     }
 
-    public record LogView(String text, List<String> clueIds) {
+    /**
+     * 조사 지점을 살핀 결과.
+     *
+     * @param seq     몇 번째로 살핀 것인지(1부터). 화면이 새 결과인지 가린다
+     * @param text    "이름 조사:" 머리 뒤에 단서마다 발견 장면과 "· 본문", 끝에 아직 얻을 수 없는 단서의 실마리
+     * @param clueIds 이번에 새로 얻은 단서
+     */
+    public record FindingView(int seq, String pointId, String text, List<String> clueIds) {
     }
 
     /**

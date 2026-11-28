@@ -70,10 +70,22 @@ class GameTest {
     }
 
     @Test
-    void 시신이_있는_자리는_피해자_이름으로_기록된다() {
+    void 시신이_있는_자리는_피해자_이름으로_부른다() {
         Game g = newGame();
         g.investigate("p_start");
-        assertThat(g.log().getLast().text()).startsWith("피해자의 시신 조사:");
+        assertThat(g.finding().text()).startsWith("피해자의 시신 조사:");
+    }
+
+    @Test
+    void 조사_결과는_가장_최근_것만_번호와_함께_남는다() {
+        Game g = newGame();
+        assertThat(g.finding()).isNull();
+        g.investigate("p_end");
+        assertThat(g.finding()).isEqualTo(new Game.Finding(1, "p_end", g.finding().text(), List.of("k_motive")));
+        g.move("r_start");
+        g.investigate("p_end");
+        assertThat(g.finding().seq()).isEqualTo(2);
+        assertThat(g.finding().clueIds()).isEmpty();
     }
 
     @Test
@@ -85,11 +97,11 @@ class GameTest {
     // --- 탐색 ---
 
     @Test
-    void 이동은_무료이고_경로가_기록된다() {
+    void 이동은_무료이고_따로_남기지_않는다() {
         Game g = newGame();
         g.move("r_end");
         assertThat(g.roomId()).isEqualTo("r_end");
-        assertThat(g.log().getLast().text()).isEqualTo("시작 → 중간 → 끝으로 이동했다.");
+        assertThat(g.finding()).isNull();
         assertThat(g.credibility()).isEqualTo(Game.MAX_CREDIBILITY);
         assertRule(() -> g.move("r_nowhere"), RuleViolation.UNKNOWN_ROOM);
     }
@@ -101,7 +113,7 @@ class GameTest {
         assertThat(g.roomId()).isEqualTo("r_end");
         assertThat(g.notebook()).containsExactly("k_motive");
         assertThat(g.investigate("p_end")).isEmpty();
-        assertThat(g.log().getLast().text()).contains("이미 조사했다").contains("더 얻을 정보가 없다");
+        assertThat(g.finding().text()).contains("이미 조사했다").contains("더 얻을 정보가 없다");
     }
 
     @Test
@@ -109,18 +121,18 @@ class GameTest {
         Game g = newGame();
         assertThat(g.investigate("p_mid")).isEmpty();
         // 처음엔 무엇인지 모르는 흔적만 보인다
-        assertThat(g.log().getLast().text()).contains("중간 지점 묘사").contains("흐릿한 자국이 있다")
+        assertThat(g.finding().text()).contains("중간 지점 묘사").contains("흐릿한 자국이 있다")
                 .doesNotContain("k_trace 본문").doesNotContain("사인을 알고");
         assertThat(g.pointProgress("p_mid")).isEqualTo(Game.Progress.DONE);
         g.investigate("p_mid");
-        assertThat(g.log().getLast().text()).contains("흐릿한 자국이 있다").contains("그 이상 알 수 없다");
+        assertThat(g.finding().text()).contains("흐릿한 자국이 있다").contains("그 이상 알 수 없다");
 
         g.investigate("p_start");
         g.analyze("i_doc", "k_body");
         assertThat(g.pointProgress("p_mid")).isEqualTo(Game.Progress.NEW_LEAD);
         assertThat(g.investigate("p_mid")).containsExactly("k_trace");
         // 다시 조사하면 발견 장면과 함께 얻는다. 얻은 뒤에는 모호한 문장이 사라진다
-        assertThat(g.log().getLast().text()).contains("다시 조사").contains("사인을 알고 다시 보니")
+        assertThat(g.finding().text()).contains("다시 조사").contains("사인을 알고 다시 보니")
                 .contains("k_trace 본문").doesNotContain("흐릿한 자국");
         assertThat(g.pointProgress("p_mid")).isEqualTo(Game.Progress.DONE);
         assertThat(g.pointProgress("p_end")).isEqualTo(Game.Progress.NOT_YET);
@@ -320,7 +332,6 @@ class GameTest {
         g.contradict("k_other", "k_motive");
         assertThat(g.isCleared("n_other")).isTrue();
         assertThat(g.isCleared("n_culprit")).isFalse();
-        assertThat(g.log().getLast().text()).isEqualTo("다른 사람의 혐의가 풀렸다.");
     }
 
     // --- 최종 추궁(최후의 반론) ---

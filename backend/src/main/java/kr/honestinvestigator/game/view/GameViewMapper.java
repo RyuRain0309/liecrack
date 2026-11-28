@@ -9,14 +9,13 @@ import kr.honestinvestigator.game.ConfrontLine;
 import kr.honestinvestigator.game.Game;
 import kr.honestinvestigator.game.GamePhase;
 import kr.honestinvestigator.game.Line;
-import kr.honestinvestigator.game.LogEntry;
 import kr.honestinvestigator.game.Person;
 import kr.honestinvestigator.game.Verdict;
 import kr.honestinvestigator.game.view.GameView.AccusationView;
 import kr.honestinvestigator.game.view.GameView.CaseInfo;
 import kr.honestinvestigator.game.view.GameView.ConfrontLineView;
 import kr.honestinvestigator.game.view.GameView.LineView;
-import kr.honestinvestigator.game.view.GameView.LogView;
+import kr.honestinvestigator.game.view.GameView.FindingView;
 import kr.honestinvestigator.game.view.GameView.MissedLie;
 import kr.honestinvestigator.game.view.GameView.NoteView;
 import kr.honestinvestigator.game.view.GameView.Option;
@@ -56,7 +55,7 @@ public final class GameViewMapper {
                 phase == GamePhase.INVESTIGATE || phase == GamePhase.ACCUSE || phase == GamePhase.CONFRONT ? plan(g) : null,
                 notebook(g),
                 people(g),
-                g.log().stream().map(GameViewMapper::log).toList(),
+                finding(g.finding()),
                 phase == GamePhase.ACCUSE || phase == GamePhase.CONFRONT || endedInAccusation(g) ? accusation(g) : null,
                 g.confrontPaused(),
                 phase == GamePhase.REVEAL ? reveal(g) : null);
@@ -219,7 +218,7 @@ public final class GameViewMapper {
         return new ConfrontLineView(l.npcId(), l.text(), l.mark(), l.claim());
     }
 
-    private static LogView log(LogEntry e) {
-        return new LogView(e.text(), e.clueIds());
+    private static FindingView finding(Game.Finding f) {
+        return f == null ? null : new FindingView(f.seq(), f.pointId(), f.text(), f.clueIds());
     }
 }

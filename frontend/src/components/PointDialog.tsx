@@ -7,8 +7,8 @@ interface Props {
   point: PlanPoint
   /** 창 제목(시신 자리는 "○○의 시신") */
   name: string
-  /** 조사를 시작한 뒤 남은 기록(이동 기록 제외) */
-  lines: { text: string; clueIds: string[] }[]
+  /** 이번에 살핀 결과(아직 받지 않았으면 null) */
+  result: { text: string; clueIds: string[] } | null
   notes: Note[]
   victimPointId?: string
   busy: boolean
@@ -23,13 +23,13 @@ interface Page {
 }
 
 /**
- * 조사 기록을 장으로 나눈다. 기록 글은 "이름 조사:" 머리 다음에 단서마다 (발견 장면) + "· 단서 본문"이 오고,
+ * 조사 결과를 장으로 나눈다. 결과 글은 "이름 조사:" 머리 다음에 단서마다 (발견 장면) + "· 단서 본문"이 오고,
  * 끝에 아직 얻을 수 없는 단서의 실마리 문장이 붙는다. 단서 본문은 카드로 보여 주므로 글에서 뺀다.
  * 단서가 없으면 "이름: 결과" 한 줄이고, 이름은 창 제목과 겹쳐 뺀다.
  */
-function pagesOf(name: string, lines: Props['lines'], notes: Note[]): Page[] {
+function pagesOf(name: string, result: Props['result'], notes: Note[]): Page[] {
   const pages: Page[] = []
-  for (const line of lines) {
+  for (const line of result ? [result] : []) {
     if (line.clueIds.length === 0) {
       pages.push({ text: line.text.startsWith(`${name}: `) ? line.text.slice(name.length + 2) : line.text })
       continue
@@ -59,8 +59,8 @@ function pagesOf(name: string, lines: Props['lines'], notes: Note[]): Page[] {
  * 조사 결과 창: 새 단서마다 한 장씩(발견 장면 + 그림 카드) 보여 주고,
  * Space·Enter(또는 Z, 아래 버튼)로 다음 장으로 넘기다가 마지막 장에서 닫는다.
  */
-export function PointDialog({ point, name, lines, notes, victimPointId, busy, onClose }: Props) {
-  const pages = pagesOf(name, lines, notes)
+export function PointDialog({ point, name, result, notes, victimPointId, busy, onClose }: Props) {
+  const pages = pagesOf(name, result, notes)
   const [page, setPage] = useState(0)
   const at = Math.min(page, Math.max(0, pages.length - 1))
   const last = at >= pages.length - 1

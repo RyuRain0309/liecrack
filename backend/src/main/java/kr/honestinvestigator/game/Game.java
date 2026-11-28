@@ -1,8 +1,5 @@
 package kr.honestinvestigator.game;
 
-import static kr.honestinvestigator.game.Josa.euro;
-
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -81,7 +78,9 @@ public final class Game {
     /** 헛짚은 (증언, 증거) 조합. 같은 조합은 다시 받지 않는다. */
     private final Map<String, Set<String>> missed = new HashMap<>();
     private final Map<String, List<Line>> conversations = new LinkedHashMap<>();
-    private final List<LogEntry> log = new ArrayList<>();
+    /** 가장 최근에 조사 지점을 살핀 결과(조사 결과 창에 보인다)와 지금까지 살핀 횟수 */
+    private Finding finding;
+    private int findings;
     /**
      * 최후의 반론: 마지막으로 지목한 용의자(지목 전 null), 범인의 지금 반론 번호(범인을 지목한 적이 없으면 -1),
      * 대결에서 오간 말(다른 사람을 다시 지목해도 이어 붙는다), 반론마다 헛짚은 증거(키: {@link #stageKey()})
@@ -124,7 +123,6 @@ public final class Game {
     public synchronized void start() {
         requirePhase(GamePhase.CASE_INTRO);
         transition(GamePhase.INVESTIGATE);
-        record("조사를 시작한다. %s에 있다.".formatted(rooms.get(roomId).name()), List.of());
     }
 
     /** 범인 지목 화면으로 간다. 대결에서 물러난 적이 있어도 누구를 지목할지 처음부터 다시 고른다. */
@@ -188,7 +186,7 @@ public final class Game {
         } else {
             text.append(": ").append(hints.isEmpty() ? "이미 조사했다. 지금은 더 얻을 정보가 없다." : hints + " 지금은 그 이상 알 수 없다.");
         }
-        record(text.toString(), ids(found));
+        finding = new Finding(++findings, pointId, text.toString(), ids(found));
         return ids(found);
     }
 
@@ -236,11 +234,7 @@ public final class Game {
             talk(npcId).add(Line.npc("그건 제가 볼 수 있는 게 아니네요. 제 분야는 %s입니다.".formatted(who.specialty())));
             return List.of();
         }
-        List<String> found = answer(who, match);
-        if (!found.isEmpty()) {
-            record("%s의 감정 결과를 받았다.".formatted(who.name()), found);
-        }
-        return found;
+        return answer(who, match);
     }
 
     /**
@@ -449,13 +443,7 @@ public final class Game {
             talk(npcId).add(Line.npc("그건 제가 볼 수 있는 게 아니네요. 제 분야는 %s입니다.".formatted(who.specialty())));
             return List.of();
         }
-        List<String> found = answer(who, match);
-        boolean analyzed = found.stream()
-                .anyMatch(id -> index.clue(id).orElseThrow().source().type() == SourceType.ANALYSIS);
-        if (analyzed) {
-            record("%s의 감정 결과를 받았다.".formatted(who.name()), found);
-        }
-        return found;
+        return answer(who, match);
     }
 
     /**
@@ -566,9 +554,6 @@ public final class Game {
         reveal(accepted);
         talk(npcId).add(Line.detective(message.strip()));
         talk(npcId).add(Line.npc(reply.text(), ids(accepted), Line.Mark.NONE));
-        if (!accepted.isEmpty()) {
-            record("%s에게서 새 증언을 들었다.".formatted(who.name()), ids(accepted));
-        }
         return ids(accepted);
     }
 
@@ -618,16 +603,11 @@ public final class Game {
                     .filter(c -> !notebook.contains(c.clueId())).toList();
             reveal(confessions);
             confessions.forEach(c -> talk.add(Line.npc(c.text(), List.of(c.clueId()), Line.Mark.NONE)));
-            record("모순을 짚었다. %s의 '%s'".formatted(who.name(), statement.title()), ids(confessions));
-            if (Boolean.TRUE.equals(x.get().clears())) {
-                record("%s의 혐의가 풀렸다.".formatted(who.name()), List.of());
-            }
             return true;
         }
         missed.computeIfAbsent(statementId, k -> new HashSet<>()).add(evidenceId);
         credibility--;
         talk.add(Line.npc(who.retort(), List.of(), Line.Mark.MISS));
-        record("헛짚었다. 신뢰도 %d/%d".formatted(credibility, MAX_CREDIBILITY), List.of());
         if (credibility <= 0) {
             end(Verdict.Ending.CREDIBILITY_LOST, null);
         }
@@ -647,7 +627,6 @@ public final class Game {
         if (accused == null || !accused.suspect()) {
             throw new GameRuleException(RuleViolation.NOT_A_SUSPECT, "용의자가 아님: " + npcId);
         }
-        record("%s 범인으로 지목했다.".formatted(Josa.eulReul(accused.name())), List.of());
         transition(GamePhase.CONFRONT);
         accusedNpcId = npcId;
         accusedFrom = confrontLines.size();
@@ -705,11 +684,9 @@ public final class Game {
         if (accusedIsCulprit() && currentRebuttal().evidence().contains(evidenceId)) {
             Rebuttal r = currentRebuttal();
             confrontLines.add(ConfrontLine.by(accusedNpcId, r.reply(), Line.Mark.BROKEN));
-            record("%s의 반론(%s)을 깼다.".formatted(accused.name(), r.label()), List.of());
             rebuttalIndex++;
             if (rebuttalIndex >= caseFile.truth().rebuttals().size()) {
                 confrontLines.add(ConfrontLine.by(accusedNpcId, caseFile.truth().confession()));
-                record("%s의 범행을 입증했다.".formatted(accused.name()), List.of());
                 end(Verdict.Ending.SOLVED, accusedNpcId);
             } else {
                 confrontLines.add(ConfrontLine.claimBy(accusedNpcId, currentRebuttal().claim()));
@@ -718,7 +695,6 @@ public final class Game {
             tried.add(evidenceId);
             credibility--;
             confrontLines.add(ConfrontLine.by(accusedNpcId, accused.retort(), Line.Mark.MISS));
-            record("헛짚었다. 신뢰도 %d/%d".formatted(credibility, MAX_CREDIBILITY), List.of());
             if (credibility <= 0) {
                 endConfrontation();
             }
@@ -816,7 +792,6 @@ public final class Game {
         requirePhase(GamePhase.CONFRONT);
         credibility--;
         confrontLines.add(ConfrontLine.byDetective("…조금 더 알아보고 오겠습니다."));
-        record("최후의 반론에서 물러났다. 신뢰도 %d/%d".formatted(credibility, MAX_CREDIBILITY), List.of());
         if (credibility <= 0) {
             return Optional.of(endConfrontation());
         }
@@ -909,8 +884,24 @@ public final class Game {
         return List.copyOf(conversations.getOrDefault(npcId, List.of()));
     }
 
-    public synchronized List<LogEntry> log() {
-        return List.copyOf(log);
+    /** 가장 최근에 조사 지점을 살핀 결과(조사한 적이 없으면 null). */
+    public synchronized Finding finding() {
+        return finding;
+    }
+
+    /**
+     * 조사 지점을 살핀 결과. 조사 결과 창이 새 단서마다 한 장씩 보여 준다.
+     *
+     * @param seq     몇 번째로 살핀 것인지(1부터). 화면이 새 결과인지 가린다
+     * @param text    "이름 조사:" 머리 뒤에 단서마다 발견 장면과 "· 본문", 끝에 아직 얻을 수 없는 단서의 실마리.
+     *                단서가 없으면 "이름: 결과" 한 줄
+     * @param clueIds 이번에 새로 얻은 단서
+     */
+    public record Finding(int seq, String pointId, String text, List<String> clueIds) {
+
+        public Finding {
+            clueIds = List.copyOf(clueIds);
+        }
     }
 
     /** 이 증언이 깨졌는지. 깨지기 전에는 거짓인지 아닌지 알려 주지 않는다. */
@@ -1037,50 +1028,9 @@ public final class Game {
         found.forEach(c -> notebook.add(c.clueId()));
     }
 
+    /** 그 방으로 걸어간다(맵에서는 걸어서 오가므로 길은 따로 남기지 않는다). */
     private void walkTo(String target) {
-        if (target.equals(roomId)) {
-            return;
-        }
-        List<String> path = shortestPath(roomId, target);
-        StringBuilder route = new StringBuilder();
-        for (String id : path.subList(0, path.size() - 1)) {
-            route.append(rooms.get(id).name()).append(" → ");
-        }
-        route.append(euro(rooms.get(target).name())).append(" 이동했다.");
         roomId = target;
-        record(route.toString(), List.of());
-    }
-
-    /** 인접 그래프에서 from → to 최단 경로(양 끝 포함). 맵 검증기가 모든 방이 이어져 있음을 보장한다. */
-    private List<String> shortestPath(String from, String to) {
-        Map<String, String> prev = new HashMap<>();
-        ArrayDeque<String> queue = new ArrayDeque<>(List.of(from));
-        prev.put(from, from);
-        while (!queue.isEmpty()) {
-            String cur = queue.poll();
-            if (cur.equals(to)) {
-                break;
-            }
-            for (String next : rooms.get(cur).adjacent()) {
-                if (rooms.containsKey(next) && prev.putIfAbsent(next, cur) == null) {
-                    queue.add(next);
-                }
-            }
-        }
-        if (!prev.containsKey(to)) {
-            throw new IllegalStateException("맵에서 %s → %s 경로가 없음".formatted(from, to));
-        }
-        List<String> path = new ArrayList<>();
-        for (String at = to; !at.equals(from); at = prev.get(at)) {
-            path.add(at);
-        }
-        path.add(from);
-        Collections.reverse(path);
-        return path;
-    }
-
-    private void record(String text, List<String> clueIds) {
-        log.add(new LogEntry(text, clueIds));
     }
 
     private void requirePhase(GamePhase expected) {

@@ -26,7 +26,8 @@ export interface GameView {
   plan: PlanView | null
   notebook: Note[]
   people: Person[]
-  log: LogLine[]
+  /** 가장 최근에 조사 지점을 살핀 결과(조사 결과 창). 조사한 적이 없으면 null */
+  finding: Finding | null
   accusation: AccusationView | null
   /** 최후의 반론에서 물러난 뒤 아직 다시 지목하지 않았다(다시 지목하면 누구를 지목할지 처음부터 고른다) */
   confrontPaused: boolean
@@ -128,8 +129,13 @@ export interface Line {
   mark: Mark
 }
 
-export interface LogLine {
+/** 조사 지점을 살핀 결과. seq는 몇 번째로 살핀 것인지(화면이 새 결과인지 가린다) */
+export interface Finding {
+  seq: number
+  pointId: string
+  /** "이름 조사:" 머리 뒤에 단서마다 발견 장면과 "· 본문", 끝에 아직 얻을 수 없는 단서의 실마리 */
   text: string
+  /** 이번에 새로 얻은 단서 */
   clueIds: string[]
 }
 

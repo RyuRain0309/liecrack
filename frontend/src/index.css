@@ -1005,10 +1005,6 @@ kbd {
   white-space: pre-wrap;
 }
 
-.log > li {
-  padding: 4px 0;
-}
-
 section > .btn.primary,
 .page > .btn.primary {
   margin-top: 32px;
@@ -1043,9 +1039,8 @@ section > .btn.primary,
   font-variant-numeric: tabular-nums;
 }
 
-/* --- 대화 표시: 말한 사람, 모순·반론을 깼다/헛짚었다 --- */
+/* --- 대화 표시: 모순·반론을 깼다/헛짚었다 --- */
 
-.who,
 .mark-broken,
 .mark-miss {
   font-family: var(--pixel);
@@ -1053,10 +1048,6 @@ section > .btn.primary,
   line-height: 16px;
   font-weight: 700;
   font-synthesis: none;
-}
-
-.who {
-  margin-right: 8px;
 }
 
 .mark-broken {

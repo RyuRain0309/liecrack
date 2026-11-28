@@ -20,12 +20,11 @@ interface Props {
   onAccuse: () => void
 }
 
-/** 지금 열린 창. 조사 지점은 조사를 시작한 시점의 기록 길이를 기억해 그 뒤의 결과만 보여 준다. */
+/** 지금 열린 창. 조사 지점은 그때까지 살핀 횟수를 기억해 그 뒤에 온 결과만 보여 준다. */
 type Dialog =
   | { kind: 'point'; id: string; from: number }
   | { kind: 'person'; id: string }
   | { kind: 'notebook' }
-  | { kind: 'log' }
   | { kind: 'help' }
 
 /** 도움말(조사 방법)을 이 브라우저에서 본 적이 있는지. 처음 조사 화면에 들어오면 한 번 저절로 띄운다. */
@@ -102,7 +101,7 @@ export function Investigate(props: Props) {
 
   function interact(t: Target) {
     if (t.kind === 'point') {
-      setDialog({ kind: 'point', id: t.id, from: viewRef.current.log.length })
+      setDialog({ kind: 'point', id: t.id, from: viewRef.current.finding?.seq ?? 0 })
       props.onInvestigate(t.id)
     } else {
       setDialog({ kind: 'person', id: t.id })
@@ -127,9 +126,6 @@ export function Investigate(props: Props) {
         <div className="turnbar-actions">
           <button className="btn" onClick={() => setDialog(dialog?.kind === 'notebook' ? null : { kind: 'notebook' })}>
             수첩 {view.notebook.length} <kbd>Tab</kbd>
-          </button>
-          <button className="btn" onClick={() => setDialog(dialog?.kind === 'log' ? null : { kind: 'log' })}>
-            기록
           </button>
           <button className="btn" onClick={() => setDialog(dialog?.kind === 'help' ? null : { kind: 'help' })}>
             도움말
@@ -180,7 +176,9 @@ export function Investigate(props: Props) {
               key={`${dialog.id}-${dialog.from}`}
               point={point}
               name={pointName(point, caseInfo)}
-              lines={view.log.slice(dialog.from).filter((l) => !l.text.endsWith('이동했다.'))}
+              result={
+                view.finding && view.finding.seq > dialog.from && view.finding.pointId === dialog.id ? view.finding : null
+              }
               notes={view.notebook}
               victimPointId={caseInfo.victimPointId}
               busy={busy}
@@ -216,23 +214,6 @@ export function Investigate(props: Props) {
           </section>
         )}
 
-        {dialog?.kind === 'log' && (
-          <section className="overlay" aria-label="기록">
-            <div className="overlay-head">
-              <h2>기록</h2>
-              <button className="btn" onClick={() => setDialog(null)}>
-                닫기 <kbd>Esc</kbd>
-              </button>
-            </div>
-            <ol className="log">
-              {view.log.map((l, i) => (
-                <li key={i} className="log-text">
-                  {l.text}
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
       </div>
 
     </main>
