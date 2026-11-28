@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { play } from '../sound'
 import { HowtoGuide } from '../components/HowtoGuide'
 import { Notebook } from '../components/Notebook'
 import { PointDialog } from '../components/PointDialog'
@@ -46,6 +47,14 @@ export function Investigate(props: Props) {
   const plan = view.plan!
   const [world, setWorld] = useState<World | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(() => (firstVisit() ? { kind: 'help' } : null))
+  // 수첩·도움말 창을 열고 닫을 때 소리
+  const panel = dialog?.kind === 'notebook' || dialog?.kind === 'help' ? dialog.kind : null
+  const lastPanel = useRef(panel)
+  useEffect(() => {
+    if (panel === lastPanel.current) return
+    play(panel ? 'open' : 'close')
+    lastPanel.current = panel
+  }, [panel])
   const viewRef = useRef(view)
   useEffect(() => {
     viewRef.current = view

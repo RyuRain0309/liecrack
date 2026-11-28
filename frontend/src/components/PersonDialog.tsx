@@ -3,6 +3,7 @@ import type { TalkRequest } from '../api'
 import { gwaWa } from '../josa'
 import type { Note, Person } from '../types'
 import { ClueImage } from './ClueImage'
+import { play } from '../sound'
 import { ClueModal } from './ClueModal'
 import { Face } from './Face'
 
@@ -56,6 +57,18 @@ export function PersonDialog(props: Props) {
     const el = logRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [person.lines.length, waiting])
+
+  // 새로 붙은 말에 맞는 소리: 모순을 깼다 > 헛짚었다 > 새 단서 > 대답
+  const heard = useRef(person.lines.length)
+  useEffect(() => {
+    const fresh = person.lines.slice(heard.current).filter((l) => !l.detective)
+    heard.current = person.lines.length
+    if (fresh.length === 0) return
+    if (fresh.some((l) => l.mark === 'BROKEN')) play('broken')
+    else if (fresh.some((l) => l.mark === 'MISS')) play('miss')
+    else if (fresh.some((l) => l.revealed.length > 0)) play('clue')
+    else play('reply')
+  }, [person.lines])
 
   // 처음 보는 사람에게 말을 걸면 먼저 누구인지 묻는다(한 번만. 개발 모드에서 효과가 두 번 돌아도 한 번 보낸다)
   const introduced = useRef(false)

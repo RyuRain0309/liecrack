@@ -5,6 +5,7 @@ import { Notebook } from '../components/Notebook'
 import { type Marker, type Stage, type Target, WorldCanvas } from '../components/WorldCanvas'
 import { eulReul, iGa } from '../josa'
 import { CONFIRM_KEYS, ignoreKey } from '../keys'
+import { play } from '../sound'
 import type { ConfrontLine, GameView, Mark } from '../types'
 import { ASSET_URL, preload } from '../world/assets'
 import { buildWorld, free, type World } from '../world/build'
@@ -180,8 +181,25 @@ export function Gathering(props: Props) {
       onFinaleDone()
       return
     }
+    play('next')
     setBeats((b) => b.slice(1))
   }
+
+  // 한 장이 뜰 때: 깼으면·헛짚었으면 그 소리, 마지막 장이 해결이면 해결 소리
+  useEffect(() => {
+    if (!current) return
+    if (current.mark === 'BROKEN') play('broken')
+    else if (current.mark === 'MISS') play('miss')
+    else if (current.last && finale?.reveal?.solved) play('solved')
+    else if (current.who !== null && current.who !== ME) play('reply')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current])
+
+  // 전환 화면이 뜰 때
+  useEffect(() => {
+    if (card === 'show') play('card')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   async function accuse() {
     if (!confirm || busy) return
@@ -189,6 +207,7 @@ export function Gathering(props: Props) {
     setConfirm(null)
     setAccusing(id)
     setAccuseAt(performance.now())
+    play('accuse')
     setBeats((b) => [...b, { who: ME, text: '범인은 바로 당신입니다.', react: '!' }])
     if (!(await onAccuse(id))) {
       setAccusing(null)
@@ -223,7 +242,9 @@ export function Gathering(props: Props) {
   }
 
   const toggleNotebook = () => {
-    if (!card) setOverlay((o) => (o === 'notebook' ? null : 'notebook'))
+    if (card) return
+    play(overlay === 'notebook' ? 'close' : 'open')
+    setOverlay((o) => (o === 'notebook' ? null : 'notebook'))
   }
 
   // 대사창 키: Space·Enter는 다음·지목하기·단서 첨부(늘 오른쪽 아래 단추), Esc는 창 닫기·그만두기. 맵이 먼저 받은 키(걷기·Tab)는 건너뛴다
@@ -289,7 +310,7 @@ export function Gathering(props: Props) {
         mark={current.mark}
         narration={speaker === null}
         actions={
-          <button className="btn primary" onClick={advance}>
+          <button className="btn primary" data-sfx onClick={advance}>
             {current.last && finale?.reveal?.solved ? '결과 보기' : '다음'} <kbd>Space</kbd>
           </button>
         }

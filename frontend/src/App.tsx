@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from './api'
 import { Credibility } from './components/Credibility'
+import { isMuted, play, preloadSounds, setMuted } from './sound'
 import { CaseSelect } from './screens/CaseSelect'
 import { Failure } from './screens/Failure'
 import { Gathering } from './screens/Gathering'
@@ -53,6 +54,18 @@ function App() {
       .listCases()
       .then(setCases)
       .catch((e: unknown) => setError(errorText(e)))
+  }, [])
+
+  // 효과음: 미리 불러 두고, 단추를 누르면 짧은 클릭(제 소리를 내는 단추는 data-sfx로 뺀다).
+  // 누른 단추가 화면에서 바뀌기 전에 보도록 캡처 단계에서 받는다
+  useEffect(() => {
+    preloadSounds()
+    function onClick(e: MouseEvent) {
+      const b = (e.target as Element | null)?.closest('button')
+      if (b && !b.disabled && !b.hasAttribute('data-sfx')) play('tap')
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
   }, [])
 
   // 처음 열면(새로고침, 나갔다 들어오기) 하던 화면으로 바로 가지 않고 메인 화면부터 띄운다.
@@ -233,6 +246,7 @@ function App() {
       <div className={view.phase === 'REVEAL' ? 'topbar report-width' : 'topbar'}>
         <span className="topbar-title">{view.caseInfo.title}</span>
         {view.phase !== 'REVEAL' && <Credibility value={(finale ?? view).credibility} max={view.maxCredibility} />}
+        <SoundToggle />
         <button className="link" disabled={busy} onClick={toMainMenu}>
           메인 화면
         </button>
@@ -244,3 +258,21 @@ function App() {
 }
 
 export default App
+
+/** 위쪽 줄의 소리 끄기·켜기(브라우저에 기억한다) */
+function SoundToggle() {
+  const [muted, setMutedState] = useState(isMuted)
+  return (
+    <button
+      className="link"
+      data-sfx
+      aria-pressed={muted}
+      onClick={() => {
+        setMuted(!muted)
+        setMutedState(!muted)
+      }}
+    >
+      {muted ? '소리 켜기' : '소리 끄기'}
+    </button>
+  )
+}

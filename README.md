@@ -46,6 +46,8 @@ assets/Cruise_Ship/  Modern_Hotel/  Modern_Hospital/  Modern_Restaurant/  Modern
 ```
 - 빌드에는 `frontend/src/world/assets.ts`에 적힌 파일만 들어간다(약 150개, 대부분 JS에 인라인). 폴더 전체를 공개하지 않는다.
 - 에셋이 없으면 화면은 색 사각형으로 대신 그린다. 게임은 그대로 할 수 있다.
+- 효과음은 Kenney [Interface Sounds](https://kenney.nl/assets/interface-sounds)(CC0, OpenGameArt 미러 `kenney_interfaceSounds.zip`)에서 쓰는 13개만 `assets/Kenney_Interface_Sounds/`에 둔다.
+  쓰는 파일과 상황은 `frontend/src/sound.ts`에 있다. 폴더가 없어도 빌드되고 소리만 나지 않는다.
 - 에셋을 푼 뒤 한 번 `cd frontend && python3 scripts/compose-assets.py`(Pillow 필요)를 돌린다. 여러 에셋을 합친 소품
   (벤치+재떨이, 파라솔 탁자, 의자를 맞춘 테이블, 스툴 딸린 바, 휴게 세트, 칸막이 친 진찰대, 세로 회의 탁자 등)과,
   팩에 없는 방향의 소품(모니터 뒷면이 손님 쪽인 데스크, 방 안을 보는 대기 의자·서버 랙의 뒷면, 의자를 밀어 넣은 책상, 침대 발치 벤치, 객실 금고, 번호를 지운 구명정, 보안실 관제석 등)을 `assets/Custom/`에 만든다. 이것도 파생물이라 저장소에 없다.

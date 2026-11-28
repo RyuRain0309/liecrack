@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Sprite } from '../components/Sprite'
+import { play } from '../sound'
 import type { GameView } from '../types'
 import { DETECTIVE_SPRITE } from '../world/look'
 
@@ -20,6 +21,7 @@ export function Failure({ view, busy, onRetry, onGiveUp }: Props) {
   // Space·Enter로 바로 재도전할 수 있게
   useEffect(() => {
     retryRef.current?.focus()
+    play('fail')
   }, [])
 
   return (

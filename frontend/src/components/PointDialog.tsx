@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CONFIRM_KEYS, ignoreKey } from '../keys'
+import { play } from '../sound'
 import type { Note, PlanPoint } from '../types'
 import { ClueCard } from './ClueCard'
 
@@ -66,6 +67,12 @@ export function PointDialog({ point, name, result, notes, victimPointId, busy, o
   const last = at >= pages.length - 1
   const current = busy ? undefined : pages[at]
 
+  // 새 단서가 적힌 장이 뜨면 단서 소리
+  const note = current?.note?.clueId
+  useEffect(() => {
+    if (note) play('clue')
+  }, [note])
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (!CONFIRM_KEYS.has(e.code) || ignoreKey(e)) return
@@ -73,7 +80,10 @@ export function PointDialog({ point, name, result, notes, victimPointId, busy, o
       // 누르고 있는 키의 반복은 받지 않는다(넘기다가 닫자마자 같은 곳을 다시 조사하지 않게)
       if (e.repeat || busy) return
       if (last) onClose()
-      else setPage(at + 1)
+      else {
+        play('next')
+        setPage(at + 1)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -108,7 +118,17 @@ export function PointDialog({ point, name, result, notes, victimPointId, busy, o
               {at + 1} / {pages.length}
             </span>
           )}
-          <button className="btn primary" onClick={() => (last ? onClose() : setPage(at + 1))}>
+          <button
+            className="btn primary"
+            data-sfx
+            onClick={() => {
+              if (last) onClose()
+              else {
+                play('next')
+                setPage(at + 1)
+              }
+            }}
+          >
             {last ? '닫기' : '다음'} <kbd>Space</kbd>
           </button>
         </div>
