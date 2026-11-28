@@ -40,9 +40,13 @@ interface Beat {
 
 const ME = 'me'
 const NO_MARKERS: Record<string, Marker> = {}
+/** 전환 화면: 최소로 보이는 시간, 사라지는 시간(ms). 용의자 얼굴은 0.4초부터 0.2초 간격으로 나타난다 */
+const CARD_MS = 2000
+const CARD_FADE_MS = 300
 
 /**
- * 범인 지목: 모두를 중앙 로비에 모은 장면. 로비를 걸어 다니다 범인 앞에서 Space로 지목하고(한 번 확인),
+ * 범인 지목: 모두를 중앙 로비에 모은 장면. 들어올 때 전환 화면(사건 이름, "범인 지목", 용의자 얼굴 줄)을 2초쯤 띄운다.
+ * 로비를 걸어 다니다 범인 앞에서 Space로 지목하고(한 번 확인),
  * 그 자리에서 최후의 반론이 이어진다. 누구를 지목해도 같은 모습이라 맞혔는지는 반론을 깨야 안다.
  * 반론과 대답은 화면 아래 대사창에 한 마디씩, 지금 반론에는 증거 제시와 물러나기.
  * 대결 중에는 지목한 사람과 탐정만 비추고, 반론을 깨면 모인 사람들 머리 위에 !. 끝나면 자백(또는 빗나간 지목)을 보여 준 뒤 결과로.
@@ -60,6 +64,9 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
   const [picking, setPicking] = useState(false)
   const [overlay, setOverlay] = useState<'notebook' | 'log' | null>(null)
   const [pointAt, setPointAt] = useState<number | null>(null)
+  // 범인을 고르러 들어올 때마다(물러났다 다시 와도) 전환 화면부터. 대결 도중에 다시 열었으면 바로 장면
+  const [card, setCard] = useState<'show' | 'leaving' | null>(() => (view.phase === 'ACCUSE' ? 'show' : null))
+  const [cardDue, setCardDue] = useState(false)
   /** 대결에서 오간 말 중 이미 보여 준 줄 수(물러났다 다시 왔으면 앞선 대결의 말은 본 것으로 친다) */
   const seen = useRef(a.lines.length)
   const viewRef = useRef(view)
@@ -117,6 +124,20 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
     setAccusing(null)
   }, [finale])
 
+  // 전환 화면은 최소 시간이 지나고 로비 그림이 준비되면(또는 넘기면) 흐려지며 사라진다
+  useEffect(() => {
+    if (card !== 'show') return
+    const t = window.setTimeout(() => setCardDue(true), CARD_MS)
+    return () => window.clearTimeout(t)
+  }, [card])
+  const cardLeaving = card === 'leaving' || (card === 'show' && cardDue && scene !== null)
+  useEffect(() => {
+    if (!cardLeaving) return
+    const t = window.setTimeout(() => setCard(null), CARD_FADE_MS)
+    return () => window.clearTimeout(t)
+  }, [cardLeaving])
+  const skipCard = () => setCard((v) => (v ? 'leaving' : v))
+
   const current = beats[0]
 
   const usable = c ? view.notebook.filter((n) => !c.missed.includes(n.clueId)).length : 0
@@ -158,12 +179,22 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
     if (a.suspects.some((s) => s.id === t.id)) setConfirm(t.id)
   }
 
-  const toggleNotebook = () => setOverlay((o) => (o === 'notebook' ? null : 'notebook'))
+  const toggleNotebook = () => {
+    if (!card) setOverlay((o) => (o === 'notebook' ? null : 'notebook'))
+  }
 
   // 대사창 키: Space·Enter는 다음·지목하기·증거 제시, Esc는 창 닫기·그만두기. 맵이 먼저 받은 키(걷기·Tab)는 건너뛴다
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.defaultPrevented || picking || ignoreKey(e)) return
+      // 전환 화면에서는 Space·Enter·Esc로 넘기기만 한다
+      if (card) {
+        if (CONFIRM_KEYS.has(e.code) || e.code === 'Escape') {
+          e.preventDefault()
+          if (!e.repeat) skipCard()
+        }
+        return
+      }
       if (e.code === 'Tab') {
         e.preventDefault()
         toggleNotebook()
@@ -202,7 +233,8 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
     reaction: current?.react ? { mark: current.react, key: current } : null,
     pointAt,
   }
-  const paused = !!current || !!confirm || !!accusing || !!c || !!finale || picking || overlay !== null
+  const paused =
+    card !== null || !!current || !!confirm || !!accusing || !!c || !!finale || picking || overlay !== null
 
   let box: ReactNode = null
   if (current) {
@@ -358,6 +390,27 @@ export function Gathering({ view, finale, busy, onAccuse, onRebut, onRetreat, on
         )}
       </div>
 
+      {card && (
+        // 넘기기는 키(Space·Enter·Esc)로도 된다
+        <section
+          className={cardLeaving ? 'title-card leaving' : 'title-card'}
+          aria-label="범인 지목"
+          onClick={skipCard}
+        >
+          <p className="title-card-case reveal">{view.caseInfo.title}</p>
+          <h1 className="reveal" style={{ animationDelay: '120ms' }}>
+            범인 지목
+          </h1>
+          <ul className="title-card-faces">
+            {a.suspects.map((s, i) => (
+              <li key={s.id} className="reveal" style={{ animationDelay: `${400 + i * 200}ms` }}>
+                <Face sprite={personSprite(s.id)} size="xl" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {picking && c && (
         <ClueModal
           title="반론을 깨는 증거 고르기"
@@ -411,13 +464,11 @@ function Speech(props: {
   )
 }
 
-/** 처음 띄우는 말: 모두를 모았다는 지문과 탐정의 첫마디. 물러났다 다시 모았으면(대결 중에 다시 열었어도) 지문만 */
+/** 처음 띄우는 말: 모두를 모았다는 지문과 탐정의 첫마디(물러났다 다시 모아도 같다). 대결 도중에 다시 열었으면 지문만 */
 function opening(v: GameView, roomName: string): Beat[] {
-  if (v.confrontPaused || v.accusation?.confront) return [{ who: null, text: `다시 모두를 ${roomName}에 모았다.` }]
-  return [
-    { who: null, text: `모두를 ${roomName}에 모았다.` },
-    { who: ME, text: `${v.caseInfo.victimName} 씨 사건의 범인은 이 안에 있습니다.`, react: '!' },
-  ]
+  const gathered: Beat = { who: null, text: `모두를 ${roomName}에 모았다.` }
+  if (v.accusation?.confront) return [gathered]
+  return [gathered, { who: ME, text: `${v.caseInfo.victimName} 씨 사건의 범인은 이 안에 있습니다.`, react: '!' }]
 }
 
 /** 대결 말 한 줄 → 대사창 한 장. 반론을 깬 대답에는 모인 사람들이 놀란다 */

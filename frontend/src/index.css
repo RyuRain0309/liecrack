@@ -643,6 +643,86 @@ canvas.world:focus-visible {
   text-align: right;
 }
 
+/*
+ * 범인 지목 전환 화면: 로비 장면 앞에 2초쯤 화면 전체를 짙게 덮는다. 사건 이름, 큰 제목, 용의자 얼굴 줄(로비에 선 차례)이
+ * 차례로 나타나고, 끝나면 바탕째 흐려지며 로비가 드러난다. 클릭이나 Space·Enter·Esc로 넘긴다.
+ */
+.title-card {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--sunken);
+  cursor: pointer;
+  transition: opacity 300ms ease;
+}
+
+.title-card.leaving {
+  opacity: 0;
+}
+
+.title-card-case {
+  margin: 0;
+  font-family: var(--pixel);
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--muted);
+}
+
+.title-card h1 {
+  margin: 8px 0 48px;
+  font-size: 48px;
+  line-height: 64px;
+}
+
+.title-card-faces {
+  display: flex;
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.title-card .reveal {
+  animation: card-reveal 240ms ease both;
+}
+
+@keyframes card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-card,
+  .title-card .reveal {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .title-card h1 {
+    font-size: 36px;
+    line-height: 48px;
+  }
+
+  .title-card-faces {
+    gap: 16px;
+  }
+
+  .title-card-faces .face.xl {
+    width: 64px;
+    height: 64px;
+    background-size: 256px 128px;
+    background-position: 0 -40px;
+  }
+}
+
 /* --- 인물과의 채팅: 맵 오른쪽에 붙는 창. 위에서부터 대화 기록, 힌트(추천 질문), 입력줄 --- */
 
 .dialog-wrap.side {
