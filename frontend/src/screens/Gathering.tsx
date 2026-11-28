@@ -216,7 +216,7 @@ export function Gathering(props: Props) {
     if (!card) setOverlay((o) => (o === 'notebook' ? null : 'notebook'))
   }
 
-  // 대사창 키: Space·Enter는 다음·지목하기·증거 제시, Esc는 창 닫기·그만두기. 맵이 먼저 받은 키(걷기·Tab)는 건너뛴다
+  // 대사창 키: Space·Enter는 다음·지목하기·단서 첨부(늘 오른쪽 아래 단추), Esc는 창 닫기·그만두기. 맵이 먼저 받은 키(걷기·Tab)는 건너뛴다
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.defaultPrevented || picking || ignoreKey(e)) return
@@ -300,11 +300,12 @@ export function Gathering(props: Props) {
         }
         actions={
           <>
-            <button className="btn primary" disabled={busy} onClick={() => void accuse()}>
-              지목하기 <kbd>Space</kbd>
-            </button>
             <button className="btn" onClick={() => setConfirm(null)}>
               그만두기 <kbd>Esc</kbd>
+            </button>
+            {/* Space 단추는 늘 오른쪽 아래(다음과 같은 자리) */}
+            <button className="btn primary" disabled={busy} onClick={() => void accuse()}>
+              지목하기 <kbd>Space</kbd>
             </button>
           </>
         }
@@ -340,26 +341,14 @@ export function Gathering(props: Props) {
         }
         input={
           <form className="chat-input" onSubmit={send}>
-            {attached ? (
-              // 붙인 단서: 버튼 자리에 제목 칩(누르면 다른 단서로 바꾼다)
+            {attached && (
+              // 붙인 단서: 입력칸 앞에 제목 칩(빼기). 다른 단서로 바꾸려면 다시 단서 첨부
               <span className="attach-chip">
-                <button
-                  type="button"
-                  className="link clue-title"
-                  title="다른 단서로 바꾸기"
-                  disabled={busy}
-                  onClick={() => setPicking(true)}
-                >
-                  {attached.title}
-                </button>
+                <span className="clue-title">{attached.title}</span>
                 <button type="button" className="link" disabled={busy} onClick={() => setAttach('')} aria-label="첨부 빼기">
                   빼기
                 </button>
               </span>
-            ) : (
-              <button type="button" className="btn" disabled={busy || usable === 0} onClick={() => setPicking(true)}>
-                단서 첨부 <kbd>Space</kbd>
-              </button>
             )}
             <label className="sr-only" htmlFor="confront-say">
               {c.accusedName}에게 할 말
@@ -382,6 +371,10 @@ export function Gathering(props: Props) {
             />
             <button className="btn primary" type="submit" disabled={!canSend}>
               보내기
+            </button>
+            {/* Space 단추는 늘 오른쪽 아래(다음과 같은 자리) */}
+            <button type="button" className="btn" disabled={busy || usable === 0} onClick={() => setPicking(true)}>
+              단서 첨부 <kbd>Space</kbd>
             </button>
           </form>
         }

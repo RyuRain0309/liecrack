@@ -671,9 +671,14 @@ canvas.world:focus-visible {
   margin-left: auto;
 }
 
-/* 대결 입력줄: 단서 첨부(붙이면 제목 칩) · 할 말 · 보내기 한 줄 */
+/* 대결 입력줄: 붙인 단서 칩 · 할 말 · 보내기 · 단서 첨부(Space, 늘 오른쪽 아래). 입력칸을 단추 높이에 맞춰 단추 자리가 다음과 같다 */
 .speech-input {
   margin-top: 12px;
+}
+
+.speech-input input[type='text'] {
+  padding-top: 3px;
+  padding-bottom: 3px;
 }
 
 .attach-chip {
@@ -681,7 +686,7 @@ canvas.world:focus-visible {
   align-items: center;
   align-self: stretch;
   gap: 10px;
-  max-width: 45%;
+  max-width: 35%;
   padding: 0 12px;
   background: var(--sunken);
   box-shadow:

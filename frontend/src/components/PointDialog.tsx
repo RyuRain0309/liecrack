@@ -81,11 +81,9 @@ export function PointDialog({ point, name, result, notes, victimPointId, busy, o
 
   return (
     <section className="dialog point bottom" aria-label={name}>
+      {/* 닫기는 아래 단추(Space) 하나만 보인다. Esc로도 닫힌다(조사 화면이 받는다) */}
       <div className="dialog-head">
         <h2>{name}</h2>
-        <button className="btn dialog-close" onClick={onClose}>
-          닫기 <kbd>Esc</kbd>
-        </button>
       </div>
       <div className="point-body">
         {!current ? (
