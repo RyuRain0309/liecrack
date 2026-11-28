@@ -21,7 +21,8 @@ interface Props {
 export function CaseSelect({ cases, saved, busy, onContinue, onStart }: Props) {
   // 끝나지 않은 게임이 있으면 새로 맡기 전에 한 번 더 묻는다(새로 맡으면 하던 게임은 이어할 수 없다)
   const [confirming, setConfirming] = useState<string | null>(null)
-  const unfinished = saved !== null && saved.phase !== 'REVEAL'
+  // 실패한 판도 재도전할 수 있으니 새 사건을 맡기 전에 한 번 더 묻는다
+  const unfinished = saved !== null && (saved.phase !== 'REVEAL' || saved.failed)
 
   return (
     <main className="page title-page">
