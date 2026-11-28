@@ -99,7 +99,8 @@ public final class GameViewMapper {
             ClueSource s = c.source();
             String npcId = s.type() == SourceType.BREAK ? speaker : s.npcId();
             notes.add(new NoteView(id, c.kind(), c.title(), c.text(), source(g, c), s.type(), s.pointId(), npcId, speaker,
-                    statement, statement && g.isBroken(id), List.copyOf(g.missedEvidence(id))));
+                    statement, statement && g.isBroken(id), List.copyOf(g.missedEvidence(id)),
+                    s.type() == SourceType.ANALYSIS ? s.input() : null));
         }
         return notes;
     }

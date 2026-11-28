@@ -96,6 +96,8 @@ export interface Note {
   broken: boolean
   /** 이 증언에 내밀었다가 헛짚은 증거 id */
   missed: string[]
+  /** 감정 결과면 감정을 맡긴 단서 id. 수첩은 그 단서 아래에 붙인다 */
+  about: string | null
 }
 
 export interface Person {

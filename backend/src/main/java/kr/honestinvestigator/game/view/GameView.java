@@ -82,6 +82,7 @@ public record GameView(
      * @param statement    모순을 지적할 수 있는 용의자 증언인지
      * @param broken       모순이 깨진 증언인지(깨지기 전에는 늘 false)
      * @param missed       이 증언에 내밀었다가 헛짚은 증거 id
+     * @param about        감정 결과면 감정을 맡긴 단서 id(이미 수첩에 있다). 수첩은 이 결과를 그 단서 아래에 붙인다. 아니면 null
      */
     public record NoteView(
             String clueId,
@@ -95,7 +96,8 @@ public record GameView(
             String speakerNpcId,
             boolean statement,
             boolean broken,
-            List<String> missed) {
+            List<String> missed,
+            String about) {
     }
 
     /**

@@ -71,6 +71,8 @@ class GameViewMapperTest {
         assertThat(note(v, "k_body").source()).isEqualTo("시작 · 시작 지점");
         assertThat(note(v, "k_body").statement()).isFalse();
         assertThat(note(v, "k_cause").source()).isEqualTo("의사(선의)의 감정");
+        assertThat(note(v, "k_cause").about()).isEqualTo("k_body");
+        assertThat(note(v, "k_body").about()).isNull();
         NoteView alibi = note(v, "k_alibi");
         assertThat(alibi.kind()).isEqualTo(ClueKind.TESTIMONY);
         assertThat(alibi.source()).isEqualTo("범인의 말");

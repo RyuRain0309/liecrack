@@ -1334,6 +1334,42 @@ section > .btn.primary,
   border-top: 1px solid var(--line);
 }
 
+/* 감정 결과 펼치기: 카드 글 칸(제목 시작)에 맞춰 그 단서에 딸린 것으로 보이게 한다 */
+.clue-sub-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px 80px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  background: var(--sunken);
+  color: var(--ink);
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.clue-sub-toggle:hover,
+.clue-sub-toggle[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+
+.clue-sub-toggle .caret {
+  width: 10px;
+}
+
+/* 딸린 결과: 들여 쓰고 왼쪽 줄로 맡긴 단서에 이어 붙인다 */
+.clue-sub {
+  margin: 0 0 8px 80px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+
+.clue-sub > li + li {
+  border-top: 1px dashed var(--line);
+}
+
 /*
  * 단서 고르기 창: 채팅·최후의 반론 위에 따로 뜬다(뒤는 어둡게).
  * 맞서는 말(증언·반론) → 물증·증언 칸 → 왼쪽 그림 칸 목록, 오른쪽 고른 단서 자세히.

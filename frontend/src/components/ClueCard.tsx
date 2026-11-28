@@ -34,7 +34,7 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'TESTIMONY', label: '증언' },
 ]
 
-/** 수첩의 단서 칸: 물증·증언 거르기와 단서 카드 목록 */
+/** 수첩의 단서 칸: 물증·증언 거르기와 단서 카드 목록. 감정 결과는 맡긴 단서 아래에 접어 둔다 */
 export function ClueList({
   notes,
   victimPointId,
@@ -47,8 +47,26 @@ export function ClueList({
   empty: string
 }) {
   const [filter, setFilter] = useState<Filter>('ALL')
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
   if (notes.length === 0) return <p className="muted">{empty}</p>
-  const shown = filter === 'ALL' ? notes : notes.filter((n) => n.kind === filter)
+
+  const have = new Set(notes.map((n) => n.clueId))
+  const results = new Map<string, Note[]>()
+  for (const n of notes) {
+    if (n.about && have.has(n.about)) results.set(n.about, [...(results.get(n.about) ?? []), n])
+  }
+  // 맨 위 줄은 다른 단서에 딸리지 않은 단서. 거를 때는 그 단서나 딸린 결과 중 하나라도 맞으면 보인다
+  const roots = notes.filter((n) => !(n.about && have.has(n.about)))
+  const matches = (n: Note) => n.kind === filter || (results.get(n.clueId) ?? []).some((r) => r.kind === filter)
+  const shown = filter === 'ALL' ? roots : roots.filter(matches)
+  const toggle = (id: string) =>
+    setOpen((o) => {
+      const next = new Set(o)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
   return (
     <>
       <div className="filters" role="group" aria-label="단서 거르기">
@@ -59,11 +77,39 @@ export function ClueList({
         ))}
       </div>
       <ul className="clue-list">
-        {shown.map((n) => (
-          <li key={n.clueId}>
-            <ClueCard note={n} victimPointId={victimPointId} full={full} />
-          </li>
-        ))}
+        {shown.map((n) => {
+          const sub = results.get(n.clueId) ?? []
+          const expanded = open.has(n.clueId)
+          return (
+            <li key={n.clueId}>
+              <ClueCard note={n} victimPointId={victimPointId} full={full} />
+              {sub.length > 0 && (
+                <>
+                  <button
+                    className="clue-sub-toggle"
+                    aria-expanded={expanded}
+                    aria-controls={`sub-${n.clueId}`}
+                    onClick={() => toggle(n.clueId)}
+                  >
+                    <span className="caret" aria-hidden="true">
+                      {expanded ? '▾' : '▸'}
+                    </span>
+                    감정 결과 {sub.length}
+                  </button>
+                  {expanded && (
+                    <ul className="clue-sub" id={`sub-${n.clueId}`}>
+                      {sub.map((r) => (
+                        <li key={r.clueId}>
+                          <ClueCard note={r} victimPointId={victimPointId} full={full} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </>
   )
