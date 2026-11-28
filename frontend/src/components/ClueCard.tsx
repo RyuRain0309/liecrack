@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import type { ClueKind, Note } from '../types'
+import type { ClueKind, Note, Person } from '../types'
+import { personSprite } from '../world/look'
+import { Face } from './Face'
 import { ClueImage } from './ClueImage'
 
 interface CardProps {
@@ -7,15 +9,19 @@ interface CardProps {
   victimPointId?: string
   /** 큰 그림과 본문 전체(수첩·조사 결과). 아니면 작은 그림과 본문 두 줄 */
   full?: boolean
+  /** 말한 사람별 묶음 안: 제목 앞의 "이름: "을 뗀다 */
+  speakerName?: string
 }
 
 /** 단서 카드: 그림(찾은 자리 또는 말한 사람) + 제목 + 물증·증언과 출처 + 본문 */
-export function ClueCard({ note: n, victimPointId, full }: CardProps) {
+export function ClueCard({ note: n, victimPointId, full, speakerName }: CardProps) {
+  const prefix = speakerName ? `${speakerName}: ` : null
+  const title = prefix && n.title.startsWith(prefix) ? n.title.slice(prefix.length) : n.title
   return (
     <div className="clue-card">
       <ClueImage note={n} victimPointId={victimPointId} size={full ? 'large' : 'small'} />
       <span className="clue-card-body">
-        <span className="clue-title">{n.title}</span>
+        <span className="clue-title">{title}</span>
         <span className="note-meta">
           {n.kind === 'EVIDENCE' ? '물증' : '증언'} · {n.source}
           {n.broken && <span className="mark-broken"> · 모순을 짚음</span>}
@@ -34,14 +40,24 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'TESTIMONY', label: '증언' },
 ]
 
-/** 수첩의 단서 칸: 물증·증언 거르기와 단서 카드 목록. 감정 결과는 맡긴 단서 아래에 접어 둔다 */
+/** 증언을 말한 사람: 대화·자백이면 말한 인물, 없으면 단서 그림의 얼굴 */
+function speakerOf(n: Note): string | null {
+  return n.speakerNpcId ?? n.npcId
+}
+
+/**
+ * 수첩의 단서 칸. 감정 결과는 맡긴 단서 아래에 접어 둔다.
+ * 전체: 물증(얻은 순서) 다음에 증언을 말한 사람별로 묶는다. 물증: 물증만(증언에 딸린 감정 결과도 꺼내 보인다). 증언: 사람별 묶음만.
+ */
 export function ClueList({
   notes,
+  people,
   victimPointId,
   full,
   empty,
 }: {
   notes: Note[]
+  people: Person[]
   victimPointId?: string
   full?: boolean
   empty: string
@@ -50,15 +66,14 @@ export function ClueList({
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
   if (notes.length === 0) return <p className="muted">{empty}</p>
 
-  const have = new Set(notes.map((n) => n.clueId))
+  const byId = new Map(notes.map((n) => [n.clueId, n]))
+  const parentOf = (n: Note) => (n.about ? byId.get(n.about) : undefined)
   const results = new Map<string, Note[]>()
   for (const n of notes) {
-    if (n.about && have.has(n.about)) results.set(n.about, [...(results.get(n.about) ?? []), n])
+    const parent = parentOf(n)
+    if (parent) results.set(parent.clueId, [...(results.get(parent.clueId) ?? []), n])
   }
-  // 맨 위 줄은 다른 단서에 딸리지 않은 단서. 거를 때는 그 단서나 딸린 결과 중 하나라도 맞으면 보인다
-  const roots = notes.filter((n) => !(n.about && have.has(n.about)))
-  const matches = (n: Note) => n.kind === filter || (results.get(n.clueId) ?? []).some((r) => r.kind === filter)
-  const shown = filter === 'ALL' ? roots : roots.filter(matches)
+  const roots = notes.filter((n) => !parentOf(n))
   const toggle = (id: string) =>
     setOpen((o) => {
       const next = new Set(o)
@@ -66,6 +81,54 @@ export function ClueList({
       else next.add(id)
       return next
     })
+
+  // 물증: 맨 위 물증, 그리고 증언에 딸린 감정 결과(물증)도 따로 꺼낸다
+  const evidence = notes.filter((n) => n.kind === 'EVIDENCE' && (!parentOf(n) || parentOf(n)?.kind !== 'EVIDENCE'))
+  const evidenceRoots = filter === 'EVIDENCE' ? evidence : roots.filter((n) => n.kind === 'EVIDENCE')
+
+  // 증언: 말한 사람별(용의자 먼저, 사람 목록 순서)
+  const order = new Map(people.map((p, i) => [p.npcId, (p.suspect ? 0 : 1000) + i]))
+  const groups = new Map<string, Note[]>()
+  for (const n of roots) {
+    if (n.kind !== 'TESTIMONY') continue
+    const who = speakerOf(n) ?? ''
+    groups.set(who, [...(groups.get(who) ?? []), n])
+  }
+  const groupList = [...groups.entries()].sort(([a], [b]) => (order.get(a) ?? 9999) - (order.get(b) ?? 9999))
+
+  const card = (n: Note, nested: boolean, speakerName?: string) => {
+    const sub = nested ? (results.get(n.clueId) ?? []) : []
+    const expanded = open.has(n.clueId)
+    return (
+      <li key={n.clueId}>
+        <ClueCard note={n} victimPointId={victimPointId} full={full} speakerName={speakerName} />
+        {sub.length > 0 && (
+          <>
+            <button
+              className="clue-sub-toggle"
+              aria-expanded={expanded}
+              aria-controls={`sub-${n.clueId}`}
+              onClick={() => toggle(n.clueId)}
+            >
+              <span className="caret" aria-hidden="true">
+                {expanded ? '▾' : '▸'}
+              </span>
+              감정 결과 {sub.length}
+            </button>
+            {expanded && (
+              <ul className="clue-sub" id={`sub-${n.clueId}`}>
+                {sub.map((r) => (
+                  <li key={r.clueId}>
+                    <ClueCard note={r} victimPointId={victimPointId} full={full} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </li>
+    )
+  }
 
   return (
     <>
@@ -76,41 +139,61 @@ export function ClueList({
           </button>
         ))}
       </div>
-      <ul className="clue-list">
-        {shown.map((n) => {
-          const sub = results.get(n.clueId) ?? []
-          const expanded = open.has(n.clueId)
-          return (
-            <li key={n.clueId}>
-              <ClueCard note={n} victimPointId={victimPointId} full={full} />
-              {sub.length > 0 && (
-                <>
-                  <button
-                    className="clue-sub-toggle"
-                    aria-expanded={expanded}
-                    aria-controls={`sub-${n.clueId}`}
-                    onClick={() => toggle(n.clueId)}
-                  >
-                    <span className="caret" aria-hidden="true">
-                      {expanded ? '▾' : '▸'}
-                    </span>
-                    감정 결과 {sub.length}
-                  </button>
-                  {expanded && (
-                    <ul className="clue-sub" id={`sub-${n.clueId}`}>
-                      {sub.map((r) => (
-                        <li key={r.clueId}>
-                          <ClueCard note={r} victimPointId={victimPointId} full={full} />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+      {filter !== 'TESTIMONY' && (
+        <section className="clue-section" aria-label="물증">
+          {filter === 'ALL' && <h3 className="clue-section-title">물증 {evidenceRoots.length}</h3>}
+          {evidenceRoots.length === 0 ? (
+            <p className="muted small">아직 물증이 없다.</p>
+          ) : (
+            <ul className="clue-list">{evidenceRoots.map((n) => card(n, filter === 'ALL'))}</ul>
+          )}
+        </section>
+      )}
+      {filter !== 'EVIDENCE' && (
+        <section className="clue-section" aria-label="증언">
+          {filter === 'ALL' && <h3 className="clue-section-title">증언 {roots.filter((n) => n.kind === 'TESTIMONY').length}</h3>}
+          {groupList.length === 0 ? (
+            <p className="muted small">아직 증언이 없다.</p>
+          ) : (
+            <ul className="speaker-groups">
+              {groupList.map(([who, list]) => {
+                const person = people.find((p) => p.npcId === who)
+                const key = `who-${who}`
+                const expanded = open.has(key)
+                const broken = list.filter((n) => n.broken).length
+                return (
+                  <li key={key} className="speaker-group">
+                    <button
+                      className="speaker-head"
+                      aria-expanded={expanded}
+                      aria-controls={key}
+                      onClick={() => toggle(key)}
+                    >
+                      <span className="caret" aria-hidden="true">
+                        {expanded ? '▾' : '▸'}
+                      </span>
+                      {who && <Face sprite={personSprite(who)} size="tiny" />}
+                      <span className="speaker-name">{person?.name ?? '그 밖의 증언'}</span>
+                      <span className="muted small">
+                        {person ? (person.suspect ? '용의자' : person.title) : ''}
+                      </span>
+                      <span className="speaker-count">
+                        증언 {list.length}
+                        {broken > 0 && <span className="mark-broken"> · 모순 {broken}</span>}
+                      </span>
+                    </button>
+                    {expanded && (
+                      <ul className="clue-list speaker-clues" id={key}>
+                        {list.map((n) => card(n, true, person?.name))}
+                      </ul>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      )}
     </>
   )
 }

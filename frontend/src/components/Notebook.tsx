@@ -6,10 +6,10 @@ import { personSprite } from '../world/look'
 import { ClueList } from './ClueCard'
 import { Face } from './Face'
 
-type Tab = 'CASE' | 'PEOPLE' | 'CLUES'
+type Tab = 'CASE' | 'SUSPECTS' | 'CLUES'
 
 /** Q·E로 오가는 순서 */
-const TABS: Tab[] = ['CASE', 'PEOPLE', 'CLUES']
+const TABS: Tab[] = ['CASE', 'SUSPECTS', 'CLUES']
 
 interface Props {
   caseInfo: CaseInfo
@@ -23,12 +23,13 @@ function victimSeen(caseInfo: CaseInfo, notes: Note[]): boolean {
 }
 
 /**
- * 수첩: 개요(사건, 피해자, 나), 인물(말을 나눈 사람), 단서(물증·증언).
+ * 수첩: 개요(사건, 피해자, 나, 협조자), 용의자(말을 나눈 용의자), 단서(물증, 사람별 증언).
  * 처음에는 브리핑만 있고, 시신을 살피고 사람들과 말을 나누며 알아낸 것이 쌓인다.
  */
 export function Notebook({ caseInfo: c, people, notes }: Props) {
   const [tab, setTab] = useState<Tab>('CLUES')
-  const met = people.filter((p) => p.met)
+  const suspects = people.filter((p) => p.met && p.suspect)
+  const helpers = people.filter((p) => p.met && !p.suspect)
 
   // Q는 왼쪽 칸, E는 오른쪽 칸(끝에서는 반대쪽 끝으로). 입력칸에 쓰는 중이면 쓰지 않는다
   useEffect(() => {
@@ -50,8 +51,8 @@ export function Notebook({ caseInfo: c, people, notes }: Props) {
         <Tab id="CASE" current={tab} onSelect={setTab}>
           개요
         </Tab>
-        <Tab id="PEOPLE" current={tab} onSelect={setTab}>
-          인물 {met.length}
+        <Tab id="SUSPECTS" current={tab} onSelect={setTab}>
+          용의자 {suspects.length}
         </Tab>
         <Tab id="CLUES" current={tab} onSelect={setTab}>
           단서 {notes.length}
@@ -59,9 +60,9 @@ export function Notebook({ caseInfo: c, people, notes }: Props) {
         <kbd aria-hidden="true">E</kbd>
       </div>
       <div role="tabpanel">
-        {tab === 'CASE' && <CaseTab caseInfo={c} notes={notes} />}
-        {tab === 'PEOPLE' && <PeopleTab people={met} />}
-        {tab === 'CLUES' && <ClueTab notes={notes} victimPointId={c.victimPointId} />}
+        {tab === 'CASE' && <CaseTab caseInfo={c} notes={notes} helpers={helpers} />}
+        {tab === 'SUSPECTS' && <SuspectsTab suspects={suspects} />}
+        {tab === 'CLUES' && <ClueTab notes={notes} people={people} victimPointId={c.victimPointId} />}
       </div>
     </>
   )
@@ -94,7 +95,7 @@ function Tab({
   )
 }
 
-function CaseTab({ caseInfo: c, notes }: { caseInfo: CaseInfo; notes: Note[] }) {
+function CaseTab({ caseInfo: c, notes, helpers }: { caseInfo: CaseInfo; notes: Note[]; helpers: Person[] }) {
   return (
     <ul className="notes">
       <li>
@@ -120,28 +121,51 @@ function CaseTab({ caseInfo: c, notes }: { caseInfo: CaseInfo; notes: Note[] }) 
           <strong>{c.detectiveName}</strong> · {c.detectiveDescription}
         </p>
       </li>
+      <li>
+        <h3>협조자</h3>
+        {helpers.length === 0 ? (
+          <p className="muted">승무원에게 말을 걸면 단서 감정을 맡기거나 조언을 구할 수 있다.</p>
+        ) : (
+          <ul className="helper-list">
+            {helpers.map((p) => (
+              <li key={p.npcId} className="person-row">
+                <Face sprite={personSprite(p.npcId)} size="tiny" />
+                <div>
+                  <p>
+                    <strong>{p.name}</strong>{' '}
+                    <span className="muted small">
+                      {p.title} · {p.roomName}
+                    </span>
+                  </p>
+                  {p.specialty && <p className="note-meta">감정 분야: {p.specialty}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </li>
     </ul>
   )
 }
 
-function PeopleTab({ people }: { people: Person[] }) {
-  if (people.length === 0) {
-    return <p className="muted">아직 말을 나눈 사람이 없다. 맵에서 사람에게 말을 걸어 보자.</p>
+function SuspectsTab({ suspects }: { suspects: Person[] }) {
+  if (suspects.length === 0) {
+    return <p className="muted">아직 말을 나눈 용의자가 없다. 맵에서 사람에게 말을 걸어 보자.</p>
   }
   return (
     <ul className="notes">
-      {people.map((p) => (
+      {suspects.map((p) => (
         <li key={p.npcId} className="person-row">
           <Face sprite={personSprite(p.npcId)} size="small" />
           <div>
             <p>
               <strong>{p.name}</strong>{' '}
               <span className="muted small">
-                {p.suspect ? (p.cleared ? '용의자 · 혐의 풀림' : '용의자') : p.title} · {p.roomName}
+                {p.cleared ? '혐의 풀림 · ' : ''}
+                {p.roomName}
               </span>
             </p>
             <p className="small">{p.description}</p>
-            {!p.suspect && p.specialty && <p className="note-meta">감정 분야: {p.specialty}</p>}
           </div>
         </li>
       ))}
@@ -149,11 +173,12 @@ function PeopleTab({ people }: { people: Person[] }) {
   )
 }
 
-/** 단서: 얻은 순서대로 그림 카드로(찾은 자리 또는 말한 사람). 깨진 증언은 표시한다. */
-function ClueTab({ notes, victimPointId }: { notes: Note[]; victimPointId: string }) {
+/** 단서: 물증은 얻은 순서대로, 증언은 말한 사람별로 묶어 그림 카드로. 깨진 증언은 표시한다. */
+function ClueTab({ notes, people, victimPointId }: { notes: Note[]; people: Person[]; victimPointId: string }) {
   return (
     <ClueList
       notes={notes}
+      people={people}
       victimPointId={victimPointId}
       full
       empty="아직 단서가 없다. 조사 지점을 살피거나 사람들에게 물어보자."

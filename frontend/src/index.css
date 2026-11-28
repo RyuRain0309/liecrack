@@ -1334,6 +1334,77 @@ section > .btn.primary,
   border-top: 1px solid var(--line);
 }
 
+/* 단서 칸의 구역(물증, 증언) */
+.clue-section + .clue-section {
+  margin-top: 20px;
+}
+
+.clue-section-title {
+  margin: 0 0 4px;
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+/* 증언: 말한 사람마다 한 줄(펼치면 그 사람의 증언 카드) */
+.speaker-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.speaker-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  background: var(--sunken);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.speaker-head:hover,
+.speaker-head[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+
+.speaker-head .caret {
+  width: 10px;
+  font-family: var(--pixel);
+  font-size: 12px;
+}
+
+.speaker-name {
+  font-weight: 700;
+}
+
+.speaker-count {
+  margin-left: auto;
+  font-family: var(--pixel);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.speaker-clues {
+  padding: 4px 0 4px 22px;
+}
+
+.helper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.helper-list .person-row {
+  align-items: center;
+  gap: 12px;
+}
+
 /* 감정 결과 펼치기: 카드 글 칸(제목 시작)에 맞춰 그 단서에 딸린 것으로 보이게 한다 */
 .clue-sub-toggle {
   display: inline-flex;
