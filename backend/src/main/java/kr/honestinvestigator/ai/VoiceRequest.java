@@ -14,6 +14,8 @@ import java.util.List;
  * @param history    최근 대화(오래된 것부터)
  * @param deliver    대본으로 정해진 이번 대답(추천 질문·단서 첨부·대결에서 받아친 말). 비어 있지 않으면 말투 입히기
  * @param accusation 범인으로 지목당해 맞서는 중이면 그 반론과 방금 내민 증거(아니면 null)
+ * @param shown      조사 중 탐정이 보여 준 단서(단서를 붙여 물었거나, 모순이라며 내밀었다가 헛짚은 증거). 없으면 null.
+ *                   이미 수첩에 있는 것이라 그대로 넣는다. 적힌 기록은 사실로 받아들이게 한다
  */
 public record VoiceRequest(
         String npcName,
@@ -28,13 +30,22 @@ public record VoiceRequest(
         List<Turn> history,
         String message,
         List<Fact> deliver,
-        Accusation accusation) {
+        Accusation accusation,
+        Fact shown) {
 
     public VoiceRequest {
         said = List.copyOf(said);
         revealable = List.copyOf(revealable);
         history = List.copyOf(history);
         deliver = List.copyOf(deliver);
+    }
+
+    /** 탐정이 보여 준 단서가 없는 요청. */
+    public VoiceRequest(String npcName, String npcTitle, String npcDescription, String persona, boolean suspect,
+                        String setting, String detectiveName, List<Fact> said, List<Fact> revealable, List<Turn> history,
+                        String message, List<Fact> deliver, Accusation accusation) {
+        this(npcName, npcTitle, npcDescription, persona, suspect, setting, detectiveName, said, revealable, history,
+                message, deliver, accusation, null);
     }
 
     /** 대본 대사에 말투 입히기 또는 자유 질문(지목 장면이 아니다). */
@@ -51,6 +62,12 @@ public record VoiceRequest(
                         String message) {
         this(npcName, npcTitle, npcDescription, persona, suspect, setting, detectiveName, said, revealable, history,
                 message, List.of());
+    }
+
+    /** 탐정이 보여 준 단서를 더한 요청. */
+    public VoiceRequest withShown(Fact fact) {
+        return new VoiceRequest(npcName, npcTitle, npcDescription, persona, suspect, setting, detectiveName, said,
+                revealable, history, message, deliver, accusation, fact);
     }
 
     /** 대본 대사에 말투만 입히는 요청인지. */

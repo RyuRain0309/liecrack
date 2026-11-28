@@ -161,7 +161,7 @@ class PromptBuilderTest {
 
         assertThat(r.voiceOnly()).isTrue();
         assertThat(prompt).contains("[이번에 할 말]", "그게 내 말과 무슨 상관이오?", "[탐정이 방금 내민 증거]", "회장의 시신",
-                "그 증거를 짚어 받아쳐도 좋다", "{\"reply\": \"인물의 말\"}");
+                "그것을 짚어 말해도 좋다", "{\"reply\": \"인물의 말\"}");
         assertThat(prompt).doesNotContain("[털어놓을 수 있는 말]", c.truth().explanation(), c.truth().confession());
         c.truth().rebuttals().forEach(x -> assertThat(prompt).doesNotContain(x.reply()));
         assertThat(PromptBuilder.messages(r).getLast().text()).isEqualTo("이걸 보고도 모른다고 하겠소? (회장의 시신)");
@@ -172,7 +172,7 @@ class PromptBuilderTest {
         Game g = case001();
         Game.TalkTurn turn = g.scriptedTalk("jeong_taeo", Game.INTRO, null, null);
         String prompt = PromptBuilder.system(g.prepareVoice(turn, LIMITS));
-        assertThat(prompt).contains("옷차림이나 겉모습 묘사는 뺀다", "형사·경찰로 부르지 않는다", "따지는 말은 덧붙이지 않는다");
+        assertThat(prompt).contains("옷차림이나 겉모습 묘사는 뺀다", "형사·경찰로 부르지 않는다", "따지거나 되묻는 말은 덧붙이지 않는다");
         // 다른 대본 대사에는 자기소개 설명이 붙지 않는다
         Game.TalkTurn alibi = g.scriptedTalk("jeong_taeo", "ALIBI", null, null);
         assertThat(PromptBuilder.system(g.prepareVoice(alibi, LIMITS))).doesNotContain("자기소개다");

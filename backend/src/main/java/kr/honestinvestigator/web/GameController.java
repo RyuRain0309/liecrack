@@ -89,7 +89,7 @@ public class GameController {
 
     @PostMapping("/{id}/contradict")
     public GameView contradict(@PathVariable String id, @RequestBody ContradictRequest req) {
-        return games.act(id, g -> g.contradict(req.statementId(), req.evidenceId()));
+        return games.contradict(id, req.statementId(), req.evidenceId());
     }
 
     @PostMapping("/{id}/accusation/begin")

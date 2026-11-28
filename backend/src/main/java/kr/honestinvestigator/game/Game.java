@@ -360,10 +360,14 @@ public final class Game {
      * 채팅 한 차례: 그 인물과의 대화 기록에서 [from, from + lines.size())에 남긴 말(첫 줄은 탐정의 말).
      * AI가 말투를 입힐 때 이 범위가 그대로인지 확인한다.
      */
-    public record TalkTurn(String npcId, int from, List<Line> lines) {
+    public record TalkTurn(String npcId, int from, List<Line> lines, String shown) {
 
         public TalkTurn {
             lines = List.copyOf(lines);
+        }
+
+        public TalkTurn(String npcId, int from, List<Line> lines) {
+            this(npcId, from, lines, null);
         }
 
         int to() {
@@ -396,7 +400,7 @@ public final class Game {
             throw new GameRuleException(RuleViolation.BAD_MESSAGE, "추천 질문이나 단서를 골라야 한다");
         }
         List<Line> lines = talk(npcId);
-        return new TalkTurn(npcId, from, lines.subList(from, lines.size()));
+        return new TalkTurn(npcId, from, lines.subList(from, lines.size()), clueId);
     }
 
     /**
@@ -446,8 +450,19 @@ public final class Game {
             talk(npcId).add(Line.npc("그건 제가 볼 수 있는 게 아니네요. 제 분야는 %s입니다.".formatted(who.specialty())));
             return List.of();
         }
+        boolean locked = obtainable(match).isEmpty() && index.clues().values().stream().filter(match)
+                .anyMatch(c -> !notebook.contains(c.clueId()));
+        if (locked) {
+            // 감정할 거리는 있지만 아직 이어질 단서가 없다: 회피 대신 무엇이 더 필요한지 짚는다
+            talk(npcId).add(Line.npc(LOCKED_ANALYSIS));
+            return List.of();
+        }
         return answer(who, match);
     }
+
+    /** 승무원에게 보여 준 단서를 감정할 수는 있지만 이어질 단서를 아직 못 모았을 때의 말 */
+    static final String LOCKED_ANALYSIS =
+            "이것만으로는 아직 더 말씀드릴 게 없네요. 이것과 이어지는 이야기를 더 알아 오시면 다시 봐 드릴게요.";
 
     /**
      * 대본 대사에 AI가 말투를 입힐 재료. 이번 차례가 그대로이고 AI 횟수가 남았을 때만 만든다(아니면 null).
@@ -465,18 +480,39 @@ public final class Game {
         Set<String> now = new HashSet<>();
         replies.forEach(l -> now.addAll(l.revealed()));
         // 자기소개 대본은 인물 소개 글(3인칭, 옷차림 묘사 포함)이라 본인 말로 옮길 때 고를 것을 알려 준다
-        String note = INTRO_QUESTION.equals(turn.lines().getFirst().text())
+        String intro = INTRO_QUESTION.equals(turn.lines().getFirst().text())
                 ? "자기소개다. 이름·나이·하는 일을 1인칭으로 말하고, 옷차림이나 겉모습 묘사는 뺀다" : null;
         List<VoiceRequest.Fact> deliver = replies.stream()
-                .map(l -> new VoiceRequest.Fact(l.revealed().isEmpty() ? "" : l.revealed().getFirst(), "", l.text(), note))
+                .map(l -> new VoiceRequest.Fact(l.revealed().isEmpty() ? "" : l.revealed().getFirst(), "", l.text(),
+                        intro != null ? intro : noteFor(who, l)))
                 .toList();
         List<VoiceRequest.Fact> said = saidFacts(turn.npcId()).stream().filter(f -> !now.contains(f.id())).toList();
         List<Line> lines = talk(turn.npcId());
         List<VoiceRequest.Turn> history = lines.subList(Math.max(0, turn.from() - limits.historyLines()), turn.from())
                 .stream().map(l -> new VoiceRequest.Turn(l.detective(), l.text())).toList();
-        return new VoiceRequest(who.name(), who.title(), who.description(), who.persona(), who.suspect(),
+        VoiceRequest request = new VoiceRequest(who.name(), who.title(), who.description(), who.persona(), who.suspect(),
                 map.name() + ". " + caseFile.intro(), map.detective().name(), said, List.of(), history,
                 turn.lines().getFirst().text(), deliver);
+        if (turn.shown() != null && notebook.contains(turn.shown())) {
+            Clue c = index.clue(turn.shown()).orElseThrow();
+            request = request.withShown(new VoiceRequest.Fact(c.clueId(), c.title(), c.text(), null));
+        }
+        return request;
+    }
+
+    /**
+     * 대본 대사를 옮길 때 붙이는 설명. 회피 대사는 뜻만 전하게 하고(매번 같은 문장이 되풀이되지 않게),
+     * 헛짚은 증거에 받아치는 말은 그 증거를 짚어 받아치게 한다.
+     */
+    private static String noteFor(Person who, Line l) {
+        if (l.mark() == Line.Mark.MISS) {
+            return "모순이라며 내민 증거가 네 말과 맞지 않는다고 받아치는 말이다. 이 문장을 그대로 쓰지 않아도 된다. "
+                    + "그 증거가 왜 네 말과 상관없는지 네가 아는 것과 증거에 적힌 것만으로 한두 문장으로 받아친다";
+        }
+        if (l.text().equals(who.deflect()) || l.text().equals(LOCKED_ANALYSIS)) {
+            return "모르거나 지금은 더 말할 게 없다는 뜻만 짧게 전한다. 이 문장을 그대로 쓰지 않아도 되고, 앞에서 한 표현을 되풀이하지 않는다";
+        }
+        return null;
     }
 
     /**
@@ -493,8 +529,9 @@ public final class Game {
         List<String> ids = new ArrayList<>();
         turn.lines().stream().skip(1).forEach(l -> ids.addAll(l.revealed()));
         List<Line> lines = talk(turn.npcId());
+        boolean miss = turn.lines().stream().anyMatch(l -> l.mark() == Line.Mark.MISS);
         lines.subList(turn.from() + 1, turn.to()).clear();
-        lines.add(Line.npc(reply.text(), ids, Line.Mark.NONE));
+        lines.add(Line.npc(reply.text(), ids, miss ? Line.Mark.MISS : Line.Mark.NONE));
         return true;
     }
 
@@ -579,6 +616,17 @@ public final class Game {
      *
      * @return 깨졌으면 true
      */
+    /**
+     * 모순 지적을 채팅 한 차례로 돌려준다(헛짚었을 때 AI가 받아치는 말에 말투를 입히도록). 깼으면 대사는 대본 그대로다.
+     */
+    public synchronized TalkTurn contradictTurn(String statementId, String evidenceId) {
+        String npcId = index.speaker(statementId).orElse(null);
+        int from = npcId == null ? 0 : talk(npcId).size();
+        contradict(statementId, evidenceId);
+        List<Line> lines = talk(npcId);
+        return new TalkTurn(npcId, from, lines.subList(from, lines.size()), evidenceId);
+    }
+
     public synchronized boolean contradict(String statementId, String evidenceId) {
         requirePhase(GamePhase.INVESTIGATE);
         Clue statement = inNotebook(statementId);

@@ -86,17 +86,51 @@ public class GameService {
                 request = game.prepareVoice(turn, limits);
             }
         }
-        if (request != null) {
-            try {
-                VoiceReply reply = voice.reply(request);
-                synchronized (game) {
-                    game.applyVoice(turn, reply);
-                }
-            } catch (RuntimeException e) {
-                log.warn("말투 입히기 실패, 대본 대사로 둔다 (game {}, npc {}): {}", gameId, npcId, e.getMessage());
+        voiceTurn(gameId, game, turn, request);
+        return view(game);
+    }
+
+    /**
+     * 모순 지적. 맞으면 대본 그대로(반응과 털어놓은 말), 헛짚었으면 받아치는 말에 AI가 그 증거를 짚은 말투를 입힌다.
+     */
+    public GameView contradict(String gameId, String statementId, String evidenceId) {
+        Game game = find(gameId);
+        Game.TalkTurn turn;
+        VoiceRequest request = null;
+        synchronized (game) {
+            turn = game.contradictTurn(statementId, evidenceId);
+            boolean miss = turn.lines().stream().anyMatch(l -> l.mark() == Line.Mark.MISS);
+            if (miss && voice.available()) {
+                request = game.prepareVoice(turn, limits);
             }
         }
+        voiceTurn(gameId, game, turn, request);
         return view(game);
+    }
+
+    /** 대본 대사에 AI 말투를 입힌다. 실패하거나 대본보다 지나치게 길면(덧붙인 말) 대본을 그대로 둔다. */
+    private void voiceTurn(String gameId, Game game, Game.TalkTurn turn, VoiceRequest request) {
+        if (request == null) {
+            return;
+        }
+        try {
+            VoiceReply reply = voice.reply(request);
+            if (!fits(turn, reply.text())) {
+                log.info("말투 입힌 대답이 대본보다 지나치게 길어 대본을 둔다 (game {}, npc {})", gameId, turn.npcId());
+                return;
+            }
+            synchronized (game) {
+                game.applyVoice(turn, reply);
+            }
+        } catch (RuntimeException e) {
+            log.warn("말투 입히기 실패, 대본 대사로 둔다 (game {}, npc {}): {}", gameId, turn.npcId(), e.getMessage());
+        }
+    }
+
+    /** AI가 옮긴 말이 대본 길이에 맞는지: 대본의 두 배 또는 대본 + 80자까지 */
+    public static boolean fits(Game.TalkTurn turn, String reply) {
+        int script = turn.lines().stream().skip(1).mapToInt(l -> l.text().length()).sum();
+        return reply != null && !reply.isBlank() && reply.length() <= Math.max(script * 2, script + 80);
     }
 
     /**
