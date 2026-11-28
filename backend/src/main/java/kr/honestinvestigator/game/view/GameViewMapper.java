@@ -100,9 +100,18 @@ public final class GameViewMapper {
             String npcId = s.type() == SourceType.BREAK ? speaker : s.npcId();
             notes.add(new NoteView(id, c.kind(), c.title(), c.text(), source(g, c), s.type(), s.pointId(), npcId, speaker,
                     statement, statement && g.isBroken(id), List.copyOf(g.missedEvidence(id)),
-                    s.type() == SourceType.ANALYSIS ? s.input() : null));
+                    s.type() == SourceType.ANALYSIS ? s.input() : null, corrects(g, s)));
         }
         return notes;
+    }
+
+    /** 자백·털어놓은 말이 고친 원래 증언: 그 모순이 짚은 증언이 깨져 있을 때만(깨지기 전에는 이 단서도 없다) */
+    private static String corrects(Game g, ClueSource s) {
+        if (s.type() != SourceType.BREAK) return null;
+        return g.index().contradiction(s.contradictionId())
+                .map(x -> x.statementId())
+                .filter(g::isBroken)
+                .orElse(null);
     }
 
     private String source(Game g, Clue c) {

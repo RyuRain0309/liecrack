@@ -168,6 +168,8 @@ class GameViewMapperTest {
         v = mapper.toView(g, false);
         assertThat(note(v, "k_alibi").broken()).isTrue();
         assertThat(note(v, "k_confess").source()).isEqualTo("범인이 털어놓음");
+        assertThat(note(v, "k_confess").corrects()).isEqualTo("k_alibi");
+        assertThat(note(v, "k_alibi").corrects()).isNull();
         LeakCheck.assertNoLeak(g, v);
     }
 

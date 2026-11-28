@@ -83,6 +83,7 @@ public record GameView(
      * @param broken       모순이 깨진 증언인지(깨지기 전에는 늘 false)
      * @param missed       이 증언에 내밀었다가 헛짚은 증거 id
      * @param about        감정 결과면 감정을 맡긴 단서 id(이미 수첩에 있다). 수첩은 이 결과를 그 단서 아래에 붙인다. 아니면 null
+     * @param corrects     모순을 짚어 새로 털어놓은 말이면 고쳐진 원래 증언 id(이미 깨져 수첩에 있다). 수첩은 원래 증언에 줄을 긋고 그 아래 답글처럼 붙인다. 아니면 null
      */
     public record NoteView(
             String clueId,
@@ -97,7 +98,8 @@ public record GameView(
             boolean statement,
             boolean broken,
             List<String> missed,
-            String about) {
+            String about,
+            String corrects) {
     }
 
     /**

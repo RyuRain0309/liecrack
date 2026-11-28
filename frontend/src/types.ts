@@ -98,6 +98,8 @@ export interface Note {
   missed: string[]
   /** 감정 결과면 감정을 맡긴 단서 id. 수첩은 그 단서 아래에 붙인다 */
   about: string | null
+  /** 모순을 짚어 새로 털어놓은 말이면 고쳐진 원래 증언 id. 수첩은 원래 증언에 줄을 긋고 그 아래 답글처럼 붙인다 */
+  corrects: string | null
 }
 
 export interface Person {

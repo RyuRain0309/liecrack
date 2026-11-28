@@ -11,14 +11,16 @@ interface CardProps {
   full?: boolean
   /** 말한 사람별 묶음 안: 제목 앞의 "이름: "을 뗀다 */
   speakerName?: string
+  /** 모순을 짚어 고쳐진 말: 제목과 본문에 줄을 긋는다 */
+  struck?: boolean
 }
 
 /** 단서 카드: 그림(찾은 자리 또는 말한 사람) + 제목 + 물증·증언과 출처 + 본문 */
-export function ClueCard({ note: n, victimPointId, full, speakerName }: CardProps) {
+export function ClueCard({ note: n, victimPointId, full, speakerName, struck }: CardProps) {
   const prefix = speakerName ? `${speakerName}: ` : null
   const title = prefix && n.title.startsWith(prefix) ? n.title.slice(prefix.length) : n.title
   return (
-    <div className="clue-card">
+    <div className={struck ? 'clue-card struck' : 'clue-card'}>
       <ClueImage note={n} victimPointId={victimPointId} size={full ? 'large' : 'small'} />
       <span className="clue-card-body">
         <span className="clue-title">{title}</span>
@@ -79,7 +81,13 @@ export function ClueList({
     const parent = parentOf(n)
     if (parent) results.set(parent.clueId, [...(results.get(parent.clueId) ?? []), n])
   }
-  const roots = notes.filter((n) => !parentOf(n))
+  // 모순을 짚어 고쳐진 증언 → 그 뒤에 털어놓은 말(답글)
+  const replies = new Map<string, Note[]>()
+  for (const n of notes) {
+    if (n.corrects && byId.has(n.corrects) && !parentOf(n)) replies.set(n.corrects, [...(replies.get(n.corrects) ?? []), n])
+  }
+  const isReply = (n: Note) => !!n.corrects && byId.has(n.corrects)
+  const roots = notes.filter((n) => !parentOf(n) && !isReply(n))
   const toggle = (id: string) =>
     setOpen((o) => {
       const next = new Set(o)
@@ -102,12 +110,25 @@ export function ClueList({
   }
   const groupList = [...groups.entries()].sort(([a], [b]) => (order.get(a) ?? 9999) - (order.get(b) ?? 9999))
 
-  const card = (n: Note, nested: boolean, speakerName?: string) => {
+  const card = (n: Note, nested: boolean, speakerName?: string, reply = false) => {
     const sub = nested ? (results.get(n.clueId) ?? []) : []
+    const answers = nested ? (replies.get(n.clueId) ?? []) : []
     const expanded = open.has(n.clueId)
     return (
-      <li key={n.clueId}>
-        <ClueCard note={n} victimPointId={victimPointId} full={full} speakerName={speakerName} />
+      <li key={n.clueId} className={reply ? 'clue-reply' : undefined}>
+        {reply && (
+          <span className="reply-mark" aria-label="고쳐 말함">
+            ㄴ
+          </span>
+        )}
+        <div className="clue-reply-body">
+          <ClueCard
+            note={n}
+            victimPointId={victimPointId}
+            full={full}
+            speakerName={speakerName}
+            struck={n.broken && answers.length > 0}
+          />
         {sub.length > 0 && (
           <>
             <button
@@ -132,6 +153,10 @@ export function ClueList({
             )}
           </>
         )}
+          {answers.length > 0 && (
+            <ul className="clue-replies">{answers.map((r) => card(r, true, speakerName, true))}</ul>
+          )}
+        </div>
       </li>
     )
   }
@@ -157,7 +182,9 @@ export function ClueList({
       )}
       {filter !== 'EVIDENCE' && (
         <section className="clue-section" aria-label="증언">
-          {filter === 'ALL' && <h3 className="clue-section-title">증언 {roots.filter((n) => n.kind === 'TESTIMONY').length}</h3>}
+          {filter === 'ALL' && (
+            <h3 className="clue-section-title">증언 {notes.filter((n) => n.kind === 'TESTIMONY').length}</h3>
+          )}
           {groupList.length === 0 ? (
             <p className="muted small">아직 증언이 없다.</p>
           ) : (
@@ -166,7 +193,8 @@ export function ClueList({
                 const person = people.find((p) => p.npcId === who)
                 const key = `who-${who}`
                 const expanded = open.has(key)
-                const broken = list.filter((n) => n.broken).length
+                const all = notes.filter((n) => n.kind === 'TESTIMONY' && (speakerOf(n) ?? '') === who)
+                const broken = all.filter((n) => n.broken).length
                 return (
                   <li key={key} className="speaker-group">
                     <button
@@ -185,7 +213,7 @@ export function ClueList({
                         {person ? (person.suspect ? '용의자' : person.title) : ''}
                       </span>
                       <span className="speaker-count">
-                        증언 {list.length}
+                        증언 {all.length}
                         {broken > 0 && <span className="mark-broken"> · 모순 {broken}</span>}
                       </span>
                     </button>
