@@ -2,6 +2,7 @@
 # 수첩 소리를 원본(CC0)에서 다듬어 assets/Custom/sound/에 만든다(파생물이라 저장소에 없다). ffmpeg 필요.
 #   원본: assets/BookFlip_SFX/BookFlip2.wav, BookFlip12.wav (OpenGameArt "Book Flip Sounds", CC0)
 #         assets/Kenney_RPG_Audio/bookPlace1.ogg (Kenney RPG Audio, CC0)
+#         assets/Pencil_Sounds/pencil_write.ogg (OpenGameArt "Pencil Sounds", CC0)
 # 날카롭지 않게 높은 소리를 깎고(lowpass), 꼬리를 줄여 짧게, 크기를 맞춘다.
 set -e
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -23,5 +24,9 @@ ffmpeg -v error -y -i "$SRC/BookFlip_SFX/BookFlip2.wav" -i "$SRC/Kenney_RPG_Audi
   -filter_complex "[0:a]atrim=0:0.2,highpass=f=150,lowpass=f=6000,afade=t=out:st=0.12:d=0.08,volume=0.6[flip];\
 [1:a]lowpass=f=3200,adelay=150|150,volume=1.0[thud];\
 [flip][thud]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-20:TP=-3" $enc "$OUT/notebook_close.mp3"
+
+# 수첩에 새 단서를 적을 때: 연필로 사각사각 적는 소리(0.8초)
+ffmpeg -v error -y -i "$SRC/Pencil_Sounds/pencil_write.ogg" \
+  -af "atrim=0.05:0.85,asetpts=PTS-STARTPTS,highpass=f=200,lowpass=f=7000,afade=t=in:d=0.03,afade=t=out:st=0.6:d=0.2,loudnorm=I=-21:TP=-3" $enc "$OUT/note_write.mp3"
 
 echo "made: $(ls "$OUT")"

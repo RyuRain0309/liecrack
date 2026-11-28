@@ -9,8 +9,8 @@ const URLS = {
   tap: new URL('../../assets/Kenney_Interface_Sounds/click_002.ogg', import.meta.url).href,
   /** 대사·조사 결과를 한 장 넘길 때 */
   next: new URL('../../assets/Kenney_Interface_Sounds/tick_001.ogg', import.meta.url).href,
-  /** 새 단서를 수첩에 적을 때 */
-  clue: new URL('../../assets/Kenney_Interface_Sounds/confirmation_002.ogg', import.meta.url).href,
+  /** 새 단서를 수첩에 적을 때: 연필로 적는 소리 */
+  clue: new URL('../../assets/Custom/sound/note_write.mp3', import.meta.url).href,
   /** 모순·반론을 깼을 때 */
   broken: new URL('../../assets/Kenney_Interface_Sounds/confirmation_004.ogg', import.meta.url).href,
   /** 헛짚었을 때(신뢰도 -1) */
