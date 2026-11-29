@@ -15,7 +15,7 @@ backend/    Spring Boot 4 (Java 21, Gradle)
     scenario/model/        맵/사건 레코드, CaseIndex(id 색인, 증언의 화자 찾기)
     scenario/validation/   MapValidator, CaseValidator, CaseSolver(풀이 가능성), IssueCode
     scenario/              ScenarioReader(JSON+스키마), ScenarioCatalog, ScenarioRegistry(기동 시 로드)
-    game/                  Game(규칙·상태), GamePhase(상태 머신), GameService(메모리 보관, 채팅 흐름: 대본 확정 → AI 말투)
+    game/                  Game(규칙·상태), GamePhase(상태 머신), GameService(채팅 흐름: 대본 확정 → AI 말투), GameStore(메모리 보관·만료·상한)
     game/view/             GameView: 플레이어가 알아도 되는 것만 담은 화면 데이터
     ai/                    NpcVoice, PromptBuilder(인물 연기 프롬프트), ReplyFormat(응답 형식), ClaudeVoice(Claude API),
                            SpringAiVoice(Spring AI, OpenAI 호환), AiConfig
@@ -158,7 +158,9 @@ cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
 처음 열거나 새로고침하면 하던 화면으로 바로 가지 않고 **메인 화면**부터 뜬다. 이 브라우저에서 하던 게임이 서버에 남아 있으면
 맨 위 **이어하기**로 그 화면(과 탐정이 서 있던 자리)에 돌아간다. 게임 중에도 상단의 **메인 화면**으로 나갔다가 이어할 수 있다.
 하던 게임이 있을 때 다른 사건을 맡으면 한 번 더 묻는다(새로 맡으면 하던 게임은 이어할 수 없다).
-게임은 서버 메모리에만 있으므로 서버를 재시작하면 사라진다.
+게임은 서버 메모리에만 있으므로 서버를 재시작하면 사라진다. 마지막 활동 뒤 2시간이 지난 게임도 지운다(2,000개가 차면 가장 오래 쉰 게임부터).
+
+서버 한도(`application.properties`): 같은 IP는 새 게임을 1분에 5개까지(`game.create-per-minute`, 넘으면 `429 RATE_LIMITED`). AI 호출은 서버 전체에서 하루 2,000회까지(`game.ai.daily-limit`, 한국 시간 자정에 초기화). 다 쓰면 자유 질문이 꺼지고 나머지는 대본 대사로 진행한다.
 
 ## API
 
