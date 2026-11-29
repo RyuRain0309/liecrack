@@ -9,7 +9,7 @@ GitHub Actions ─OIDC─▶ AWS 역할 liecrack-github-deploy (main 브랜치�
   backend.yml:  backend/ 바뀜  → 테스트 → arm64 이미지 → ghcr.io/ryurain0309/liecrack-backend → SSM으로 EC2 교체
 ```
 
-- 리전 시드니(ap-southeast-2. AWS 계정의 조직 정책이 이 리전만 허용한다. 화면은 CloudFront가 한국 가까운 곳에서 내주고, API만 시드니까지 왕복한다), EC2 `t4g.small`(Graviton) 한 대. 게임이 서버 메모리에 있어 한 대여야 하고, **백엔드를 교체하면 진행 중인 게임은 사라진다**.
+- 리전 서울(ap-northeast-2. AWS 조직의 리전 제한 SCP `AdvancedModeRegionRestrictionSecurityControlPolicy`의 `RegionFloor` 허용 목록에 서울을 더해 두었다. 기본은 시드니만 열려 있었다), EC2 `t4g.small`(Graviton) 한 대. 게임이 서버 메모리에 있어 한 대여야 하고, **백엔드를 교체하면 진행 중인 게임은 사라진다**.
 - AI는 `prod` 프로필로 Claude Developer API 직접(`ANTHROPIC_API_KEY`). 키는 SSM Parameter Store(SecureString)에 두고 EC2가 배포 때 읽는다. Terraform은 이름만 알아서 상태 파일에 키가 남지 않는다.
 - SSH 포트는 열지 않는다. 서버 접속은 `aws ssm start-session --target <인스턴스 ID>`.
 - 상태 파일(`terraform.tfstate`)은 이 폴더에만 있다(저장소에 올리지 않음). 잃어버리면 Terraform이 만든 자원을 잊으니 백업해 둔다.
@@ -41,7 +41,7 @@ terraform output -json github_variables | jq -r 'to_entries[] | "\(.key) \(.valu
 
 main에 push하면 바뀐 쪽만 배포된다(문서만 바뀌면 아무것도 안 함). 급하면 Actions 화면에서 직접 실행한다.
 
-## 비용(대략, 시드니)
+## 비용(대략, 서울)
 
 | 항목 | 월 |
 |---|---|

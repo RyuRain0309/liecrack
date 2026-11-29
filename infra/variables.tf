@@ -5,9 +5,9 @@ variable "name" {
 }
 
 variable "region" {
-  description = "AWS 리전(시드니. 이 계정의 조직 정책이 시드니만 허용한다)"
+  description = "AWS 리전(서울)"
   type        = string
-  default     = "ap-southeast-2"
+  default     = "ap-northeast-2"
 }
 
 variable "github_repo" {
