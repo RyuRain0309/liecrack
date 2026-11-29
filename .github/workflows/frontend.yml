@@ -1,0 +1,55 @@
+# 화면: main에 frontend/가 바뀌면 빌드해서 S3에 올리고 CloudFront 캐시를 비운다. 게임은 끊기지 않는다.
+name: frontend
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", ".github/workflows/frontend.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # AWS 역할을 OIDC로 빌린다(저장소에 AWS 키를 두지 않음)
+
+concurrency:
+  group: frontend-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # 구매 에셋은 저장소에 없다(라이선스). 비공개 버킷에서 받아 빌드에 쓰고, 쓰는 파일만 결과물에 들어간다.
+      - name: 에셋 원본 받기
+        run: aws s3 sync "s3://${{ vars.ASSETS_BUCKET }}" assets --only-show-errors
+
+      - name: 빌드
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      # 이름에 해시가 붙은 파일은 오래 캐시하고, index.html은 매번 새로 확인하게 한다.
+      # 옛 해시 파일은 지우지 않는다(이미 열린 화면이 옛 파일을 부를 수 있어서).
+      - name: S3에 올리기
+        working-directory: frontend/dist
+        run: |
+          aws s3 sync assets "s3://${{ vars.WEB_BUCKET }}/assets" --cache-control "public,max-age=31536000,immutable" --only-show-errors
+          aws s3 sync . "s3://${{ vars.WEB_BUCKET }}" --exclude "assets/*" --cache-control "no-cache" --only-show-errors
+
+      - name: CloudFront 캐시 비우기
+        run: aws cloudfront create-invalidation --distribution-id "${{ vars.CF_DISTRIBUTION }}" --paths "/*" --query Invalidation.Id --output text

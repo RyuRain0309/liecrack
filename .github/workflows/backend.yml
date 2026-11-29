@@ -1,0 +1,90 @@
+# 백엔드: main에 backend/가 바뀌면 테스트 → arm64 이미지를 GHCR에 올림 → EC2에서 새 이미지로 교체.
+# 게임은 서버 메모리에만 있어서 교체하는 순간 진행 중인 게임은 사라진다.
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/ryurain0309/liecrack-backend
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: 테스트
+        working-directory: backend
+        run: ./gradlew test
+
+  image:
+    needs: test
+    runs-on: ubuntu-24.04-arm # EC2가 Graviton(arm64)이라 arm 러너에서 바로 빌드
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # SSH 대신 SSM Run Command로 EC2의 배포 스크립트를 부른다(infra/user_data.sh.tftpl).
+      - name: EC2에서 교체
+        env:
+          INSTANCE: ${{ vars.BACKEND_INSTANCE }}
+        run: |
+          id=$(aws ssm send-command --instance-ids "$INSTANCE" --document-name AWS-RunShellScript \
+            --comment "liecrack backend ${GITHUB_SHA::7}" \
+            --parameters "commands=[\"/opt/liecrack/deploy.sh ${GITHUB_SHA}\"]" \
+            --query Command.CommandId --output text)
+          for i in $(seq 1 60); do
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in Pending|InProgress|Delayed) sleep 5 ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text
+          echo "결과: $status"
+          [ "$status" = "Success" ]

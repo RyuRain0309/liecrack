@@ -1,0 +1,44 @@
+#!/bin/bash
+# EC2 첫 부팅: Docker를 깔고 배포 스크립트를 둔다. 실제 배포는 GitHub Actions가 SSM으로 deploy.sh를 부른다.
+set -euo pipefail
+dnf install -y docker
+systemctl enable --now docker
+
+mkdir -p /opt/liecrack
+cat > /opt/liecrack/deploy.sh <<'SCRIPT'
+#!/bin/bash
+# 사용: deploy.sh [이미지 태그]  (기본 latest)
+# Anthropic 키는 SSM Parameter Store에서 그때그때 읽어 root만 읽을 수 있는 파일로 넘긴다.
+set -euo pipefail
+IMAGE="${image}:$${1:-latest}"
+ENV_FILE=/opt/liecrack/backend.env
+umask 077
+KEY=$(aws ssm get-parameter --region ${region} --name '${key_parameter}' --with-decryption \
+  --query Parameter.Value --output text 2>/dev/null || true)
+{
+  echo "SPRING_PROFILES_ACTIVE=prod"
+  echo "JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=60"
+  [ -n "$KEY" ] && echo "ANTHROPIC_API_KEY=$KEY"
+} > "$ENV_FILE"
+[ -n "$KEY" ] || echo "경고: ${key_parameter}가 없어 자유 질문(AI)이 꺼진 채로 뜹니다"
+
+docker pull "$IMAGE"
+docker rm -f liecrack-backend >/dev/null 2>&1 || true
+docker run -d --name liecrack-backend --restart unless-stopped \
+  -p 8080:8080 --env-file "$ENV_FILE" "$IMAGE"
+
+for i in $(seq 1 60); do
+  if curl -fsS http://localhost:8080/api/health >/dev/null; then
+    echo "배포 완료: $IMAGE"
+    docker image prune -af >/dev/null || true
+    exit 0
+  fi
+  sleep 2
+done
+echo "백엔드가 120초 안에 뜨지 않았습니다"; docker logs --tail 50 liecrack-backend
+exit 1
+SCRIPT
+chmod 700 /opt/liecrack/deploy.sh
+
+# 이미지가 이미 있으면 바로 띄운다(처음에는 Actions가 이미지를 올린 뒤에 뜬다)
+/opt/liecrack/deploy.sh latest || echo "아직 이미지가 없어 첫 배포를 기다립니다"
