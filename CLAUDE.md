@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-싱글 탐정 추리 게임: 조사, 감정 의뢰, 용의자 증언의 모순 지적, 범인 입증. 자유 질문은 AI(Claude)가 인물을 연기한다.
+**거짓의 틈**(liecrack, 패키지 `kr.liecrack`). 싱글 탐정 추리 게임: 조사, 감정 의뢰, 용의자 증언의 모순 지적, 범인 입증. 자유 질문은 AI(Claude)가 인물을 연기한다.
 기획과 확정 사항은 `docs/SPEC.md` (10장 "확정 사항"이 본문보다 우선). 현재 **3단계 완료**(싱글 전환). 4단계 이후는 플레이테스트 뒤 사용자와 정한다. 진행 상황은 SPEC.md 8장에 갱신한다.
 
 ## 규칙
@@ -21,7 +21,7 @@
 
 ## 명령
 - 백엔드 테스트: `cd backend && ./gradlew test`
-- 백엔드 실행: `cd backend && ./gradlew bootRun` (:8080, 셸에 `BAZE_API_KEY`(우선) 또는 `ANTHROPIC_API_KEY`가 있으면 자유 질문 켜짐)
+- 백엔드 실행: `cd backend && ./gradlew bootRun` (:8080, 셸에 `BAZE_API_KEY`(우선) 또는 `ANTHROPIC_API_KEY`가 있으면 자유 질문 켜짐. `SPRING_PROFILES_ACTIVE=prod`(배포)면 BAZE는 보지 않고 `ANTHROPIC_API_KEY`로 Anthropic API에만)
 - 프론트: `cd frontend && npm run dev` (:5173, /api → :8080) / `npm run build` / `npm run lint`
 - 전체: `docker compose up --build` (:3000, 키는 루트 `.env`의 `BAZE_API_KEY` 또는 `ANTHROPIC_API_KEY`)
 

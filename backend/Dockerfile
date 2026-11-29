@@ -1,5 +1,5 @@
 # 백엔드 이미지: JDK로 빌드 → JRE로 실행
-# 단독 실행: docker build -t honest-investigator-backend . && docker run -p 8080:8080 honest-investigator-backend
+# 단독 실행: docker build -t liecrack-backend . && docker run -p 8080:8080 liecrack-backend
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /app
 COPY gradlew settings.gradle build.gradle ./

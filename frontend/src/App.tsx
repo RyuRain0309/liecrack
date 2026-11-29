@@ -12,7 +12,7 @@ import { Reveal } from './screens/Reveal'
 import type { CaseSummary, GameView } from './types'
 
 // 메인 화면의 "이어하기"로 하던 게임에 돌아오기 위한 기록(이 브라우저에만 저장)
-const STORAGE_KEY = 'honest-investigator.game'
+const STORAGE_KEY = 'liecrack.game'
 
 function loadGameId(): string | null {
   try {

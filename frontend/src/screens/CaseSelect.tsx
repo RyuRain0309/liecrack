@@ -15,7 +15,7 @@ interface Props {
 }
 
 /**
- * 메인 화면: 게임 이름(가칭)과 탐정, 하던 게임이 있으면 "이어하기", 그 아래 맡을 수 있는 사건 파일.
+ * 메인 화면: 게임 이름(거짓의 틈)과 한 줄 소개, 탐정, 하던 게임이 있으면 "이어하기", 그 아래 맡을 수 있는 사건 파일.
  * 새로고침하거나 나갔다 들어와도 하던 화면으로 바로 가지 않고 여기서 고른다.
  */
 export function CaseSelect({ cases, saved, busy, onContinue, onStart }: Props) {
@@ -29,14 +29,8 @@ export function CaseSelect({ cases, saved, busy, onContinue, onStart }: Props) {
       <header className="title-hero">
         <Sprite sprite={DETECTIVE_SPRITE} />
         <div>
-          <h1 className="game-title">
-            Honest<wbr />
-            Investigator
-          </h1>
-          <p className="lead">
-            배 위에서 일어난 사건을 혼자 맡는다. 승무원들의 도움으로 증거를 모으고, 용의자의 거짓말을 증거로 무너뜨려
-            범인을 입증한다.
-          </p>
+          <h1 className="game-title">거짓의 틈</h1>
+          <p className="lead">용의자의 증언에서 모순을 잡아 진실을 파헤치는 AI 기반 추리 게임</p>
         </div>
       </header>
 

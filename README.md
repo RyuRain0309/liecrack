@@ -1,7 +1,7 @@
-# HonestInvestigator (가칭)
+# 거짓의 틈 (liecrack)
 
-탐정 혼자 배를 돌아다니며 조사하고, 동료 승무원에게 증거 감정을 맡기고, 용의자의 증언과 맞지 않는 증거를 내밀어
-거짓말을 무너뜨린 뒤 범인을 입증하는 웹 추리 게임. 인물에게 문장으로 물으면 AI(Claude, BAZE API Gateway 경유)가 그 인물을 연기한다.
+용의자의 증언에서 모순을 잡아 진실을 파헤치는 AI 기반 추리 게임. 탐정 혼자 사건 현장(지금 샘플은 크루즈선)을 돌아다니며 조사하고, 동료 승무원에게 증거 감정을 맡기고, 용의자의 증언과 맞지 않는 증거를 내밀어
+거짓말을 무너뜨린 뒤 범인을 입증하는 웹 추리 게임. 인물에게 문장으로 물으면 AI(Claude. 개발은 BAZE API Gateway 경유, 배포는 Claude Developer API 직접)가 그 인물을 연기한다.
 기획은 [docs/SPEC.md](docs/SPEC.md) (10장 "확정 사항"이 우선).
 
 **현재 단계: 3단계 완료** — 싱글 탐정 전환. 샘플 사건 두 개를 처음부터 범인 입증까지 플레이할 수 있다.
@@ -11,7 +11,7 @@
 
 ```
 backend/    Spring Boot 4 (Java 21, Gradle)
-  src/main/java/kr/honestinvestigator/
+  src/main/java/kr/liecrack/
     scenario/model/        맵/사건 레코드, CaseIndex(id 색인, 증언의 화자 찾기)
     scenario/validation/   MapValidator, CaseValidator, CaseSolver(풀이 가능성), IssueCode
     scenario/              ScenarioReader(JSON+스키마), ScenarioCatalog, ScenarioRegistry(기동 시 로드)
@@ -67,7 +67,7 @@ docker compose up --build
 # http://localhost:8080/api/health
 ```
 
-**AI(직접 묻기, 대답에 인물 말투 입히기)를 쓰려면** 이 폴더(`HonestInvestigator/`)의 `.env` 파일에 키를 넣고 다시 띄운다(`.env`는 `.gitignore`에 들어 있다).
+**AI(직접 묻기, 대답에 인물 말투 입히기)를 쓰려면** 이 폴더(`liecrack/`)의 `.env` 파일에 키를 넣고 다시 띄운다(`.env`는 `.gitignore`에 들어 있다).
 키가 없으면 문장으로 직접 묻기만 꺼지고, 추천 질문과 단서 첨부는 사건 대본 대사로 그대로 답한다.
 ```bash
 echo 'BAZE_API_KEY=발급받은_키' > .env      # BAZE API Gateway (우선)
@@ -75,6 +75,7 @@ echo 'BAZE_API_KEY=발급받은_키' > .env      # BAZE API Gateway (우선)
 docker compose up -d --build
 ```
 - BAZE 키가 있으면 `https://factchat-cloud.mindlogic.ai/v1/gateway/claude`(Claude 호환 주소)로 보낸다. BAZE 키는 BAZE 왼쪽 아래 "API Gateway"에서 만든다.
+- **배포(prod 프로필)**: `SPRING_PROFILES_ACTIVE=prod`면 `game.ai.endpoint=anthropic`이 되어 BAZE 키가 있어도 쓰지 않고 Claude Developer API(Anthropic)로만 보낸다(키는 `ANTHROPIC_API_KEY`). 개발 기본은 `endpoint=auto`(BAZE 우선).
 - 모델과 제한은 `backend/src/main/resources/application.properties`의 `game.ai.*`에서 바꾼다
   (기본 `claude-haiku-5-5`, effort `low`, 게임당 200회, 질문 300자).
 - 게이트웨이가 구조화 출력(`output_config.format`)을 거부하면 `game.ai.structured-output=false`로 끈다. 응답 속 JSON은 그대로 읽는다.
@@ -94,8 +95,8 @@ docker compose up -d --build
 
 ### Docker (각각 단독)
 ```bash
-docker build -t hi-backend backend && docker run -p 8080:8080 -e BAZE_API_KEY hi-backend
-docker build -f frontend/Dockerfile -t hi-frontend . && docker run -p 3000:80 -e BACKEND_URL=http://host.docker.internal:8080 hi-frontend
+docker build -t liecrack-backend backend && docker run -p 8080:8080 -e BAZE_API_KEY liecrack-backend
+docker build -f frontend/Dockerfile -t liecrack-frontend . && docker run -p 3000:80 -e BACKEND_URL=http://host.docker.internal:8080 liecrack-frontend
 ```
 프론트만 띄우면 페이지는 뜨고 `/api` 요청만 502가 난다.
 
@@ -197,7 +198,7 @@ cd backend && ./gradlew test
 | `GameChatTest`, `GameServiceChatTest` | 자유 질문: 후보 밖 id 무시, 길이·횟수 제한, AI 실패 시 횟수 차감 없음, 키 없을 때 거절. 채팅: 대본으로 단서를 먼저 정하고 AI는 말투만(AI가 다른 id를 말해도 무시), 실패·키 없음·횟수 소진이면 대본 대사(가짜 AI 사용). 대결: 판정은 내민 증거로, AI는 받아친 말에만 말투(실패·키 없음이면 대본), 증거 없이 한 말은 판정 없이 AI가 받아침(키 없음·실패·횟수 소진 처리) |
 | `GameTalkTest` | 채팅의 대본 차례: 추천 질문 = 주제 질문, 조언, 없는 질문 거절, 단서 첨부(승무원 감정·증언·분야 밖 거절, 용의자 보여 주기), 말투 재료(이번에 할 말·이미 한 말만), 말투 바꾸기, 그사이 대화가 바뀌면 그대로, 횟수 소진 |
 | `PromptBuilderTest` | **프롬프트 유출 검사**: 범인의 프롬프트에 진상·타임라인·잠긴 자백·다른 인물 단서가 없음, 털어놓을 후보 = 버튼 질문으로 얻을 수 있는 것, 메시지 교대 규칙. 지목당한 사람의 프롬프트에는 지금 반론·이미 한 말·내민 증거만 있고 범인인지·다른 반론·자백은 없음, **범인이든 아니든 역할과 규칙이 같음** |
-| `ClaudeVoiceTest`, `AiConfigTest` | 응답 형식(말할 항목 → 대사 → 실제로 말한 항목 순서), 두 목록을 합친 기록, 응답 해석(코드 펜스·앞뒤 글 허용), 키에 따른 연결처 선택(BAZE 우선). 실제 API는 부르지 않음 |
+| `ClaudeVoiceTest`, `AiConfigTest` | 응답 형식(말할 항목 → 대사 → 실제로 말한 항목 순서), 두 목록을 합친 기록, 응답 해석(코드 펜스·앞뒤 글 허용), 키와 연결 방식에 따른 연결처 선택(개발은 BAZE 우선, 배포는 Anthropic만). 실제 API는 부르지 않음 |
 | `GameViewMapperTest` | 답을 얻은 주제(직접 물어서 얻었어도)·얻을 것 없이 물어본 주제는 추천 질문에서 빠짐, 실패한 판은 진상 보기 전까지 진상·지목 결과를 보내지 않음, 재도전 횟수, 평면도(맵 생성 재료, 지목·대결 중에도), 수첩(출처·증언 여부·깨짐·헛짚은 증거), 인물, 추궁·결과 화면(대결 도중 끝나면 마지막 말과 자백까지 대결 기록, 다시 고를 때 앞선 대결의 말), **범인이 아닌 사람과 맞설 때도 대결 화면 모양이 같음** |
 | `GameControllerTest` | REST API, 오류 코드, 사건 목록에 비공개 정보가 없는지 |
 | `SampleScenariosTest` | 샘플 맵/사건이 오류·경고 없이 통과, 모든 단서와 모순에 닿을 수 있음, **결정적 증거가 늦게 열림**(기회·동기 반론 증거 3단계 이상) |

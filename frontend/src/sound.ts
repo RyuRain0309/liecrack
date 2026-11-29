@@ -53,7 +53,7 @@ export interface ChannelSetting {
 
 export type SoundSettings = Record<Channel, ChannelSetting>
 
-const KEY = 'honest-investigator.sound'
+const KEY = 'liecrack.sound'
 const DEFAULTS: SoundSettings = {
   master: { volume: 80, muted: false },
   sfx: { volume: 60, muted: false },

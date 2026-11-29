@@ -1,0 +1,39 @@
+package kr.liecrack.web;
+
+import java.util.List;
+import kr.liecrack.scenario.ScenarioRegistry;
+import kr.liecrack.scenario.model.CaseFile;
+import kr.liecrack.scenario.model.GameMap;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** 사건 선택 목록. meta와 맵 이름만 공개한다. */
+@RestController
+public class CaseController {
+
+    private final ScenarioRegistry scenarios;
+
+    public CaseController(ScenarioRegistry scenarios) {
+        this.scenarios = scenarios;
+    }
+
+    public record CaseSummary(
+            String caseId,
+            String title,
+            String summary,
+            int difficulty,
+            int estMinutes,
+            String mapName) {
+    }
+
+    @GetMapping("/api/cases")
+    public List<CaseSummary> list() {
+        return scenarios.cases().values().stream().map(this::summary).toList();
+    }
+
+    private CaseSummary summary(CaseFile c) {
+        GameMap map = scenarios.maps().get(c.mapId());
+        var m = c.meta();
+        return new CaseSummary(c.caseId(), m.title(), m.summary(), m.difficulty(), m.estMinutes(), map.name());
+    }
+}

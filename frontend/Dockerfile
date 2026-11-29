@@ -1,6 +1,6 @@
 # 프론트엔드 이미지: Node로 빌드 → nginx로 정적 파일 서빙 + /api 프록시
-# 단독 실행(저장소 루트에서): docker build -f frontend/Dockerfile -t honest-investigator-frontend .
-#            docker run -p 3000:80 -e BACKEND_URL=http://host.docker.internal:8080 honest-investigator-frontend
+# 단독 실행(저장소 루트에서): docker build -f frontend/Dockerfile -t liecrack-frontend .
+#            docker run -p 3000:80 -e BACKEND_URL=http://host.docker.internal:8080 liecrack-frontend
 FROM node:26-alpine AS build
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./

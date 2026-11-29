@@ -28,7 +28,7 @@ type Dialog =
   | { kind: 'help' }
 
 /** 도움말(조사 방법)을 이 브라우저에서 본 적이 있는지. 처음 조사 화면에 들어오면 한 번 저절로 띄운다. */
-const HELP_SEEN_KEY = 'honest-investigator.help-seen'
+const HELP_SEEN_KEY = 'liecrack.help-seen'
 
 function firstVisit(): boolean {
   try {
@@ -152,7 +152,7 @@ export function Investigate(props: Props) {
           <WorldCanvas
             world={world}
             startRoomId={plan.currentRoomId}
-            storageKey={`honest-investigator.pos.${view.gameId}`}
+            storageKey={`liecrack.pos.${view.gameId}`}
             markers={markers}
             names={names}
             paused={dialog !== null}
