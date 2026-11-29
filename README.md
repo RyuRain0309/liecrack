@@ -329,3 +329,10 @@ ERROR가 있으면 기동 실패, WARNING은 로그만 남긴다. 코드는 `Iss
 | `CASE_REPLY_UNUSED` | WARNING | 쓰일 일이 없는 `replies`(같은 인물·주제에 단서 대답이 있거나 대답이 둘 이상) |
 
 구조 검사(필수 필드·타입·형식)는 JSON Schema가, 참조·게임 규칙 검사는 Java 검증기가 맡는다. 스키마를 통과하지 못한 파일은 Java 검증을 건너뛴다.
+
+## 라이선스
+
+이 저장소의 코드와 사건 데이터는 [MIT](LICENSE).
+- 조사 화면의 그림 에셋(bubbabba, itch.io 구매)은 저장소에 없고 MIT 대상이 아니다. 재배포할 수 없다.
+- 효과음 원본(Kenney, OpenGameArt)은 CC0이고, 저장소에는 없다.
+- 도트 글꼴 갈무리(`frontend/src/fonts/`)는 [SIL OFL 1.1](frontend/src/fonts/OFL.md)을 따른다.
