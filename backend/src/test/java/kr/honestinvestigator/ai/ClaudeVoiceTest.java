@@ -59,6 +59,16 @@ class ClaudeVoiceTest {
     }
 
     @Test
+    void 대사를_감싼_따옴표와_짝_없는_낫표는_떼고_안의_인용은_둔다() {
+        assertThat(ClaudeVoice.parse("{\"reply\":\"「갑판에 있었소.」\"}", Set.of()).text()).isEqualTo("갑판에 있었소.");
+        assertThat(ClaudeVoice.parse("{\"reply\":\"\\\"모르겠소.\\\"\"}", Set.of()).text()).isEqualTo("모르겠소.");
+        assertThat(ClaudeVoice.parse("{\"reply\":\"보지 못했습니다.」\"}", Set.of()).text()).isEqualTo("보지 못했습니다.");
+        assertThat(ClaudeVoice.parse("{\"reply\":\"'곧 온다'고 하셨어요.\"}", Set.of()).text()).isEqualTo("'곧 온다'고 하셨어요.");
+        assertThat(ClaudeVoice.parse("{\"reply\":\"회장님이 '곧 온다'고 하셨어요.\"}", Set.of()).text())
+                .isEqualTo("회장님이 '곧 온다'고 하셨어요.");
+    }
+
+    @Test
     void 대사가_없거나_JSON이_아니면_실패() {
         assertThatThrownBy(() -> ClaudeVoice.parse("{\"reveal\":[]}", Set.of())).isInstanceOf(VoiceException.class);
         assertThatThrownBy(() -> ClaudeVoice.parse("갑판에 있었소", Set.of())).isInstanceOf(VoiceException.class);

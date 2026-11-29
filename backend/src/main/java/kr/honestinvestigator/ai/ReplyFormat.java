@@ -62,7 +62,7 @@ final class ReplyFormat {
         } catch (JacksonException e) {
             throw new VoiceException("AI 응답이 JSON이 아니다", e);
         }
-        String reply = root.path("reply").asString("").strip();
+        String reply = unwrap(root.path("reply").asString(""));
         if (reply.isEmpty()) {
             throw new VoiceException("AI 응답에 대사가 없다");
         }
@@ -78,6 +78,48 @@ final class ReplyFormat {
         }
         return new VoiceReply(reply, List.copyOf(reveal));
     }
+
+    /**
+     * 대사를 통째로 감싼 따옴표·낫표와, 짝 없이 앞뒤에 홀로 붙은 것을 뗀다(예: "모르겠습니다.」").
+     * 대사 안의 짝 맞는 인용('곧 온다'고 하셨어요)은 그대로 둔다.
+     */
+    static String unwrap(String reply) {
+        String s = reply.strip();
+        while (s.length() >= 2) {
+            int i = OPEN.indexOf(s.charAt(0));
+            if (i < 0 || CLOSE.charAt(i) != s.charAt(s.length() - 1)) {
+                break;
+            }
+            s = s.substring(1, s.length() - 1).strip();
+        }
+        if (!s.isEmpty() && unpaired(s, s.length() - 1)) {
+            s = s.substring(0, s.length() - 1).strip();
+        }
+        if (!s.isEmpty() && unpaired(s, 0)) {
+            s = s.substring(1).strip();
+        }
+        return s;
+    }
+
+    /** at 자리의 글자가 짝이 없는 따옴표·낫표인지 */
+    private static boolean unpaired(String s, int at) {
+        char ch = s.charAt(at);
+        int i = OPEN.indexOf(ch) >= 0 ? OPEN.indexOf(ch) : CLOSE.indexOf(ch);
+        if (i < 0) {
+            return false;
+        }
+        char open = OPEN.charAt(i);
+        char close = CLOSE.charAt(i);
+        return open == close ? count(s, open) % 2 == 1 : count(s, open) != count(s, close);
+    }
+
+    private static long count(String s, char ch) {
+        return s.chars().filter(c -> c == ch).count();
+    }
+
+    /** 여는 것과 닫는 것이 같은 자리에 짝지어 있다. 곧은 따옴표는 여닫는 글자가 같다 */
+    private static final String OPEN = "\"'\u201C\u2018\u300C\u300E";
+    private static final String CLOSE = "\"'\u201D\u2019\u300D\u300F";
 
     static Set<String> allowed(VoiceRequest request) {
         Set<String> ids = new LinkedHashSet<>();
