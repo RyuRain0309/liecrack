@@ -16,6 +16,12 @@ variable "github_repo" {
   default     = "RyuRain0309/liecrack"
 }
 
+variable "github_repo_ids" {
+  description = "GitHub 계정 ID와 저장소 ID(owner_id/repo_id). GitHub OIDC 토큰의 sub에 이름과 함께 들어간다(repo:이름@ID/저장소@ID:…). gh api repos/<owner>/<repo> --jq '\"\\(.owner.id)/\\(.id)\"'"
+  type        = string
+  default     = "108530871/1476410131"
+}
+
 variable "create_github_oidc_provider" {
   description = "계정에 GitHub OIDC 공급자(token.actions.githubusercontent.com)가 아직 없으면 true. 이미 있으면 false"
   type        = bool

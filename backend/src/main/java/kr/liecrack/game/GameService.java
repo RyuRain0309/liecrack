@@ -1,8 +1,8 @@
 package kr.liecrack.game;
 
-import java.util.Map;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import kr.liecrack.ai.NpcVoice;
 import kr.liecrack.ai.VoiceException;
@@ -14,11 +14,12 @@ import kr.liecrack.scenario.ScenarioRegistry;
 import kr.liecrack.scenario.model.CaseFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
- * 진행 중인 게임을 메모리에 보관한다(서버 재시작 시 사라짐, 만료 없음).
+ * 진행 중인 게임을 메모리에 보관한다(서버 재시작 시 사라짐). 오래 쉰 게임과 상한을 넘는 게임은 {@link GameStore}가 지운다.
  */
 @Service
 public class GameService {
@@ -28,16 +29,30 @@ public class GameService {
     private final ScenarioRegistry scenarios;
     private final NpcVoice voice;
     private final ChatLimits limits;
-    private final Map<String, Game> games = new ConcurrentHashMap<>();
+    private final GameStore games;
     private final GameViewMapper mapper = new GameViewMapper();
 
+    @Autowired
     public GameService(ScenarioRegistry scenarios, NpcVoice voice,
                        @Value("${game.ai.max-calls-per-game}") int maxCalls,
                        @Value("${game.ai.max-message-length}") int maxLength,
-                       @Value("${game.ai.history-lines}") int historyLines) {
+                       @Value("${game.ai.history-lines}") int historyLines,
+                       @Value("${game.idle-minutes}") int idleMinutes,
+                       @Value("${game.max-games}") int maxGames) {
+        this(scenarios, voice, new ChatLimits(maxCalls, maxLength, historyLines),
+                new GameStore(Duration.ofMinutes(idleMinutes), maxGames, Clock.systemUTC()));
+    }
+
+    /** 테스트용: 만료·상한은 배포 기본값(2시간, 2,000개). */
+    GameService(ScenarioRegistry scenarios, NpcVoice voice, int maxCalls, int maxLength, int historyLines) {
+        this(scenarios, voice, maxCalls, maxLength, historyLines, 120, 2000);
+    }
+
+    GameService(ScenarioRegistry scenarios, NpcVoice voice, ChatLimits limits, GameStore games) {
         this.scenarios = scenarios;
         this.voice = voice;
-        this.limits = new ChatLimits(maxCalls, maxLength, historyLines);
+        this.limits = limits;
+        this.games = games;
     }
 
     public GameView create(String caseId) {
@@ -254,10 +269,7 @@ public class GameService {
 
     /** 패키지 안(테스트)에서도 게임을 직접 확인한다. */
     Game find(String gameId) {
-        Game game = games.get(gameId);
-        if (game == null) {
-            throw new NotFoundException("없는 게임: " + gameId);
-        }
-        return game;
+        return games.touch(gameId)
+                .orElseThrow(() -> new NotFoundException("없는 게임(오래 쉬었거나 서버가 다시 시작됨): " + gameId));
     }
 }

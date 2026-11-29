@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
-    /** @param code 규칙 위반 코드(RuleViolation) 또는 NOT_FOUND / BAD_REQUEST */
+    /** @param code 규칙 위반 코드(RuleViolation) 또는 NOT_FOUND / BAD_REQUEST / RATE_LIMITED */
     public record ErrorResponse(String code, String message) {
     }
 
@@ -19,6 +19,12 @@ public class ApiExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse rule(GameRuleException e) {
         return new ErrorResponse(e.violation().name(), e.getMessage());
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    public ErrorResponse tooMany(TooManyRequestsException e) {
+        return new ErrorResponse("RATE_LIMITED", e.getMessage());
     }
 
     @ExceptionHandler(NotFoundException.class)
