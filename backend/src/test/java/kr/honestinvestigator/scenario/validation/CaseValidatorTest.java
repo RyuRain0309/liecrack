@@ -80,17 +80,52 @@ class CaseValidatorTest {
     void 없는_인물에게_묻는_단서() {
         ObjectNode tree = tinyCaseTree();
         source(tree, "k_other").put("npcId", "n_ghost");
-        // 다른 사람에게서 얻을 증언이 없어져 경고도 나온다
-        assertThat(codes(validate(tree)))
-                .containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_NPC, IssueCode.CASE_NPC_SILENT);
+        // 다른 사람에게서 얻을 증언이 없어지고 알리바이를 물을 대답도 없어져 경고도 나온다
+        assertThat(codes(validate(tree))).containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_NPC,
+                IssueCode.CASE_NPC_SILENT, IssueCode.CASE_TOPIC_UNANSWERED);
     }
 
     @Test
     void 수사관에게도_물을_수_있다() {
         ObjectNode tree = tinyCaseTree();
         source(tree, "k_other").put("npcId", "i_doc").put("topic", "DUTY");
-        // n_other에게 물을 것이 없어졌다는 경고만 남는다
-        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_NPC_SILENT);
+        ((ArrayNode) tree.get("replies")).remove(4); // i_doc DUTY는 이제 단서로 대답한다
+        // n_other에게서 얻을 것이 없고, 알리바이를 물을 대답도 없어졌다는 경고만 남는다
+        assertThat(codes(validate(tree)))
+                .containsExactlyInAnyOrder(IssueCode.CASE_NPC_SILENT, IssueCode.CASE_TOPIC_UNANSWERED);
+    }
+
+    // --- 기본 질문 대답(replies) ---
+
+    @Test
+    void 기본_질문에_대답이_없으면_경고() {
+        ObjectNode tree = tinyCaseTree();
+        ((ArrayNode) tree.get("replies")).remove(4); // i_doc DUTY
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_TOPIC_UNANSWERED);
+    }
+
+    @Test
+    void 단서_대답이_있는_주제의_대답은_쓰이지_않아_경고() {
+        ObjectNode tree = tinyCaseTree();
+        ((ArrayNode) tree.get("replies")).addObject().put("npcId", "n_culprit").put("topic", "ALIBI").put("text", "-");
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_REPLY_UNUSED);
+    }
+
+    @Test
+    void 같은_주제의_대답이_둘이면_경고() {
+        ObjectNode tree = tinyCaseTree();
+        ((ArrayNode) tree.get("replies")).addObject().put("npcId", "i_doc").put("topic", "DUTY").put("text", "-");
+        assertThat(codes(validate(tree))).containsExactly(IssueCode.CASE_REPLY_UNUSED);
+    }
+
+    @Test
+    void 대답의_인물과_주제도_확인한다() {
+        ObjectNode tree = tinyCaseTree();
+        ArrayNode replies = (ArrayNode) tree.get("replies");
+        replies.addObject().put("npcId", "n_ghost").put("topic", "VICTIM").put("text", "-");
+        replies.addObject().put("npcId", "n_culprit").put("topic", "DUTY").put("text", "-");
+        assertThat(codes(validate(tree)))
+                .containsExactlyInAnyOrder(IssueCode.CASE_UNKNOWN_NPC, IssueCode.CASE_TOPIC_NOT_FOR_NPC);
     }
 
     @Test

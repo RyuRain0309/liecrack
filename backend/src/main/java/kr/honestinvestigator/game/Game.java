@@ -25,6 +25,7 @@ import kr.honestinvestigator.scenario.model.GameMap;
 import kr.honestinvestigator.scenario.model.InvestigationPoint;
 import kr.honestinvestigator.scenario.model.Investigator;
 import kr.honestinvestigator.scenario.model.Rebuttal;
+import kr.honestinvestigator.scenario.model.Reply;
 import kr.honestinvestigator.scenario.model.Room;
 import kr.honestinvestigator.scenario.model.SourceType;
 import kr.honestinvestigator.scenario.model.Suspect;
@@ -208,8 +209,14 @@ public final class Game {
         walkTo(who.roomId());
         talk(npcId).add(Line.detective(topic.question()));
         asked.computeIfAbsent(npcId, k -> EnumSet.noneOf(Topic.class)).add(topic);
-        return answer(who, c -> c.source().type() == SourceType.TALK && npcId.equals(c.source().npcId())
-                && c.source().topic() == topic);
+        Predicate<Clue> match = c -> c.source().type() == SourceType.TALK && npcId.equals(c.source().npcId())
+                && c.source().topic() == topic;
+        if (index.clues().values().stream().noneMatch(match)) {
+            // 이 주제에는 단서 대답이 없다: 사건 데이터에 정해 둔 대답(본 게 없으면 없다고), 없으면 회피 대사
+            talk(npcId).add(Line.npc(index.reply(npcId, topic).map(Reply::text).orElse(who.deflect())));
+            return List.of();
+        }
+        return answer(who, match);
     }
 
     /** 수첩의 단서를 보여 주며 묻는다. @return 새로 얻은 단서 id */
@@ -484,7 +491,7 @@ public final class Game {
         // 자기소개 대본은 인물 소개 글(3인칭, 옷차림 묘사 포함)이라 본인 말로 옮길 때 고를 것을 알려 준다
         String asked = turn.lines().getFirst().text();
         String intro = INTRO_QUESTION.equals(asked)
-                ? "자기소개다. 이름·나이·하는 일을 1인칭으로 말하고, 옷차림이나 겉모습 묘사는 뺀다"
+                ? "자기소개다. 이름과 하는 일을 1인칭으로 말하고, 나이와 옷차림이나 겉모습 묘사는 뺀다"
                 : ADVICE_QUESTION.equals(asked)
                         ? "조언이다. 이 조언 하나만 말투만 바꿔 옮긴다. 다른 조언, 볼 곳, 사람을 덧붙이지 않는다" : null;
         List<VoiceRequest.Fact> deliver = replies.stream()

@@ -232,7 +232,7 @@ id는 모두 영문 소문자 snake_case (`^[a-z][a-z0-9_]*$`), 텍스트는 한
 | `mapId`, `name`, `description` | |
 | `startRoomId` | 탐정이 시작하는 방 |
 | `detective` | `{name, description}`: 플레이어가 맡는 탐정 |
-| `investigators[]` | 동료 승무원 `{npcId, name, role, description, roomId, persona, specialty, deflect}`. `persona`는 말투·성격(AI 연기용, 사건 정보 금지), `specialty`는 감정 분야(화면에 보임), `deflect`는 할 말이 없을 때 대사 |
+| `investigators[]` | 동료 승무원 `{npcId, name, role, description, roomId, persona, specialty, deflect}`. `persona`는 말투·성격(AI 연기용, 사건 정보 금지), `specialty`는 감정 분야(화면에 보임), `deflect`는 할 말이 없을 때 짧게 모른다고 하는 대사("기록에 없는 일은 말씀드리기 어렵습니다" 같은 핑계 말고) |
 | `rooms[].adjacent` | 바로 이어진 방. **양방향으로 적는다.** 화면의 맵에서 방 사이 문을 놓고, 모든 방에 갈 수 있는지 검증하는 데 쓴다 |
 | `rooms[].layout` | `{x, y, w, h}`: 평면도 격자 위 위치와 크기(칸). 겹치면 안 되고, 인접한 방은 변이 맞닿게 둔다 |
 | `rooms[].investigationPoints[]` | `{pointId, name, description}`. `description`은 단서가 없을 때 보여 줄 묘사. `pointId`는 맵 전체에서 유일 |
@@ -246,6 +246,7 @@ id는 모두 영문 소문자 snake_case (`^[a-z][a-z0-9_]*$`), 텍스트는 한
 | `victim` | `name`, `description`, `foundAtPointId`(맵의 조사 지점) |
 | `suspects[]` | `{npcId, name, description, roomId, persona, deflect, retort}`. `persona`에 범인 여부나 숨기는 사실을 쓰지 않는다. `retort`는 엉뚱한 증거로 몰아붙였을 때 받아치는 대사 |
 | `clues[]` | 아래 참고 |
+| `replies[]` | 선택. `{npcId, topic, text}`: 기본 질문에 단서 없이 하는 대답(수첩에 남지 않음). 그 인물·주제에 단서 대답(`TALK`+`topic`)이 없을 때 회피 대사 대신 쓴다. 본 게 없으면 없다고 그 인물 말투로 쓴다("별일 없었습니다. 밤새 경보 한 번 울리지 않았고…"). 인물마다 물을 수 있는 주제에는 단서 대답이나 `replies`가 하나 있어야 한다 |
 | `contradictions[]` | `{contradictionId, statementId, evidence[], reaction, clears?}`: 용의자 증언과 그것을 깨는 증거(하나라도 내밀면 깨짐), 깨졌을 때 반응 대사. `clears: true`면 깨는 순간 그 용의자의 혐의가 풀린다(함정 용의자용) |
 | `truth` | `culpritNpcId`, `timeline[]`(`time` HH:MM, `npcId`/`roomId` 선택, `event`), `rebuttals[]`(최후의 반론: `label`, `claim`, `evidence[]`, `reply`), `defenses[]`(범인이 아닌 용의자가 지목당했을 때의 반론 `{npcId, claim}`, 사람마다 하나, 깨지지 않는다), `confession`(마지막 자백), `explanation` |
 
@@ -323,5 +324,7 @@ ERROR가 있으면 기동 실패, WARNING은 로그만 남긴다. 코드는 `Iss
 | `CASE_CULPRIT_UNBREAKABLE` | WARNING | 범인의 증언 중 깰 수 있는 모순이 없음 |
 | `CASE_NPC_SILENT` | WARNING | 인물에게서 얻을 단서(대화/감정)가 하나도 없음 |
 | `CASE_POINT_TEXT_UNUSED` | WARNING | 보일 일이 없는 `before`/`found`(조사 지점 단서가 아니거나, `requires` 없이 `before`만 있음) |
+| `CASE_TOPIC_UNANSWERED` | WARNING | 기본 질문에 대답(그 주제의 단서나 `replies`)이 없어 회피 대사로 넘어감 |
+| `CASE_REPLY_UNUSED` | WARNING | 쓰일 일이 없는 `replies`(같은 인물·주제에 단서 대답이 있거나 대답이 둘 이상) |
 
 구조 검사(필수 필드·타입·형식)는 JSON Schema가, 참조·게임 규칙 검사는 Java 검증기가 맡는다. 스키마를 통과하지 못한 파일은 Java 검증을 건너뛴다.

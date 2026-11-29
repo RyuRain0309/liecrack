@@ -49,6 +49,21 @@ class TalkSmoothnessTest {
     }
 
     @Test
+    void 본_게_없는_기본_질문에는_회피_대신_정해_둔_대답을_하고_범위_핑계를_대지_말라고_한다() {
+        Game g = case001();
+        Game.TalkTurn turn = g.scriptedTalk("security_chief", "DUTY", null, null);
+        assertThat(turn.lines().getLast().text()).startsWith("별일 없었습니다.");
+        assertThat(g.notebook()).isEmpty();
+        String prompt = PromptBuilder.system(g.prepareVoice(turn, LIMITS));
+        // 회피 대사가 아니므로 '뜻만 전하라'는 설명은 붙지 않는다
+        assertThat(prompt).contains("별일 없었습니다.", "질문을 되받아 옮기며 시작하지 않는다", "말할 수 있는 범위에 대한 설명")
+                .doesNotContain("뜻만 짧게 전한다", "기록에 없는 일은 말씀드리기 어렵습니다");
+        // 자유 질문 규칙에도 같은 뜻이 있다
+        String free = PromptBuilder.system(g.prepareChat("security_chief", "오늘 밤 수상한 사람은 없었나요?", LIMITS));
+        assertThat(free).contains("질문을 되받아 옮기며 시작하지 않는다", "모르거나 본 게 없으면 그렇다고 짧게 말하거나");
+    }
+
+    @Test
     void 할_말이_없는_단서에는_회피하되_같은_문장을_되풀이하지_말라고_한다() {
         Game g = case001();
         g.investigate("vip_suite_bed");

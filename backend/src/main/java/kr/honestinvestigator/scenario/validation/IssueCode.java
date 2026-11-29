@@ -46,7 +46,9 @@ public enum IssueCode {
     CASE_REBUTTAL_UNREACHABLE(ERROR, "최후의 반론을 깰 단서를 하나도 얻을 수 없음"),
     CASE_CULPRIT_UNBREAKABLE(WARNING, "범인의 증언 중 깰 수 있는 모순이 하나도 없음"),
     CASE_NPC_SILENT(WARNING, "인물에게서 얻을 수 있는 단서(대화/감정)가 하나도 없음"),
-    CASE_POINT_TEXT_UNUSED(WARNING, "보일 일이 없는 before/found 문장(조사 지점 단서가 아니거나, 선행 단서 없이 before만 있음)");
+    CASE_POINT_TEXT_UNUSED(WARNING, "보일 일이 없는 before/found 문장(조사 지점 단서가 아니거나, 선행 단서 없이 before만 있음)"),
+    CASE_TOPIC_UNANSWERED(WARNING, "기본 질문에 대답(그 주제의 단서나 replies)이 없어 회피 대사로 넘어감"),
+    CASE_REPLY_UNUSED(WARNING, "쓰일 일이 없는 replies(같은 인물·주제에 단서 대답이 있거나 대답이 둘 이상)");
 
     private final Severity severity;
     private final String description;

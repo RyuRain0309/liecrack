@@ -157,11 +157,18 @@ class GameTest {
     }
 
     @Test
-    void 할_말이_없는_주제에는_회피한다() {
+    void 단서가_없는_주제에는_정해_둔_대답을_하고_그것도_없으면_회피한다() {
         Game g = newGame();
         assertThat(g.ask("n_culprit", Topic.VICTIM)).isEmpty();
-        assertThat(lastLine(g, "n_culprit").text()).isEqualTo("범인의 회피 대사");
+        assertThat(lastLine(g, "n_culprit").text()).isEqualTo("범인의 관계 대답");
+        assertThat(g.notebook()).isEmpty();
         assertRule(() -> g.ask("n_ghost", Topic.ALIBI), RuleViolation.UNKNOWN_NPC);
+
+        ObjectNode tree = Fixtures.tinyCaseTree();
+        tree.remove("replies");
+        Game bare = newGame(tree);
+        bare.ask("n_culprit", Topic.VICTIM);
+        assertThat(lastLine(bare, "n_culprit").text()).isEqualTo("범인의 회피 대사");
     }
 
     @Test
@@ -195,7 +202,7 @@ class GameTest {
         assertRule(() -> g.ask("i_doc", Topic.ALIBI), RuleViolation.WRONG_TOPIC);
         assertRule(() -> g.ask("n_culprit", Topic.DUTY), RuleViolation.WRONG_TOPIC);
         g.ask("i_doc", Topic.DUTY);
-        assertThat(lastLine(g, "i_doc").text()).isEqualTo("의사의 회피 대사");
+        assertThat(lastLine(g, "i_doc").text()).isEqualTo("의사의 근무 대답");
     }
 
     // --- 조언 ---

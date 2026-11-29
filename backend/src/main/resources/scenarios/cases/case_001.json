@@ -47,8 +47,8 @@
       "name": "오민석",
       "description": "40세. 레스토랑 바텐더. 회장의 나이트캡을 직접 배달했다.",
       "roomId": "restaurant",
-      "persona": "40대 바텐더. 공손하고 담백하다. 손님 이야기는 조심스럽게 하고, 본 것만 말한다.",
-      "deflect": "제가 본 건 그게 전부입니다.",
+      "persona": "40대 바텐더. 공손하고 담백하다. 손님 이야기는 조심스럽게 꺼낸다.",
+      "deflect": "죄송합니다만, 그건 제가 모르는 일입니다.",
       "retort": "죄송하지만, 그건 제가 드린 말씀과 어긋나지 않는 것 같습니다."
     }
   ],
@@ -211,6 +211,14 @@
     { "clueId": "c1_doctor_no_prescription", "kind": "TESTIMONY", "title": "문소영: 회장은 수면제를 쓰지 않았다",
       "text": "회장님은 이번 항해 내내 수면제를 찾으신 적이 없어요. 이 배에서 회장님께 진정제를 처방한 기록도 없습니다.",
       "source": { "type": "TALK", "npcId": "ship_doctor", "about": "c1_cause_of_death" } }
+  ],
+  "replies": [
+    { "npcId": "han_jaemin", "topic": "NIGHT", "text": "글쎄요, 딱히요. 오늘 밤은 제 머리가 복잡해서 남 신경 쓸 겨를이 없었어요." },
+    { "npcId": "security_chief", "topic": "DUTY", "text": "별일 없었습니다. 밤새 경보 한 번 울리지 않았고, 23시 반에 연락을 받고서야 일이 난 걸 알았습니다." },
+    { "npcId": "security_chief", "topic": "PASSENGERS", "text": "승객들 이야기는 제 소관이 아닙니다. 그런 건 객실 매니저가 잘 압니다." },
+    { "npcId": "ship_doctor", "topic": "PASSENGERS", "text": "의무실 일만 보느라 승객분들 이야기는 들은 게 없어요." },
+    { "npcId": "purser", "topic": "DUTY", "text": "로비는 평소처럼 조용했어요. 연회가 끝나고 객실 문의 몇 건 받은 게 다예요." },
+    { "npcId": "radio_officer", "topic": "PASSENGERS", "text": "통신실에만 붙어 있어서 승객분들 얘기는 못 들었어요." }
   ],
   "contradictions": [
     { "contradictionId": "c1_x_bench", "statementId": "c1_jeong_alibi",

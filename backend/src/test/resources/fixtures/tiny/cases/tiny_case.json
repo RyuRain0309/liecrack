@@ -29,6 +29,14 @@
     { "clueId": "k_confess", "kind": "TESTIMONY", "title": "범인의 자백", "text": "단서 k_confess 본문",
       "source": { "type": "BREAK", "contradictionId": "x_alibi" } }
   ],
+  "replies": [
+    { "npcId": "n_culprit", "topic": "VICTIM", "text": "범인의 관계 대답" },
+    { "npcId": "n_culprit", "topic": "NIGHT", "text": "범인의 밤 대답" },
+    { "npcId": "n_other", "topic": "VICTIM", "text": "다른 사람의 관계 대답" },
+    { "npcId": "n_other", "topic": "NIGHT", "text": "다른 사람의 밤 대답" },
+    { "npcId": "i_doc", "topic": "DUTY", "text": "의사의 근무 대답" },
+    { "npcId": "i_doc", "topic": "PASSENGERS", "text": "의사의 승객 대답" }
+  ],
   "contradictions": [
     { "contradictionId": "x_alibi", "statementId": "k_alibi", "evidence": ["k_trace", "k_doc_note"],
       "reaction": "범인의 반응 대사" }

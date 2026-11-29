@@ -16,6 +16,7 @@ public final class CaseIndex {
     private final Map<String, Contradiction> contradictions = new LinkedHashMap<>();
     private final Map<String, Contradiction> byStatement = new LinkedHashMap<>();
     private final Map<String, Suspect> suspects = new LinkedHashMap<>();
+    private final Map<String, Reply> replies = new LinkedHashMap<>();
 
     public CaseIndex(CaseFile caseFile) {
         this.caseFile = caseFile;
@@ -25,6 +26,11 @@ public final class CaseIndex {
             byStatement.putIfAbsent(x.statementId(), x);
         });
         caseFile.suspects().forEach(s -> suspects.putIfAbsent(s.npcId(), s));
+        caseFile.replies().forEach(r -> replies.putIfAbsent(replyKey(r.npcId(), r.topic()), r));
+    }
+
+    private static String replyKey(String npcId, Topic topic) {
+        return npcId + "/" + topic;
     }
 
     public CaseFile caseFile() {
@@ -50,6 +56,11 @@ public final class CaseIndex {
 
     public Optional<Suspect> suspect(String npcId) {
         return Optional.ofNullable(suspects.get(npcId));
+    }
+
+    /** 이 인물이 이 기본 질문에 단서 없이 하는 대답. */
+    public Optional<Reply> reply(String npcId, Topic topic) {
+        return Optional.ofNullable(replies.get(replyKey(npcId, topic)));
     }
 
     /** 모순을 깨면 털어놓는 단서들(데이터 순서). */

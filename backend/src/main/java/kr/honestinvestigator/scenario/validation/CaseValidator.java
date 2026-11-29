@@ -16,10 +16,12 @@ import kr.honestinvestigator.scenario.model.Defense;
 import kr.honestinvestigator.scenario.model.GameMap;
 import kr.honestinvestigator.scenario.model.InvestigationPoint;
 import kr.honestinvestigator.scenario.model.Rebuttal;
+import kr.honestinvestigator.scenario.model.Reply;
 import kr.honestinvestigator.scenario.model.Room;
 import kr.honestinvestigator.scenario.model.SourceType;
 import kr.honestinvestigator.scenario.model.Suspect;
 import kr.honestinvestigator.scenario.model.TimelineEvent;
+import kr.honestinvestigator.scenario.model.Topic;
 
 /** 사건 검증: 맵과의 참조 무결성 + 풀이 가능성(모든 단서·모순 도달, 입증 가능). */
 public final class CaseValidator {
@@ -36,6 +38,7 @@ public final class CaseValidator {
         Context ctx = new Context(c, map, out);
         ctx.checkSetup();
         ctx.checkClues();
+        ctx.checkReplies();
         ctx.checkContradictions();
         CaseSolver solver = CaseSolver.solve(ctx.index, ctx.brokenRefs);
         ctx.checkReachability(solver);
@@ -189,6 +192,55 @@ public final class CaseValidator {
                 out.add(IssueCode.CASE_UNKNOWN_CLUE, path, "없는 단서 '%s'".formatted(clueId));
                 brokenRefs.add(clue.clueId());
             }
+        }
+
+        /**
+         * 기본 질문 대답: 인물마다 물을 수 있는 주제에는 단서 대답이나 replies가 하나 있어야 한다(없으면 회피 대사로 넘어간다).
+         * replies는 그 인물·주제에 단서 대답이 없을 때만 쓰인다.
+         */
+        void checkReplies() {
+            Set<String> seen = new HashSet<>();
+            List<Reply> replies = c.replies();
+            for (int i = 0; i < replies.size(); i++) {
+                Reply r = replies.get(i);
+                String path = "replies[%d]".formatted(i);
+                if (!isPerson(r.npcId())) {
+                    out.add(IssueCode.CASE_UNKNOWN_NPC, path + ".npcId", "없는 인물 '%s'".formatted(r.npcId()));
+                    continue;
+                }
+                if (r.topic().forSuspects() != suspectIds.contains(r.npcId())) {
+                    out.add(IssueCode.CASE_TOPIC_NOT_FOR_NPC, path + ".topic",
+                            "'%s'에게는 %s 주제를 물을 수 없음".formatted(r.npcId(), r.topic()));
+                    continue;
+                }
+                if (!seen.add(r.npcId() + "/" + r.topic())) {
+                    out.add(IssueCode.CASE_REPLY_UNUSED, path,
+                            "'%s'의 %s 대답이 이미 있음".formatted(r.npcId(), r.topic()));
+                } else if (hasTopicClue(r.npcId(), r.topic())) {
+                    out.add(IssueCode.CASE_REPLY_UNUSED, path,
+                            "'%s'의 %s에는 단서 대답이 있어 이 대답은 쓰이지 않음".formatted(r.npcId(), r.topic()));
+                }
+            }
+            for (String npcId : suspectIds) {
+                checkAnswered(npcId, true, seen);
+            }
+            for (String npcId : investigatorIds) {
+                checkAnswered(npcId, false, seen);
+            }
+        }
+
+        private void checkAnswered(String npcId, boolean suspect, Set<String> replied) {
+            for (Topic t : Topic.forPerson(suspect)) {
+                if (!hasTopicClue(npcId, t) && !replied.contains(npcId + "/" + t)) {
+                    out.add(IssueCode.CASE_TOPIC_UNANSWERED, "replies",
+                            "'%s'에게 %s를 물으면 할 말이 없어 회피 대사로 넘어감".formatted(npcId, t));
+                }
+            }
+        }
+
+        private boolean hasTopicClue(String npcId, Topic topic) {
+            return c.clues().stream().anyMatch(x -> x.source().type() == SourceType.TALK
+                    && npcId.equals(x.source().npcId()) && x.source().topic() == topic);
         }
 
         /** 모순: 대상은 용의자의 증언, 증거는 실재하고 자기 자신이 아니며, 같은 증언에 모순은 하나. */

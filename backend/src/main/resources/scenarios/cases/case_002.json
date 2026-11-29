@@ -221,6 +221,14 @@
       "text": "그리고 그 전화요, 선생님 옆에서 들었는데 젊은 남자 목소리였고 뒤에서 큰 기계 소리가 웅웅거렸어요.",
       "source": { "type": "BREAK", "contradictionId": "c2_x_ma" } }
   ],
+  "replies": [
+    { "npcId": "security_chief", "topic": "PASSENGERS", "text": "승객들 사이 이야기는 제가 따로 아는 게 없습니다. 객실 매니저에게 물어보시죠." },
+    { "npcId": "ship_doctor", "topic": "DUTY", "text": "정전 뒤에 다친 분이 한 분 오셔서 치료해 드린 것 말고는 조용했어요. 진료 일지에 적어 뒀어요." },
+    { "npcId": "ship_doctor", "topic": "PASSENGERS", "text": "의무실에만 있어서 승객분들 사이 이야기는 잘 몰라요." },
+    { "npcId": "purser", "topic": "DUTY", "text": "22시 58분에 불이 한꺼번에 나가서 로비가 잠깐 술렁였어요. 2분쯤 뒤에 다시 들어와서 손님들 진정시키느라 바빴고요." },
+    { "npcId": "radio_officer", "topic": "DUTY", "text": "정전 때 장비가 한꺼번에 꺼져서 2분 동안 진땀 뺐어요. 그거 말고는 조용했어요." },
+    { "npcId": "radio_officer", "topic": "PASSENGERS", "text": "통신실에만 붙어 있어서 승객분들 얘기는 잘 몰라요." }
+  ],
   "contradictions": [
     { "contradictionId": "c2_x_call", "statementId": "c2_ryu_call_deny",
       "evidence": ["c2_radio_call", "c2_shift_roster", "c2_ma_voice"],

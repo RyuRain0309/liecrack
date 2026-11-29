@@ -22,6 +22,11 @@
       "minItems": 1,
       "items": { "$ref": "#/$defs/clue" }
     },
+    "replies": {
+      "type": "array",
+      "description": "기본 질문에 단서 없이 하는 대답(수첩에 남지 않음). 그 인물에게 그 주제의 단서가 없을 때 회피 대사 대신 쓴다",
+      "items": { "$ref": "#/$defs/reply" }
+    },
     "contradictions": {
       "type": "array",
       "items": { "$ref": "#/$defs/contradiction" }
@@ -73,6 +78,19 @@
         "persona": { "$ref": "#/$defs/text", "description": "말투와 성격(AI 연기용). 범인 여부나 숨기는 사실은 넣지 않는다" },
         "deflect": { "$ref": "#/$defs/text", "description": "할 말이 없을 때의 대사" },
         "retort": { "$ref": "#/$defs/text", "description": "엉뚱한 증거로 몰아붙였을 때 받아치는 대사" }
+      }
+    },
+    "reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["npcId", "topic", "text"],
+      "properties": {
+        "npcId": { "$ref": "#/$defs/id" },
+        "topic": {
+          "enum": ["ALIBI", "VICTIM", "NIGHT", "DUTY", "PASSENGERS"],
+          "description": "용의자: ALIBI/VICTIM/NIGHT, 승무원: DUTY(근무 중 본 것)/PASSENGERS(승객들 이야기)"
+        },
+        "text": { "$ref": "#/$defs/text", "description": "인물의 말. 따옴표 없이 쓰고, 질문에 바로 답한다. 본 게 없으면 없다고 한다" }
       }
     },
     "clue": {

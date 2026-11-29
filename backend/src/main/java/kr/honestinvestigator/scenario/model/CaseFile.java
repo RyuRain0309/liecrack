@@ -14,12 +14,14 @@ public record CaseFile(
         Victim victim,
         List<Suspect> suspects,
         List<Clue> clues,
+        List<Reply> replies,
         List<Contradiction> contradictions,
         Truth truth) {
 
     public CaseFile {
         suspects = Lists.orEmpty(suspects);
         clues = Lists.orEmpty(clues);
+        replies = Lists.orEmpty(replies);
         contradictions = Lists.orEmpty(contradictions);
     }
 }
