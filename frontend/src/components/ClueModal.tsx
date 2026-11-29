@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CONFIRM_KEYS, ignoreKey } from '../keys'
-import type { Note, Person } from '../types'
+import type { Note, Person, PlanView } from '../types'
 import { personSprite } from '../world/look'
 import { ClueImage } from './ClueImage'
 import { Face } from './Face'
+import { groupByPlace, resultsAfterInputs } from './places'
+import { RoomMap } from './RoomMap'
 
 /** 칸: 물증, 용의자가 한 말, 협조자(승무원)가 한 말. Q·E로 오간다 */
 type Filter = 'EVIDENCE' | 'SUSPECT' | 'HELPER'
@@ -34,6 +36,8 @@ interface Props {
   notes: Note[]
   /** 증언을 말한 사람별로 묶을 때 쓰는 인물 목록(이름, 얼굴, 용의자인지) */
   people: Person[]
+  /** 배 평면도: 물증을 나온 방별로 묶고 작은 평면도에 그 방을 밝힌다. 없으면 묶지 않는다 */
+  plan?: PlanView | null
   /** 고를 수 없는 단서(지적하는 증언 자신, 이미 헛짚은 증거)는 보이지 않는다 */
   exclude?: string[]
   /** 처음 고른 단서(이미 첨부한 단서). 없으면 첫 단서 */
@@ -50,7 +54,8 @@ interface Props {
 
 /**
  * 단서 고르기 창: 채팅이나 최후의 반론 위에 따로 뜬다. 왼쪽은 수첩 단서의 그림 칸, 오른쪽은 고른 단서의 큰 그림과 본문.
- * 칸은 물증 · 용의자 증언 · 협조자 증언이고, 증언은 말한 사람마다 얼굴과 이름을 단 줄로 묶는다.
+ * 칸은 물증 · 용의자 증언 · 협조자 증언이다. 물증은 나온 방마다(작은 평면도에 그 방을 밝힌 줄),
+ * 증언은 말한 사람마다(얼굴과 이름을 단 줄) 묶는다.
  * 방향키로 고르고 Space·Enter(또는 버튼, 그림 칸 두 번 클릭)로 할 일을 한다. Q·E는 칸 옮기기, Esc는 닫기.
  * 창이 열린 동안 쓰는 키는 창이 먼저 받아 뒤(채팅 닫기, 수첩 칸 이동)로 넘기지 않는다.
  */
@@ -60,6 +65,7 @@ export function ClueModal({
   against,
   notes,
   people,
+  plan,
   exclude = [],
   initial,
   victimPointId,
@@ -73,18 +79,21 @@ export function ClueModal({
   const first = usable.find((n) => n.clueId === initial)
   const [filter, setFilter] = useState<Filter>(() => (first ? filterOf(first, people) : 'EVIDENCE'))
   const inFilter = usable.filter((n) => filterOf(n, people) === filter)
-  // 증언 칸은 말한 사람별로 묶는다(인물 목록 순서). 방향키는 이 순서대로 옮긴다
+  // 물증 칸은 나온 방별로(처음 얻은 순서), 증언 칸은 말한 사람별로(인물 목록 순서) 묶는다. 방향키는 이 순서대로 옮긴다
   const order = new Map(people.map((p, i) => [p.npcId, i]))
-  const groups: { who: string; list: Note[] }[] = []
-  if (filter === 'EVIDENCE') groups.push({ who: '', list: inFilter })
-  else {
+  const groups: { key: string; list: Note[] }[] = []
+  if (filter === 'EVIDENCE') {
+    // 감정 결과는 맡긴 물증 바로 뒤에 둔다
+    const ordered = resultsAfterInputs(inFilter, notes)
+    for (const g of groupByPlace(ordered, notes, plan, people)) groups.push({ key: g.key, list: g.list })
+  } else {
     for (const n of inFilter) {
       const who = speakerOf(n)
-      const g = groups.find((x) => x.who === who)
+      const g = groups.find((x) => x.key === who)
       if (g) g.list.push(n)
-      else groups.push({ who, list: [n] })
+      else groups.push({ key: who, list: [n] })
     }
-    groups.sort((a, b) => (order.get(a.who) ?? 999) - (order.get(b.who) ?? 999))
+    groups.sort((a, b) => (order.get(a.key) ?? 999) - (order.get(b.key) ?? 999))
   }
   const shown = groups.flatMap((g) => g.list)
   const [selected, setSelected] = useState(initial ?? '')
@@ -141,6 +150,7 @@ export function ClueModal({
   }, [shown, current, busy, onPick, onClose])
 
   const nameOf = (who: string) => people.find((p) => p.npcId === who)?.name ?? '그 밖의 증언'
+  const roomName = (roomId: string) => plan?.rooms.find((r) => r.roomId === roomId)?.name ?? '그 밖의 물증'
   const roleOf = (who: string) => {
     const p = people.find((x) => x.npcId === who)
     return p ? (p.suspect ? '용의자' : p.title) : ''
@@ -210,14 +220,23 @@ export function ClueModal({
         <div className="clue-modal-body">
           <div className="clue-grid" ref={gridRef} role="radiogroup" aria-label="단서">
             {groups.map((g) =>
-              filter === 'EVIDENCE' ? (
+              filter === 'EVIDENCE' && !plan ? (
                 g.list.map(tile)
-              ) : (
-                <div key={g.who || 'etc'} className="clue-group" role="group" aria-label={nameOf(g.who)}>
+              ) : filter === 'EVIDENCE' ? (
+                <div key={g.key || 'etc'} className="clue-group" role="group" aria-label={roomName(g.key)}>
                   <p className="clue-group-head">
-                    {g.who && <Face sprite={personSprite(g.who)} size="tiny" />}
-                    <span className="speaker-name">{nameOf(g.who)}</span>
-                    <span className="muted small">{roleOf(g.who)}</span>
+                    {plan && g.key && <RoomMap plan={plan} roomId={g.key} />}
+                    <span className="speaker-name">{roomName(g.key)}</span>
+                    <span className="speaker-count">{g.list.length}</span>
+                  </p>
+                  <div className="clue-group-tiles">{g.list.map(tile)}</div>
+                </div>
+              ) : (
+                <div key={g.key || 'etc'} className="clue-group" role="group" aria-label={nameOf(g.key)}>
+                  <p className="clue-group-head">
+                    {g.key && <Face sprite={personSprite(g.key)} size="tiny" />}
+                    <span className="speaker-name">{nameOf(g.key)}</span>
+                    <span className="muted small">{roleOf(g.key)}</span>
                     <span className="speaker-count">{g.list.length}</span>
                   </p>
                   <div className="clue-group-tiles">{g.list.map(tile)}</div>

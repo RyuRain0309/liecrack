@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { ignoreKey } from '../keys'
 import { play } from '../sound'
-import type { CaseInfo, Note, Person } from '../types'
+import type { CaseInfo, Note, Person, PlanView } from '../types'
 import { personSprite } from '../world/look'
 import { ClueList } from './ClueCard'
 import { Face } from './Face'
@@ -15,6 +15,8 @@ interface Props {
   caseInfo: CaseInfo
   people: Person[]
   notes: Note[]
+  /** 배 평면도: 단서 칸에서 물증을 나온 방별로 묶을 때 쓴다 */
+  plan: PlanView | null
 }
 
 /** 시신을 살펴봤는지: 시신 자리에서 얻은 단서의 출처는 발견 장소와 같은 글("VIP 스위트 · 침대")이다 */
@@ -26,7 +28,7 @@ function victimSeen(caseInfo: CaseInfo, notes: Note[]): boolean {
  * 수첩: 개요(사건, 피해자, 나, 협조자), 용의자(말을 나눈 용의자), 단서(물증, 사람별 증언).
  * 처음에는 브리핑만 있고, 시신을 살피고 사람들과 말을 나누며 알아낸 것이 쌓인다.
  */
-export function Notebook({ caseInfo: c, people, notes }: Props) {
+export function Notebook({ caseInfo: c, people, notes, plan }: Props) {
   const [tab, setTab] = useState<Tab>('CLUES')
   // 용의자 칸에서 "증언" 단추로 넘어오면 그 사람의 증언 묶음을 펼쳐 보인다
   const [focusWho, setFocusWho] = useState<string | null>(null)
@@ -75,7 +77,14 @@ export function Notebook({ caseInfo: c, people, notes }: Props) {
         {tab === 'CASE' && <CaseTab caseInfo={c} notes={notes} helpers={helpers} />}
         {tab === 'SUSPECTS' && <SuspectsTab suspects={suspects} notes={notes} onTestimony={showTestimony} />}
         {tab === 'CLUES' && (
-          <ClueTab key={focusWho ?? ''} notes={notes} people={people} victimPointId={c.victimPointId} focusWho={focusWho} />
+          <ClueTab
+            key={focusWho ?? ''}
+            notes={notes}
+            people={people}
+            plan={plan}
+            victimPointId={c.victimPointId}
+            focusWho={focusWho}
+          />
         )}
       </div>
     </>
@@ -209,15 +218,17 @@ function TestimonyLink({ npcId, notes, onTestimony }: { npcId: string; notes: No
   )
 }
 
-/** 단서: 물증은 얻은 순서대로, 증언은 말한 사람별로 묶어 그림 카드로. 깨진 증언은 표시한다. */
+/** 단서: 물증은 나온 방별로, 증언은 말한 사람별로 묶어 그림 카드로. 깨진 증언은 표시한다. */
 function ClueTab({
   notes,
   people,
+  plan,
   victimPointId,
   focusWho,
 }: {
   notes: Note[]
   people: Person[]
+  plan: PlanView | null
   victimPointId: string
   focusWho: string | null
 }) {
@@ -225,6 +236,7 @@ function ClueTab({
     <ClueList
       notes={notes}
       people={people}
+      plan={plan}
       focusWho={focusWho}
       victimPointId={victimPointId}
       full

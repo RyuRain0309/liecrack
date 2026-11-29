@@ -479,7 +479,7 @@ export function Gathering(props: Props) {
                 닫기 <kbd>Esc</kbd>
               </button>
             </div>
-            <Notebook caseInfo={view.caseInfo} people={view.people} notes={view.notebook} />
+            <Notebook caseInfo={view.caseInfo} people={view.people} notes={view.notebook} plan={view.plan} />
           </section>
         )}
 
@@ -512,6 +512,7 @@ export function Gathering(props: Props) {
           against={{ label: `${c.accusedName}의 반론 ${c.number}/${c.total} · ${c.label}`, text: c.claim }}
           notes={view.notebook}
           people={view.people}
+          plan={view.plan}
           exclude={c.missed}
           victimPointId={view.caseInfo.victimPointId}
           initial={attach || undefined}

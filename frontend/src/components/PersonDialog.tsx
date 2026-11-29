@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import type { TalkRequest } from '../api'
 import { gwaWa } from '../josa'
-import type { Note, Person } from '../types'
+import type { Note, Person, PlanView } from '../types'
 import { ClueImage } from './ClueImage'
 import { play } from '../sound'
 import { ClueModal } from './ClueModal'
@@ -13,6 +13,8 @@ interface Props {
   person: Person
   /** 단서 고르기 창에서 증언을 말한 사람별로 묶는 데 쓴다 */
   people: Person[]
+  /** 단서 고르기 창에서 물증을 나온 방별로 묶는 데 쓴다 */
+  plan: PlanView | null
   sprite: string
   notes: Note[]
   /** 시신 자리(단서 그림에서 그 자리를 시신 그림으로 보여 준다) */
@@ -257,6 +259,7 @@ export function PersonDialog(props: Props) {
           }
           notes={notes}
           people={props.people}
+          plan={props.plan}
           initial={attach || undefined}
           victimPointId={victimPointId}
           action="첨부하기"

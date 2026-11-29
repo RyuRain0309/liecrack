@@ -170,6 +170,7 @@ export function Investigate(props: Props) {
               key={person.npcId}
               person={person}
               people={view.people}
+              plan={plan}
               sprite={personSprite(person.npcId)}
               notes={view.notebook}
               victimPointId={caseInfo.victimPointId}
@@ -206,7 +207,7 @@ export function Investigate(props: Props) {
                 닫기 <kbd>Esc</kbd>
               </button>
             </div>
-            <Notebook caseInfo={caseInfo} people={view.people} notes={view.notebook} />
+            <Notebook caseInfo={caseInfo} people={view.people} notes={view.notebook} plan={plan} />
           </section>
         )}
 

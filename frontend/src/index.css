@@ -2167,3 +2167,17 @@ input[type='text']:disabled {
 .btn.point-out:hover:not(:disabled) {
   background: var(--raised-hover);
 }
+
+/* 물증이 나온 방: 배 평면도 축소판(방마다 칸, 그 방만 강조색). 수첩과 단서 고르기 창의 방별 묶음 머리에 쓴다 */
+.room-map {
+  flex: none;
+  display: block;
+}
+
+.room-map rect {
+  fill: var(--frame);
+}
+
+.room-map rect.on {
+  fill: var(--accent);
+}
