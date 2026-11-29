@@ -1,7 +1,11 @@
 package kr.liecrack.web;
 
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Clock;
+import java.time.Duration;
 import kr.liecrack.game.GameService;
 import kr.liecrack.game.view.GameView;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class GameController {
 
     private final GameService games;
+    private final RateLimiter createLimiter;
 
-    public GameController(GameService games) {
+    public GameController(GameService games, @Value("${game.create-per-minute}") int createPerMinute) {
         this.games = games;
+        this.createLimiter = new RateLimiter(createPerMinute, Duration.ofMinutes(1), Clock.systemUTC());
     }
 
     public record CreateGameRequest(String caseId) {
@@ -57,7 +63,10 @@ public class GameController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public GameView create(@RequestBody CreateGameRequest req) {
+    public GameView create(@RequestBody CreateGameRequest req, HttpServletRequest http) {
+        if (!createLimiter.tryAcquire(ClientIp.of(http))) {
+            throw new TooManyRequestsException("새 게임을 너무 자주 만들었다. 1분 뒤 다시 시작해 보자.");
+        }
         return games.create(req.caseId());
     }
 
