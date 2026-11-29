@@ -25,8 +25,9 @@ ffmpeg -v error -y -i "$SRC/BookFlip_SFX/BookFlip2.wav" -i "$SRC/Kenney_RPG_Audi
 [1:a]lowpass=f=3200,adelay=150|150,volume=1.0[thud];\
 [flip][thud]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-20:TP=-3" $enc "$OUT/notebook_close.mp3"
 
-# 수첩에 새 단서를 적을 때: 연필로 사각사각 적는 소리(0.8초)
+# 수첩에 새 단서를 적을 때: 연필로 짧게 두 번 긋는 소리(0.42초). 길게 쓰면 사인처럼 들려서 두 획만 자르고,
+# 조금 낮춰(0.85배) 높은 쉭 소리를 깎는다. 짧은 소리는 loudnorm이 들쭉날쭉해 평균 -29dB로 맞춘 값(+0.7dB)을 그대로 쓴다.
 ffmpeg -v error -y -i "$SRC/Pencil_Sounds/pencil_write.ogg" \
-  -af "atrim=0.05:0.85,asetpts=PTS-STARTPTS,highpass=f=200,lowpass=f=7000,afade=t=in:d=0.03,afade=t=out:st=0.6:d=0.2,loudnorm=I=-21:TP=-3" $enc "$OUT/note_write.mp3"
+  -af "atrim=0.655:1.01,asetpts=PTS-STARTPTS,asetrate=44100*0.85,aresample=44100,highpass=f=200,lowpass=f=4500,afade=t=in:d=0.02,afade=t=out:st=0.32:d=0.1,volume=0.7dB" $enc "$OUT/note_write.mp3"
 
 echo "made: $(ls "$OUT")"
