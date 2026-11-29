@@ -47,6 +47,10 @@ data "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
+  github_owner    = split("/", var.github_repo)[0]
+  github_name     = split("/", var.github_repo)[1]
+  github_owner_id = split("/", var.github_repo_ids)[0]
+  github_repo_id  = split("/", var.github_repo_ids)[1]
   github_oidc_arn = var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
 }
 
@@ -61,7 +65,12 @@ resource "aws_iam_role" "github_deploy" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:${var.github_repo}:ref:refs/heads/main"
+          # GitHub는 sub에 계정·저장소의 바뀌지 않는 ID를 붙여 보낸다. 이름만 같은 다른 저장소는 통과하지 못한다.
+          # 옛 형식(이름만)도 함께 받는다.
+          "token.actions.githubusercontent.com:sub" = [
+            "repo:${local.github_owner}@${local.github_owner_id}/${local.github_name}@${local.github_repo_id}:ref:refs/heads/main",
+            "repo:${var.github_repo}:ref:refs/heads/main",
+          ]
         }
       }
     }]
