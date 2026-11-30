@@ -32,7 +32,6 @@ frontend/   React + TypeScript + Vite
                            HowtoScene(맵 타일·인물 동작으로 그리는 조사 방법 그림), Face·Sprite(스프라이트 얼굴·전신)
   src/fonts/               도트 글꼴 갈무리(OFL, 한글·라틴만 남겨 줄인 파일, 만드는 법은 그 폴더 README)
 assets/     구매 에셋(저장소에 없음, 아래 "에셋 준비")
-docker-compose.yml
 ```
 
 ## 실행
@@ -60,19 +59,19 @@ assets/Cruise_Ship/  Modern_Hotel/  Modern_Hospital/  Modern_Restaurant/  Modern
 - 방·소품·화면을 바꿀 때는 [docs/DESIGN_NOTES.md](docs/DESIGN_NOTES.md)(디자인 참고사항: 플레이하며 나온 배치·소품·벽·안내 의견과 새 방 확인 순서)를 먼저 본다.
 - 화면 글꼴은 구매 에셋이 아니다. 제목·버튼·이름표의 도트 글꼴 갈무리는 OFL이라 `frontend/src/fonts/`에 들어 있고, 본문은 시스템 한글 글꼴을 쓴다.
 
-### Docker (전체)
+### 로컬 실행
+백엔드는 Gradle로, 화면은 Vite 개발 서버로 띄운다(화면용 도커 이미지는 없다. 배포는 S3 + CloudFront).
 ```bash
-docker compose up --build
-# http://localhost:3000  → 메인 화면(이어하기·사건 파일)
-# http://localhost:8080/api/health
+cd backend && ./gradlew bootRun           # :8080 (JDK 21 필요). http://localhost:8080/api/health
+cd frontend && npm install && npm run dev # http://localhost:5173 → 메인 화면. /api 는 :8080 으로 프록시, 저장하면 바로 반영
 ```
 
-**AI(직접 묻기, 대답에 인물 말투 입히기)를 쓰려면** 이 폴더(`liecrack/`)의 `.env` 파일에 키를 넣고 다시 띄운다(`.env`는 `.gitignore`에 들어 있다).
+**AI(직접 묻기, 대답에 인물 말투 입히기)를 쓰려면** 백엔드를 띄우는 셸에 키를 넣는다.
 키가 없으면 문장으로 직접 묻기만 꺼지고, 추천 질문과 단서 첨부는 사건 대본 대사로 그대로 답한다.
 ```bash
-echo 'BAZE_API_KEY=발급받은_키' > .env      # BAZE API Gateway (우선)
-# 또는 echo 'ANTHROPIC_API_KEY=sk-ant-...' > .env   # Anthropic API 직접
-docker compose up -d --build
+export BAZE_API_KEY=발급받은_키              # BAZE API Gateway (우선)
+# 또는 export ANTHROPIC_API_KEY=sk-ant-...   # Anthropic API 직접
+cd backend && ./gradlew bootRun
 ```
 - BAZE 키가 있으면 `https://factchat-cloud.mindlogic.ai/v1/gateway/claude`(Claude 호환 주소)로 보낸다. BAZE 키는 BAZE 왼쪽 아래 "API Gateway"에서 만든다.
 - **배포(prod 프로필)**: `SPRING_PROFILES_ACTIVE=prod`면 `game.ai.endpoint=anthropic`이 되어 BAZE 키가 있어도 쓰지 않고 Claude Developer API(Anthropic)로만 보낸다(키는 `ANTHROPIC_API_KEY`). 개발 기본은 `endpoint=auto`(BAZE 우선).
@@ -93,19 +92,14 @@ docker compose up -d --build
 | solar-mini4 (openai) | $0.10 / $0.40 | 1~3초 | 말한 증언을 빠뜨리고, 주입 질문에 증언을 한꺼번에 쏟아냄 |
 | qwen3.8-flash (openai) | $0.15 / $0.47 | 10초 이상 | 너무 느림(시간 초과) |
 
-### Docker (각각 단독)
+### 배포와 같은 백엔드 이미지로 띄우기
+JDK 없이 띄우거나 배포 이미지를 확인할 때. 키는 루트 `.env`(`BAZE_API_KEY=...` 또는 `ANTHROPIC_API_KEY=...`, `.gitignore`에 들어 있다)에서 읽는다.
 ```bash
-docker build -t liecrack-backend backend && docker run -p 8080:8080 -e BAZE_API_KEY liecrack-backend
-docker build -f frontend/Dockerfile -t liecrack-frontend . && docker run -p 3000:80 -e BACKEND_URL=http://host.docker.internal:8080 liecrack-frontend
+docker build -t liecrack-backend backend
+docker run --rm -p 8080:8080 --env-file .env liecrack-backend   # .env가 없으면 --env-file .env 를 뺀다
 ```
-프론트만 띄우면 페이지는 뜨고 `/api` 요청만 502가 난다.
 
-### 로컬 개발
-```bash
-cd backend && ./gradlew bootRun          # :8080 (JDK 21 필요). 셸에 BAZE_API_KEY(또는 ANTHROPIC_API_KEY)가 있으면 자유 질문이 켜진다
-cd frontend && npm install && npm run dev # :5173, /api 는 :8080 으로 프록시
-```
-8080이 이미 쓰이고 있으면(예: `docker compose`로 띄운 스택) 백엔드를 다른 포트로 띄우고 프록시 대상을 바꾼다:
+8080이 이미 쓰이고 있으면(예: 도커로 띄운 백엔드) 백엔드를 다른 포트로 띄우고 프록시 대상을 바꾼다:
 ```bash
 java -jar backend/build/libs/app.jar --server.port=18080
 cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181
