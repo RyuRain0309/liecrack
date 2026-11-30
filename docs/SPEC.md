@@ -79,7 +79,7 @@ CASE_INTRO → INVESTIGATE ⇄ ACCUSE → CONFRONT → REVEAL
 - 시나리오: JSON 파일 + JSON Schema + Java 검증기
 - AI: 서버에서만 Claude Messages API 호출(anthropic-java). **BAZE API Gateway**의 Claude 호환 주소가 기본 경로(`BAZE_API_KEY`), Anthropic 직접 호출(`ANTHROPIC_API_KEY`)도 된다. 배포(prod 프로필)는 Anthropic 직접만. 키는 환경 변수로만, 클라이언트에 노출하지 않는다. 키가 없으면 자유 질문만 꺼진다
 - 프론트: React + TypeScript + Vite. 조사 화면은 Canvas 2D 탑뷰 도트 맵(평면도 격자 1칸 = 4×4 타일, 새 의존성 없음)
-- 배포: 백엔드는 Docker 이미지(GHCR → EC2), 화면은 빌드 결과를 S3 + CloudFront로. 루트 `docker-compose.yml`은 로컬에서 백엔드만 띄운다
+- 배포: 백엔드는 Docker 이미지(GHCR → EC2), 화면은 빌드 결과를 S3 + CloudFront로. 로컬은 `./gradlew bootRun` + `npm run dev`
 
 ## 6. AI 사용 원칙
 
@@ -172,7 +172,7 @@ CASE_INTRO → INVESTIGATE ⇄ ACCUSE → CONFRONT → REVEAL
 | 카운터 너머 대화 (2026-11-27) | 카운터·책상 뒤에 선 사람(바로 아래가 가구)은 **카운터를 사이에 두고** 말을 건다: 카운터 앞에서 그 너머 사람과 **똑바로 마주 서서**(사람 가운데에서 가로 5픽셀 안) 올려다보면 그 사람이 대상이 되고(이름표가 그 사람 이름으로 바뀐다), 사람을 누르면 카운터 앞까지 걸어가 말을 건다(안쪽으로 돌아 들어가지 않는다. 앞에 갈 수 없을 때만 옆으로). 두 줄 깊이 카운터(바)도 너머다. 누를 때는 가구 그림에 몸이 가려도 사람이 먼저 잡힌다. 조금이라도 비켜 서면 카운터 자체(진료 일지, 안내 데스크, 바)를 조사한다(2026-11-28, 전에는 사람이 선 열 전체가 사람이라 진료 일지가 잘 안 잡혔다). 바라보는 대상은 발 앞 가까운 곳부터 먼 곳으로, 바로 앞 줄을 먼저 찾는다: 먼 곳만 보면 한 줄 깊이 카운터에 바짝 붙었을 때 카운터를 건너뛰고 그 너머 칸을 짚었다. 카운터 뒤 직원 자리도 옆으로 걸어 들어가 직원 옆에 설 수 있다(2026-11-28, 가려지면 반투명) |
 | 메인 화면·이어하기 (2026-11-27) | 처음 열거나 새로고침하면 하던 화면으로 바로 가지 않고 **메인 화면**부터. 이 브라우저에서 하던 게임이 서버에 남아 있으면 맨 위 **이어하기**(사건 이름, 진행 단계와 위치, 단서 수, 신뢰도. 열자마자 포커스라 Enter·Space로 바로 이어 간다). 끝난 게임은 "결과 다시 보기". 게임 중 상단 **메인 화면**으로 나가도 게임은 그대로 남는다. 저장 칸은 하나: 끝나지 않은 게임이 있을 때 다른 사건을 맡으면 "하던 사건을 지우고 맡기 / 그만두기"로 한 번 더 묻는다. 결과 화면의 "새 사건"은 끝난 게임을 치운다 |
 | 샘플 | 크루즈선 맵 `cruise_01`(승무원 4명: 보안팀장, 선상 의사, 객실 매니저, 통신 담당. 2026-11-27 직함 다듬음) + 사건 2개(같은 진상·인물을 새 형식으로 재작성) |
-| 프로젝트 구성 | `backend/`(Spring Boot 4, Java 21, Dockerfile) + `frontend/`(React + TypeScript + Vite), 루트 `docker-compose.yml`(백엔드만). 화면용 Docker 이미지·nginx는 두지 않는다(2026-11-30: 배포는 S3 + CloudFront, 개발은 `npm run dev`) |
+| 프로젝트 구성 | `backend/`(Spring Boot 4, Java 21, Dockerfile) + `frontend/`(React + TypeScript + Vite). 화면용 Docker 이미지·nginx와 `docker-compose.yml`은 두지 않는다(2026-11-30: 배포는 S3 + CloudFront, 개발은 `./gradlew bootRun` + `npm run dev`) |
 
 ### 3단계에서 정한 세부 규칙 (플레이테스트 후 조정)
 - 범인을 잘못 고르면 즉시 실패. 범인은 맞고 칸이 틀리면 틀린 칸을 알려 주고 신뢰도 -1(계획 승인 때 함께 확정).
