@@ -32,7 +32,7 @@ frontend/   React + TypeScript + Vite
                            HowtoScene(맵 타일·인물 동작으로 그리는 조사 방법 그림), Face·Sprite(스프라이트 얼굴·전신)
   src/fonts/               도트 글꼴 갈무리(OFL, 한글·라틴만 남겨 줄인 파일, 만드는 법은 그 폴더 README)
 assets/     구매 에셋(저장소에 없음, 아래 "에셋 준비")
-docker-compose.yml
+docker-compose.yml   백엔드만 띄운다(로컬용)
 ```
 
 ## 실행
@@ -60,10 +60,11 @@ assets/Cruise_Ship/  Modern_Hotel/  Modern_Hospital/  Modern_Restaurant/  Modern
 - 방·소품·화면을 바꿀 때는 [docs/DESIGN_NOTES.md](docs/DESIGN_NOTES.md)(디자인 참고사항: 플레이하며 나온 배치·소품·벽·안내 의견과 새 방 확인 순서)를 먼저 본다.
 - 화면 글꼴은 구매 에셋이 아니다. 제목·버튼·이름표의 도트 글꼴 갈무리는 OFL이라 `frontend/src/fonts/`에 들어 있고, 본문은 시스템 한글 글꼴을 쓴다.
 
-### Docker (전체)
+### 로컬 실행
+백엔드는 도커나 Gradle로, 화면은 Vite 개발 서버로 띄운다(화면용 도커 이미지는 없다. 배포는 S3 + CloudFront).
 ```bash
-docker compose up --build
-# http://localhost:3000  → 메인 화면(이어하기·사건 파일)
+docker compose up --build                 # 백엔드 :8080 (JDK 없이). 또는 cd backend && ./gradlew bootRun (JDK 21 필요)
+cd frontend && npm install && npm run dev # http://localhost:5173 → 메인 화면. /api 는 :8080 으로 프록시, 저장하면 바로 반영
 # http://localhost:8080/api/health
 ```
 
@@ -93,19 +94,13 @@ docker compose up -d --build
 | solar-mini4 (openai) | $0.10 / $0.40 | 1~3초 | 말한 증언을 빠뜨리고, 주입 질문에 증언을 한꺼번에 쏟아냄 |
 | qwen3.8-flash (openai) | $0.15 / $0.47 | 10초 이상 | 너무 느림(시간 초과) |
 
-### Docker (각각 단독)
+### 백엔드 이미지만
 ```bash
 docker build -t liecrack-backend backend && docker run -p 8080:8080 -e BAZE_API_KEY liecrack-backend
-docker build -f frontend/Dockerfile -t liecrack-frontend . && docker run -p 3000:80 -e BACKEND_URL=http://host.docker.internal:8080 liecrack-frontend
 ```
-프론트만 띄우면 페이지는 뜨고 `/api` 요청만 502가 난다.
+`./gradlew bootRun`으로 띄울 때는 셸에 `BAZE_API_KEY`(또는 `ANTHROPIC_API_KEY`)가 있으면 자유 질문이 켜진다.
 
-### 로컬 개발
-```bash
-cd backend && ./gradlew bootRun          # :8080 (JDK 21 필요). 셸에 BAZE_API_KEY(또는 ANTHROPIC_API_KEY)가 있으면 자유 질문이 켜진다
-cd frontend && npm install && npm run dev # :5173, /api 는 :8080 으로 프록시
-```
-8080이 이미 쓰이고 있으면(예: `docker compose`로 띄운 스택) 백엔드를 다른 포트로 띄우고 프록시 대상을 바꾼다:
+8080이 이미 쓰이고 있으면(예: `docker compose`로 띄운 백엔드) 백엔드를 다른 포트로 띄우고 프록시 대상을 바꾼다:
 ```bash
 java -jar backend/build/libs/app.jar --server.port=18080
 cd frontend && API_TARGET=http://localhost:18080 npm run dev -- --port 5181

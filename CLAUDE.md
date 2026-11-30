@@ -23,7 +23,7 @@
 - 백엔드 테스트: `cd backend && ./gradlew test`
 - 백엔드 실행: `cd backend && ./gradlew bootRun` (:8080, 셸에 `BAZE_API_KEY`(우선) 또는 `ANTHROPIC_API_KEY`가 있으면 자유 질문 켜짐. `SPRING_PROFILES_ACTIVE=prod`(배포)면 BAZE는 보지 않고 `ANTHROPIC_API_KEY`로 Anthropic API에만)
 - 프론트: `cd frontend && npm run dev` (:5173, /api → :8080) / `npm run build` / `npm run lint`
-- 전체: `docker compose up --build` (:3000, 키는 루트 `.env`의 `BAZE_API_KEY` 또는 `ANTHROPIC_API_KEY`)
+- 백엔드(도커): `docker compose up --build` (:8080, 키는 루트 `.env`의 `BAZE_API_KEY` 또는 `ANTHROPIC_API_KEY`). 화면은 도커 없이 `npm run dev`
 
 ## 주의
 - Jackson 3(`tools.jackson.*`)을 쓰지만 어노테이션은 `com.fasterxml.jackson.annotation`. anthropic-java는 내부적으로 Jackson 2를 쓴다.
